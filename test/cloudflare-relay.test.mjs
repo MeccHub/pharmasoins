@@ -609,6 +609,20 @@ test('hibernating WebSocket authenticates with connector headers and replays dur
   socket.close(1000, 'done');
 });
 
+test('synthetic-only builds refuse public pharmacy registration', async () => {
+  const closed = await startRelay({ REGISTRATION_REQUESTS_MODE: 'closed-synthetic-only' });
+  try {
+    const response = await closed.mf.dispatchFetch(`${BASE}/relay/v1/registration-requests`, {
+      method: 'POST', headers: JSON_HEADERS, body: '{}',
+    });
+    assert.equal(response.status, 409);
+    const body = await response.json();
+    assert.equal(body.code, 'registration-synthetic-only');
+  } finally {
+    await closed.mf.dispose();
+  }
+});
+
 test('HEAD mirrors GET on the public read routes with headers and no body', async () => {
   const pharmacy = await seedApproved();
   for (const path of ['/relay/v1/health', '/relay/v1/client-config', '/relay/v1/terms', '/relay/v1/directory']) {

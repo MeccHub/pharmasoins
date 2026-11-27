@@ -173,6 +173,14 @@ async function route(request, env) {
   if (path === '/relay/v1/registration-requests' && request.method === 'POST') {
     if (await limited(env, request, 'registration', 5)) return json(429, { ok: false, code: 'rate-limited' });
     if (!originAllowed(request, publicOrigin(env))) return json(403, { ok: false, code: 'origin-refused' });
+    // Synthetic-only build: public pharmacy registration is closed. A real pharmacy or representative
+    // cannot create a pending registration here; only an explicitly authorized fixture mode may.
+    if (String(env.REGISTRATION_REQUESTS_MODE ?? 'closed-synthetic-only') !== 'synthetic-fixtures') {
+      return json(409, {
+        ok: false, code: 'registration-synthetic-only',
+        note: 'This build accepts synthetic demonstration fixtures only. Real pharmacy registration is closed.',
+      });
+    }
     let body;
     try { body = await readJson(request, 8 * 1024); } catch (error) {
       return json(error.message === 'body-too-large' ? 413 : 400, { ok: false, code: error.message });
