@@ -172,7 +172,7 @@ test('the terms are an immutable draft and a stale or substituted acceptance is 
   assert.equal(again.hash, current.hash);
   const identity = await generateIdentity();
   const pharmacy = `terms-${++counter}`;
-  await admin('/pharmacies', { id: pharmacy, name: 'Terms Pharmacy', phone: '5145557777' });
+  await admin('/pharmacies', { id: pharmacy, name: 'Terms Pharmacy', phone: '5145550101' });
   const enrollment = await admin(`/pharmacies/${pharmacy}/enroll`, {});
   const enrolled = await json('/relay/v1/enroll', {
     method: 'POST', body: { token: enrollment.body.enrollmentToken, keyId: identity.keyId, publicJwk: identity.publicJwk },
@@ -180,7 +180,7 @@ test('the terms are an immutable draft and a stale or substituted acceptance is 
   assert.equal(enrolled.response.status, 201);
   const baseClaim = {
     name: 'Terms Pharmacy', address: '1 rue', city: 'Montréal', postalCode: 'H0H 0H0',
-    phone: '5145557777', ownerName: 'Owner', representative: 'Rep', representativeRole: 'owner', consent: true,
+    phone: '5145550101', ownerName: 'Owner', representative: 'Rep', representativeRole: 'owner', consent: true,
   };
   const stale = await json('/relay/v1/registration-requests', {
     method: 'POST',
