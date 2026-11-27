@@ -644,21 +644,30 @@ test('synthetic-only builds refuse public pharmacy registration', async () => {
 });
 
 test('fixture mode still refuses missing or unauthorized fixture credentials without writing', async () => {
-  const beforeRegs = await db.prepare('SELECT COUNT(*) AS count FROM relay_registrations').first();
-  const beforeTerms = await db.prepare('SELECT COUNT(*) AS count FROM relay_terms_acceptances').first();
-  const missing = await mf.dispatchFetch(`${BASE}/relay/v1/registration-requests`, {
-    method: 'POST', headers: JSON_HEADERS, body: '{}',
+  const fixture = await startRelay({
+    REGISTRATION_REQUESTS_MODE: 'synthetic-fixtures',
+    FIXTURE_WRITE_KEY: 'test-fixture-write-key-0123456789abcdef',
   });
-  assert.equal(missing.status, 409);
-  assert.equal((await missing.json()).code, 'registration-synthetic-only');
-  const wrongKey = await mf.dispatchFetch(`${BASE}/relay/v1/registration-requests`, {
-    method: 'POST', headers: { ...JSON_HEADERS, authorization: `Bearer ${TOKEN}`, 'x-fixture-key': 'x'.repeat(32) }, body: '{}',
-  });
-  assert.equal(wrongKey.status, 409);
-  const afterRegs = await db.prepare('SELECT COUNT(*) AS count FROM relay_registrations').first();
-  const afterTerms = await db.prepare('SELECT COUNT(*) AS count FROM relay_terms_acceptances').first();
-  assert.equal(Number(afterRegs.count), Number(beforeRegs.count));
-  assert.equal(Number(afterTerms.count), Number(beforeTerms.count));
+  try {
+    const beforeRegs = await fixture.db.prepare('SELECT COUNT(*) AS count FROM relay_registrations').first();
+    const missing = await fixture.mf.dispatchFetch(`${BASE}/relay/v1/registration-requests`, {
+      method: 'POST', headers: JSON_HEADERS, body: '{}',
+    });
+    assert.equal(missing.status, 409);
+    assert.equal((await missing.json()).code, 'registration-synthetic-only');
+    const wrongKey = await fixture.mf.dispatchFetch(`${BASE}/relay/v1/registration-requests`, {
+      method: 'POST',
+      headers: { ...JSON_HEADERS, authorization: `Bearer ${TOKEN}`, 'x-fixture-key': 'x'.repeat(32) },
+      body: '{}',
+    });
+    assert.equal(wrongKey.status, 409);
+    const afterRegs = await fixture.db.prepare('SELECT COUNT(*) AS count FROM relay_registrations').first();
+    const afterTerms = await fixture.db.prepare('SELECT COUNT(*) AS count FROM relay_terms_acceptances').first();
+    assert.equal(Number(afterRegs.count), Number(beforeRegs.count));
+    assert.equal(Number(afterTerms.count), 0);
+  } finally {
+    await fixture.mf.dispose();
+  }
 });
 
 test('HEAD mirrors GET on the public read routes with headers and no body', async () => {
