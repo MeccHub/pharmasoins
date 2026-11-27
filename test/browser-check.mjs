@@ -339,9 +339,14 @@ for (const width of [1440, 390, 320]) {
     permissions: ['geolocation'],
   });
   const page = await context.newPage();
-  let posted = 0;
-  page.on('request', (request) => {
-    if (request.method() === 'POST' && request.url().includes('/registration-requests')) posted += 1;
+  const postedBodies = [];
+  await page.route('**/relay/v1/registration-requests', async (route) => {
+    const body = route.request().postDataJSON();
+    postedBodies.push(body);
+    await route.fulfill({
+      status: 201, contentType: 'application/json',
+      body: JSON.stringify({ ok: true, reference: 'reg_fictif_local', status: 'pending' }),
+    });
   });
   await page.route('**/relay/v1/client-config', (route) => route.fulfill({
     status: 200, contentType: 'application/json',
@@ -357,9 +362,33 @@ for (const width of [1440, 390, 320]) {
     removeHidden: document.getElementById('r-geo-remove')?.hidden === true,
     addEnabled: document.getElementById('r-geo')?.disabled === false,
   }));
+  await page.evaluate(() => {
+    const set = (id, value) => {
+      const node = document.getElementById(id);
+      if (!node) return;
+      node.value = value;
+      node.dispatchEvent(new Event('input', { bubbles: true }));
+      node.dispatchEvent(new Event('change', { bubbles: true }));
+    };
+    set('r-name', 'Pharmacie Fictive Locale');
+    set('r-address', '1 rue Fictive');
+    set('r-city', 'Montreal Fictif');
+    set('r-postal', 'H0H 0H0');
+    set('r-phone', '5145550105');
+    set('r-owner', 'Proprietaire Fictif');
+    set('r-representative', 'Representant Fictif');
+    set('r-role', 'proprietaire');
+    for (const id of ['r-consent', 'r-terms', 'r-fallback', 'r-authority']) {
+      const box = document.getElementById(id);
+      if (box) { box.checked = true; box.dispatchEvent(new Event('change', { bubbles: true })); }
+    }
+    document.getElementById('register-form')?.requestSubmit();
+  });
+  await page.waitForTimeout(800);
   check('a mocked location is removable and omitted after removal',
-    /retir/i.test(removed.status) && removed.removeHidden && removed.addEnabled && posted === 0,
-    JSON.stringify({ removed, posted }));
+    /retir/i.test(removed.status) && removed.removeHidden && removed.addEnabled
+      && postedBodies.length === 1 && !Object.prototype.hasOwnProperty.call(postedBodies[0] ?? {}, 'geo'),
+    JSON.stringify({ removed, posted: postedBodies.length, hasGeo: Object.prototype.hasOwnProperty.call(postedBodies[0] ?? {}, 'geo') }));
   await context.close();
 }
 
