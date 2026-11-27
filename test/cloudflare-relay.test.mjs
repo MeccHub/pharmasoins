@@ -643,6 +643,24 @@ test('synthetic-only builds refuse public pharmacy registration', async () => {
   }
 });
 
+test('fixture mode still refuses missing or unauthorized fixture credentials without writing', async () => {
+  const beforeRegs = await db.prepare('SELECT COUNT(*) AS count FROM relay_registrations').first();
+  const beforeTerms = await db.prepare('SELECT COUNT(*) AS count FROM relay_terms_acceptances').first();
+  const missing = await mf.dispatchFetch(`${BASE}/relay/v1/registration-requests`, {
+    method: 'POST', headers: JSON_HEADERS, body: '{}',
+  });
+  assert.equal(missing.status, 409);
+  assert.equal((await missing.json()).code, 'registration-synthetic-only');
+  const wrongKey = await mf.dispatchFetch(`${BASE}/relay/v1/registration-requests`, {
+    method: 'POST', headers: { ...JSON_HEADERS, authorization: `Bearer ${TOKEN}`, 'x-fixture-key': 'x'.repeat(32) }, body: '{}',
+  });
+  assert.equal(wrongKey.status, 409);
+  const afterRegs = await db.prepare('SELECT COUNT(*) AS count FROM relay_registrations').first();
+  const afterTerms = await db.prepare('SELECT COUNT(*) AS count FROM relay_terms_acceptances').first();
+  assert.equal(Number(afterRegs.count), Number(beforeRegs.count));
+  assert.equal(Number(afterTerms.count), Number(beforeTerms.count));
+});
+
 test('HEAD mirrors GET on the public read routes with headers and no body', async () => {
   const pharmacy = await seedApproved();
   const profileRow = await db.prepare(

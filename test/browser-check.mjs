@@ -290,6 +290,37 @@ for (const width of [1440, 390, 320]) {
   await context.close();
 }
 
+// Registration must stay closed and silent when client-config is normal, delayed or failing.
+{
+  for (const scenario of ['normal', 'delayed', 'failed']) {
+    const { context, page } = await pageAt(1440, 900, '/register.html');
+    const posts = [];
+    page.on('request', (request) => {
+      if (request.method() === 'POST' && request.url().includes('/registration-requests')) posts.push(request.url());
+    });
+    await page.route('**/relay/v1/client-config', async (route) => {
+      if (scenario === 'failed') return route.abort();
+      if (scenario === 'delayed') await new Promise((resolve) => setTimeout(resolve, 800));
+      return route.fulfill({
+        status: 200, contentType: 'application/json',
+        body: JSON.stringify({ ok: true, registration: 'closed-synthetic-only' }),
+      });
+    });
+    await page.reload({ waitUntil: 'networkidle' });
+    await page.evaluate(() => document.getElementById('register-form')?.requestSubmit());
+    await page.waitForTimeout(1000);
+    const state = await page.evaluate(() => ({
+      formHidden: document.getElementById('register-form')?.hidden === true,
+      closedVisible: document.getElementById('registration-closed')?.hidden === false,
+      posts: 0,
+    }));
+    check(`register ${scenario} config keeps the form closed and sends nothing`,
+      state.formHidden && state.closedVisible && posts.length === 0,
+      JSON.stringify({ state, posts }));
+    await context.close();
+  }
+}
+
 await browser.close();
 server.close();
 const failed = results.filter((result) => !result.ok);
