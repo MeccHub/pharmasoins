@@ -33,7 +33,7 @@ async function admin(path, body = null, method = body ? 'POST' : 'GET') {
 async function json(path, { method = 'GET', body, headers = {} } = {}) {
   const response = await mf.dispatchFetch(`${BASE}${path}`, {
     method,
-    headers: { ...(body ? JSON_HEADERS : {}), ...(path === '/relay/v1/registration-requests' ? { authorization: Bearer  } : {}), ...headers },
+    headers: { ...(body ? JSON_HEADERS : {}), ...(path === '/relay/v1/registration-requests' ? { authorization: `Bearer ${TOKEN}` } : {}), ...headers },
     body: body ? JSON.stringify(body) : undefined,
   });
   return { response, body: await response.json().catch(() => null) };
