@@ -8,6 +8,7 @@ import { generateIdentity, sealRequest, openRequest, openResponse } from '../cli
 
 const BASE = 'http://localhost';
 const TOKEN = 'test-operator-token-0123456789abcdef';
+const FIXTURE_KEY = 'test-fixture-write-key-0123456789abcdef';
 const JSON_HEADERS = { 'content-type': 'application/json', origin: BASE };
 let mf;
 let db;
@@ -33,7 +34,7 @@ async function admin(path, body = null, method = body ? 'POST' : 'GET') {
 async function json(path, { method = 'GET', body, headers = {} } = {}) {
   const response = await mf.dispatchFetch(`${BASE}${path}`, {
     method,
-    headers: { ...(body ? JSON_HEADERS : {}), ...(path === '/relay/v1/registration-requests' ? { authorization: `Bearer ${TOKEN}` } : {}), ...headers },
+    headers: { ...(body ? JSON_HEADERS : {}), ...(path === '/relay/v1/registration-requests' ? { authorization: `Bearer ${TOKEN}`, 'x-fixture-key': FIXTURE_KEY } : {}), ...headers },
     body: body ? JSON.stringify(body) : undefined,
   });
   return { response, body: await response.json().catch(() => null) };

@@ -22,7 +22,7 @@ import { readiness } from './readiness.mjs';
 import { currentTerms, validateAcceptance, termsVersion } from './terms.mjs';
 import {
   ID, KEY_ID, PHARMACY, SECURITY_HEADERS, bearerToken, bodyLimit, boundedInt, clientKey, isObject, isWrite,
-  json, limited, originAllowed, readJson, sha256,
+  json, limited, originAllowed, readJson, sha256, constantTimeEqual,
 } from './util.mjs';
 
 export { PharmacyRelay } from './pharmacy.mjs';
@@ -176,9 +176,14 @@ async function route(request, env) {
     if (!originAllowed(request, publicOrigin(env))) return json(403, { ok: false, code: 'origin-refused' });
     // Synthetic-only build: public pharmacy registration is closed. A real pharmacy or representative
     // cannot create a pending registration here; only an explicitly authorized fixture mode may.
-    // Public registration is always closed. Fixture writes exist only for operator-authorized tests
-    // and approved server-defined fixtures, never for an arbitrary public caller.
+    // Fixture writes require an isolated test key in addition to the operator token, so no normal
+    // operator session can create arbitrary registrations in a synthetic build.
+    const fixtureKey = String(env.FIXTURE_WRITE_KEY ?? '');
+    const suppliedKey = String(request.headers.get('x-fixture-key') ?? '');
     const fixtureMode = String(env.REGISTRATION_REQUESTS_MODE ?? '') === 'synthetic-fixtures'
+      && fixtureKey.length >= 32
+      && fixtureKey.length === suppliedKey.length
+      && constantTimeEqual(fixtureKey, suppliedKey)
       && await verifyOperator(env, request);
     if (!fixtureMode) {
       return json(409, {

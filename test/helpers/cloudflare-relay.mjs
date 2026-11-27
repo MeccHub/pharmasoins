@@ -18,6 +18,7 @@ export async function startRelay(overrides = {}) {
     PUBLIC_ORIGIN: 'http://localhost',
     OPERATOR_TOKEN: 'test-operator-token-0123456789abcdef',
     REGISTRATION_REQUESTS_MODE: 'synthetic-fixtures',
+    FIXTURE_WRITE_KEY: 'test-fixture-write-key-0123456789abcdef',
     REQUEST_TTL_MS: '120000',
     BODY_LIMIT_BYTES: '131072',
   };
