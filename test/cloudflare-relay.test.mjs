@@ -661,6 +661,53 @@ test('fixture mode still refuses missing or unauthorized fixture credentials wit
       body: '{}',
     });
     assert.equal(wrongKey.status, 409);
+    const validKeyNoOperator = await fixture.mf.dispatchFetch(`${BASE}/relay/v1/registration-requests`, {
+      method: 'POST',
+      headers: { ...JSON_HEADERS, 'x-fixture-key': 'test-fixture-write-key-0123456789abcdef' },
+      body: JSON.stringify({
+        name: 'Pharmacie Fictive Sans Operateur', address: '2 rue Fictive', city: 'Montreal Fictif',
+        postalCode: 'H0H 0H0', phone: '5145550101', ownerName: 'Proprietaire Fictif',
+        representative: 'Representant Fictif', representativeRole: 'proprietaire', consent: true,
+      }),
+    });
+    assert.equal(validKeyNoOperator.status, 409);
+    const termsResponse = await fixture.mf.dispatchFetch(`${BASE}/relay/v1/terms`);
+    const current = (await termsResponse.json()).terms;
+    const invalidNumber = await fixture.mf.dispatchFetch(`${BASE}/relay/v1/registration-requests`, {
+      method: 'POST',
+      headers: {
+        ...JSON_HEADERS, authorization: `Bearer ${TOKEN}`,
+        'x-fixture-key': 'test-fixture-write-key-0123456789abcdef',
+      },
+      body: JSON.stringify({
+        name: 'Pharmacie Fictive Refusee', address: '1 rue Fictive', city: 'Montreal Fictif',
+        postalCode: 'H0H 0H0', phone: '4165550100', ownerName: 'Proprietaire Fictif',
+        representative: 'Representant Fictif', representativeRole: 'proprietaire', consent: true,
+        terms: {
+          accepted: true, version: current.version, representative: 'Representant Fictif',
+          declaredAuthority: true, fallbackAcknowledged: true,
+        },
+      }),
+    });
+    assert.equal(invalidNumber.status, 400);
+    assert.equal((await invalidNumber.json()).code, 'registration-fixture-only');
+    const invalidOperator = await fixture.mf.dispatchFetch(`${BASE}/relay/v1/registration-requests`, {
+      method: 'POST',
+      headers: {
+        ...JSON_HEADERS, authorization: `Bearer ${'x'.repeat(32)}`,
+        'x-fixture-key': 'test-fixture-write-key-0123456789abcdef',
+      },
+      body: JSON.stringify({
+        name: 'Pharmacie Fictive Operateur Invalide', address: '3 rue Fictive', city: 'Montreal Fictif',
+        postalCode: 'H0H 0H0', phone: '5145550102', ownerName: 'Proprietaire Fictif',
+        representative: 'Representant Fictif', representativeRole: 'proprietaire', consent: true,
+        terms: {
+          accepted: true, version: current.version, representative: 'Representant Fictif',
+          declaredAuthority: true, fallbackAcknowledged: true,
+        },
+      }),
+    });
+    assert.equal(invalidOperator.status, 409);
     const afterRegs = await fixture.db.prepare('SELECT COUNT(*) AS count FROM relay_registrations').first();
     const afterTerms = await fixture.db.prepare('SELECT COUNT(*) AS count FROM relay_terms_acceptances').first();
     assert.equal(Number(afterRegs.count), Number(beforeRegs.count));

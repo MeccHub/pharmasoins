@@ -17,6 +17,10 @@ const geoStatus = document.getElementById('r-geo-status');
 let voiceChallengeId = null;
 let geo = null;
 let registrationClosed = true;
+if (voiceButton) voiceButton.disabled = true;
+if (geoButton) geoButton.disabled = true;
+if (geoRemove) geoRemove.disabled = true;
+if (button) button.disabled = true;
 // The Worker is authoritative for the current terms hash/version. The static value is only a
 // fallback for a relay without the terms endpoint; a stale version is refused by the server.
 let termsVersion = document.getElementById('terms-version')?.textContent?.trim() || '2026-11-20-draft-1';
@@ -29,6 +33,8 @@ fetch('/relay/v1/client-config', { cache: 'no-store', signal: AbortSignal.timeou
     const closed = document.getElementById('registration-closed');
     if (closed) closed.hidden = true;
     if (button) button.disabled = false;
+    if (voiceButton) voiceButton.disabled = false;
+    if (geoButton) geoButton.disabled = false;
   })
   .catch(() => { /* closed by default; no claim is accepted */ });
 fetch('/relay/v1/terms', { cache: 'no-store', signal: AbortSignal.timeout(10_000) })

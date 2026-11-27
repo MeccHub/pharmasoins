@@ -290,33 +290,43 @@ for (const width of [1440, 390, 320]) {
   await context.close();
 }
 
-// Registration must stay closed and silent when client-config is normal, delayed or failing.
+// Registration must stay closed and silent when client-config is pending, normal, delayed or failing.
 {
-  for (const scenario of ['normal', 'delayed', 'failed']) {
-    const { context, page } = await pageAt(1440, 900, '/register.html');
-    const posts = [];
+  for (const scenario of ['pending', 'normal', 'delayed', 'failed']) {
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const page = await context.newPage();
+    const calls = [];
     page.on('request', (request) => {
-      if (request.method() === 'POST' && request.url().includes('/registration-requests')) posts.push(request.url());
+      if (request.method() === 'POST' && /\/registration-(requests|voice)/.test(request.url())) {
+        calls.push(request.url());
+      }
     });
     await page.route('**/relay/v1/client-config', async (route) => {
-      if (scenario === 'failed') return route.abort();
+      if (scenario === 'failed') return route.abort().catch(() => {});
+      if (scenario === 'pending') {
+        await new Promise((resolve) => setTimeout(resolve, 5000));
+        return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, registration: 'closed-synthetic-only' }) }).catch(() => {});
+      }
       if (scenario === 'delayed') await new Promise((resolve) => setTimeout(resolve, 800));
       return route.fulfill({
         status: 200, contentType: 'application/json',
         body: JSON.stringify({ ok: true, registration: 'closed-synthetic-only' }),
       });
     });
-    await page.reload({ waitUntil: 'networkidle' });
+    await page.goto(`${base}/register.html`, { waitUntil: 'domcontentloaded' });
+    if (scenario === 'pending') await page.waitForTimeout(200);
+    else await page.waitForTimeout(1200);
     await page.evaluate(() => document.getElementById('register-form')?.requestSubmit());
-    await page.waitForTimeout(1000);
+    if (scenario !== 'pending') await page.waitForTimeout(800);
     const state = await page.evaluate(() => ({
       formHidden: document.getElementById('register-form')?.hidden === true,
       closedVisible: document.getElementById('registration-closed')?.hidden === false,
-      posts: 0,
+      voiceDisabled: document.getElementById('r-voice')?.disabled === true
+        || document.getElementById('r-voice') === null,
     }));
     check(`register ${scenario} config keeps the form closed and sends nothing`,
-      state.formHidden && state.closedVisible && posts.length === 0,
-      JSON.stringify({ state, posts }));
+      state.formHidden && state.closedVisible && state.voiceDisabled && calls.length === 0,
+      JSON.stringify({ state, calls }));
     await context.close();
   }
 }
