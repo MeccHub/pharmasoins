@@ -115,6 +115,8 @@ async function route(request, env) {
   if (path === '/relay/v1/client-config' && readOnly) {
     return json(200, {
       ok: true, intake: 'verified-required', synthetic: false,
+      registration: String(env.REGISTRATION_REQUESTS_MODE ?? 'closed-synthetic-only') === 'synthetic-fixtures'
+        ? 'synthetic-fixtures' : 'closed-synthetic-only',
       demoNotice: typeof env.DEMO_NOTICE === 'string' && env.DEMO_NOTICE.trim() ? env.DEMO_NOTICE.trim().slice(0, 240) : null,
       termsVersion: termsVersion(),
       readiness: readiness(env),
@@ -190,6 +192,12 @@ async function route(request, env) {
       return json(400, { ok: false, code: error?.message || 'registration-invalid' });
     }
     if (!claim.consent) return json(400, { ok: false, code: 'consent-required' });
+    // Fixture mode accepts only the synthetic numbers used by the demo fixtures; arbitrary valid
+    // claims are refused even when the fixture switch is on.
+    if (String(env.REGISTRATION_REQUESTS_MODE ?? '') === 'synthetic-fixtures'
+      && !String(claim.phone ?? '').startsWith('514555')) {
+      return json(400, { ok: false, code: 'registration-fixture-only' });
+    }
     let terms;
     try { terms = await validateAcceptance(body?.terms); } catch (error) {
       return json(error.message === 'terms-version-stale' ? 409 : 400, { ok: false, code: error?.message || 'terms-acceptance-required' });

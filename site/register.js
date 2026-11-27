@@ -16,9 +16,21 @@ const geoStatus = document.getElementById('r-geo-status');
 
 let voiceChallengeId = null;
 let geo = null;
+let registrationClosed = false;
 // The Worker is authoritative for the current terms hash/version. The static value is only a
 // fallback for a relay without the terms endpoint; a stale version is refused by the server.
 let termsVersion = document.getElementById('terms-version')?.textContent?.trim() || '2026-11-20-draft-1';
+fetch('/relay/v1/client-config', { cache: 'no-store', signal: AbortSignal.timeout(10_000) })
+  .then((response) => response.ok ? response.json() : null)
+  .then((answer) => {
+    if (answer?.registration === 'synthetic-fixtures') return;
+    registrationClosed = true;
+    if (form) form.hidden = true;
+    const closed = document.getElementById('registration-closed');
+    if (closed) closed.hidden = false;
+    if (button) button.disabled = true;
+  })
+  .catch(() => { /* the server still refuses; no claim is accepted */ });
 fetch('/relay/v1/terms', { cache: 'no-store', signal: AbortSignal.timeout(10_000) })
   .then((response) => response.ok ? response.json() : null)
   .then((answer) => {
@@ -120,6 +132,7 @@ geoRemove?.addEventListener('click', () => {
 
 form?.addEventListener('submit', async (event) => {
   event.preventDefault();
+  if (registrationClosed) return;
   error.hidden = true;
   if (!form.reportValidity()) return;
   button.disabled = true;

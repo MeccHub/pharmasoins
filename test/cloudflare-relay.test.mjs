@@ -610,14 +610,30 @@ test('hibernating WebSocket authenticates with connector headers and replays dur
 });
 
 test('synthetic-only builds refuse public pharmacy registration', async () => {
-  const closed = await startRelay({ REGISTRATION_REQUESTS_MODE: 'closed-synthetic-only' });
+  const closed = await startRelay({ REGISTRATION_REQUESTS_MODE: null });
   try {
+    const termsResponse = await closed.mf.dispatchFetch(`${BASE}/relay/v1/terms`);
+    const current = (await termsResponse.json()).terms;
+    const phone = '5145559999';
     const response = await closed.mf.dispatchFetch(`${BASE}/relay/v1/registration-requests`, {
-      method: 'POST', headers: JSON_HEADERS, body: '{}',
+      method: 'POST', headers: JSON_HEADERS,
+      body: JSON.stringify({
+        name: 'Pharmacie Fictive Fermee', address: '1 rue Fictive', city: 'Montréal',
+        postalCode: 'H0H 0H0', phone, ownerName: 'Propriétaire Fictif',
+        representative: 'Représentant Fictif', representativeRole: 'propriétaire', consent: true,
+        terms: {
+          accepted: true, version: current.version, representative: 'Représentant Fictif',
+          declaredAuthority: true, fallbackAcknowledged: true,
+        },
+      }),
     });
     assert.equal(response.status, 409);
     const body = await response.json();
     assert.equal(body.code, 'registration-synthetic-only');
+    const registrations = await closed.db.prepare('SELECT COUNT(*) AS count FROM relay_registrations').first();
+    const acceptances = await closed.db.prepare('SELECT COUNT(*) AS count FROM relay_terms_acceptances').first();
+    assert.equal(Number(registrations.count), 0);
+    assert.equal(Number(acceptances.count), 0);
   } finally {
     await closed.mf.dispose();
   }
