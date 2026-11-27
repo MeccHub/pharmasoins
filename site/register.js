@@ -16,21 +16,21 @@ const geoStatus = document.getElementById('r-geo-status');
 
 let voiceChallengeId = null;
 let geo = null;
-let registrationClosed = false;
+let registrationClosed = true;
 // The Worker is authoritative for the current terms hash/version. The static value is only a
 // fallback for a relay without the terms endpoint; a stale version is refused by the server.
 let termsVersion = document.getElementById('terms-version')?.textContent?.trim() || '2026-11-20-draft-1';
 fetch('/relay/v1/client-config', { cache: 'no-store', signal: AbortSignal.timeout(10_000) })
   .then((response) => response.ok ? response.json() : null)
   .then((answer) => {
-    if (!answer || answer.registration !== 'closed-synthetic-only') return;
-    registrationClosed = true;
-    if (form) form.hidden = true;
+    if (!answer || answer.registration !== 'synthetic-fixtures') return;
+    registrationClosed = false;
+    if (form) form.hidden = false;
     const closed = document.getElementById('registration-closed');
-    if (closed) closed.hidden = false;
-    if (button) button.disabled = true;
+    if (closed) closed.hidden = true;
+    if (button) button.disabled = false;
   })
-  .catch(() => { /* the server still refuses; no claim is accepted */ });
+  .catch(() => { /* closed by default; no claim is accepted */ });
 fetch('/relay/v1/terms', { cache: 'no-store', signal: AbortSignal.timeout(10_000) })
   .then((response) => response.ok ? response.json() : null)
   .then((answer) => {
@@ -182,6 +182,8 @@ form?.addEventListener('submit', async (event) => {
       if (code === 'voice-code-invalid') return fail('Code d’appel invalide. Vérifiez les six chiffres.');
       if (code === 'voice-code-expired') return fail('Code d’appel expiré. Demandez un nouvel appel ou continuez sans vérification par appel.');
       if (code === 'voice-attempts-exceeded') return fail('Trop de tentatives pour ce code. Demandez un nouvel appel ou continuez sans vérification par appel.');
+      if (code === 'registration-synthetic-only') return fail('Les inscriptions publiques sont fermees dans cette version. Aucune demande n a ete transmise.');
+      if (code === 'registration-fixture-only') return fail('Cette demande ne correspond pas aux donnees fictives autorisees.');
       return fail('La demande n’a pas pu être enregistrée. Vérifiez les champs et réessayez.');
     }
     document.getElementById('register-reference').textContent = answer.reference;

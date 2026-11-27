@@ -33,7 +33,7 @@ async function admin(path, body = null, method = body ? 'POST' : 'GET') {
 async function json(path, { method = 'GET', body, headers = {} } = {}) {
   const response = await mf.dispatchFetch(`${BASE}${path}`, {
     method,
-    headers: { ...(body ? JSON_HEADERS : {}), ...headers },
+    headers: { ...(body ? JSON_HEADERS : {}), ...(path === '/relay/v1/registration-requests' ? { authorization: Bearer  } : {}), ...headers },
     body: body ? JSON.stringify(body) : undefined,
   });
   return { response, body: await response.json().catch(() => null) };
@@ -47,7 +47,7 @@ async function seedApproved({ id, phone, postalCode = 'H0H 0H0' } = {}) {
   counter += 1;
   const pharmacyId = id ?? `pharmacie-${counter}`;
   const identity = await generateIdentity();
-  const phoneNumber = phone ?? `514555${String(1000 + counter).slice(-4)}`;
+  const phoneNumber = phone ?? `51455501${String(100 + (counter % 100)).slice(-2)}`;
   const facilityId = `FAC-${counter}`;
   const reference = `reg_${counter.toString(36).padStart(8, '0')}${'x'.repeat(8)}`;
   const added = await admin('/pharmacies', {
@@ -614,6 +614,9 @@ test('synthetic-only builds refuse public pharmacy registration', async () => {
   try {
     const termsResponse = await closed.mf.dispatchFetch(`${BASE}/relay/v1/terms`);
     const current = (await termsResponse.json()).terms;
+    const configResponse = await closed.mf.dispatchFetch(`${BASE}/relay/v1/client-config`);
+    const config = await configResponse.json();
+    assert.equal(config.registration, 'closed-synthetic-only');
     const phone = '5145559999';
     const response = await closed.mf.dispatchFetch(`${BASE}/relay/v1/registration-requests`, {
       method: 'POST', headers: JSON_HEADERS,
@@ -641,6 +644,18 @@ test('synthetic-only builds refuse public pharmacy registration', async () => {
 
 test('HEAD mirrors GET on the public read routes with headers and no body', async () => {
   const pharmacy = await seedApproved();
+  const profileRow = await db.prepare(
+    'SELECT name, address, city, postal_code, phone FROM relay_pharmacies WHERE id = ?',
+  ).bind(pharmacy.pharmacyId).first();
+  const publish = await mf.dispatchFetch(`${BASE}/relay/v1/connector/profile`, {
+    method: 'POST',
+    headers: { ...JSON_HEADERS, authorization: pharmacy.authorization },
+    body: JSON.stringify({
+      name: profileRow.name, address: profileRow.address, city: profileRow.city,
+      postalCode: profileRow.postal_code, phone: profileRow.phone, publish: true,
+    }),
+  });
+  assert.equal(publish.status, 200, await publish.text());
   for (const path of ['/relay/v1/health', '/relay/v1/client-config', '/relay/v1/terms', '/relay/v1/directory']) {
     const response = await mf.dispatchFetch(`${BASE}${path}`, { method: 'HEAD' });
     assert.equal(response.status, 200, path);

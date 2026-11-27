@@ -225,6 +225,8 @@ export function createRelayApp({ config, store = null, now = () => Date.now(), l
       synthetic: config.allowSyntheticUnverifiedIntake === true,
       // Operator-supplied fiction label. It is not a security control and not a capability.
       demoNotice: config.demoNotice ?? null,
+      // Local Node relay only: the hosted demo uses the Worker, where public registration is closed.
+      registration: config.registrationMode ?? 'synthetic-fixtures',
       termsVersion: termsVersion(),
     });
   });

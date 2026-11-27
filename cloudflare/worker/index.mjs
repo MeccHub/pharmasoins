@@ -115,8 +115,7 @@ async function route(request, env) {
   if (path === '/relay/v1/client-config' && readOnly) {
     return json(200, {
       ok: true, intake: 'verified-required', synthetic: false,
-      registration: String(env.REGISTRATION_REQUESTS_MODE ?? 'closed-synthetic-only') === 'synthetic-fixtures'
-        ? 'synthetic-fixtures' : 'closed-synthetic-only',
+      registration: 'closed-synthetic-only',
       demoNotice: typeof env.DEMO_NOTICE === 'string' && env.DEMO_NOTICE.trim() ? env.DEMO_NOTICE.trim().slice(0, 240) : null,
       termsVersion: termsVersion(),
       readiness: readiness(env),
@@ -177,7 +176,11 @@ async function route(request, env) {
     if (!originAllowed(request, publicOrigin(env))) return json(403, { ok: false, code: 'origin-refused' });
     // Synthetic-only build: public pharmacy registration is closed. A real pharmacy or representative
     // cannot create a pending registration here; only an explicitly authorized fixture mode may.
-    if (String(env.REGISTRATION_REQUESTS_MODE ?? 'closed-synthetic-only') !== 'synthetic-fixtures') {
+    // Public registration is always closed. Fixture writes exist only for operator-authorized tests
+    // and approved server-defined fixtures, never for an arbitrary public caller.
+    const fixtureMode = String(env.REGISTRATION_REQUESTS_MODE ?? '') === 'synthetic-fixtures'
+      && await verifyOperator(env, request);
+    if (!fixtureMode) {
       return json(409, {
         ok: false, code: 'registration-synthetic-only',
         note: 'This build accepts synthetic demonstration fixtures only. Real pharmacy registration is closed.',
@@ -192,10 +195,8 @@ async function route(request, env) {
       return json(400, { ok: false, code: error?.message || 'registration-invalid' });
     }
     if (!claim.consent) return json(400, { ok: false, code: 'consent-required' });
-    // Fixture mode accepts only the synthetic numbers used by the demo fixtures; arbitrary valid
-    // claims are refused even when the fixture switch is on.
-    if (String(env.REGISTRATION_REQUESTS_MODE ?? '') === 'synthetic-fixtures'
-      && !String(claim.phone ?? '').startsWith('514555')) {
+    // Fixture mode accepts only NANPA's fictional 555-0100–555-0199 block on the test area code.
+    if (fixtureMode && !/^51455501[0-9]{2}$/.test(String(claim.phone ?? ''))) {
       return json(400, { ok: false, code: 'registration-fixture-only' });
     }
     let terms;
