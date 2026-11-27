@@ -23,7 +23,7 @@ let termsVersion = document.getElementById('terms-version')?.textContent?.trim()
 fetch('/relay/v1/client-config', { cache: 'no-store', signal: AbortSignal.timeout(10_000) })
   .then((response) => response.ok ? response.json() : null)
   .then((answer) => {
-    if (answer?.registration === 'synthetic-fixtures') return;
+    if (!answer || answer.registration !== 'closed-synthetic-only') return;
     registrationClosed = true;
     if (form) form.hidden = true;
     const closed = document.getElementById('registration-closed');
