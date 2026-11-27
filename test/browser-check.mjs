@@ -331,6 +331,38 @@ for (const width of [1440, 390, 320]) {
   }
 }
 
+// Fixture-mode location removal clears the advisory position before any submission.
+{
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 900 },
+    geolocation: { latitude: 45.5019, longitude: -73.5674 },
+    permissions: ['geolocation'],
+  });
+  const page = await context.newPage();
+  let posted = 0;
+  page.on('request', (request) => {
+    if (request.method() === 'POST' && request.url().includes('/registration-requests')) posted += 1;
+  });
+  await page.route('**/relay/v1/client-config', (route) => route.fulfill({
+    status: 200, contentType: 'application/json',
+    body: JSON.stringify({ ok: true, registration: 'synthetic-fixtures' }),
+  }));
+  await page.goto(`${base}/register.html`, { waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('#register-form:not([hidden])');
+  await page.click('#r-geo');
+  await page.waitForSelector('#r-geo-remove:not([hidden])');
+  await page.click('#r-geo-remove');
+  const removed = await page.evaluate(() => ({
+    status: document.getElementById('r-geo-status')?.textContent ?? '',
+    removeHidden: document.getElementById('r-geo-remove')?.hidden === true,
+    addEnabled: document.getElementById('r-geo')?.disabled === false,
+  }));
+  check('a mocked location is removable and omitted after removal',
+    /retir/i.test(removed.status) && removed.removeHidden && removed.addEnabled && posted === 0,
+    JSON.stringify({ removed, posted }));
+  await context.close();
+}
+
 await browser.close();
 server.close();
 const failed = results.filter((result) => !result.ok);

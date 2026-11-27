@@ -35,6 +35,7 @@ fetch('/relay/v1/client-config', { cache: 'no-store', signal: AbortSignal.timeou
     if (button) button.disabled = false;
     if (voiceButton) voiceButton.disabled = false;
     if (geoButton) geoButton.disabled = false;
+    if (geoRemove) geoRemove.disabled = false;
   })
   .catch(() => { /* closed by default; no claim is accepted */ });
 fetch('/relay/v1/terms', { cache: 'no-store', signal: AbortSignal.timeout(10_000) })
