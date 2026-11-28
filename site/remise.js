@@ -70,6 +70,18 @@ function showPatient(result) {
     row.append(label, item);
     summary.append(row);
   }
+  const dated = result.status;
+  $('status-line').textContent = dated?.updatedAt
+    ? `${text()[dated.state] || text().invalid} — ${new Date(dated.updatedAt).toLocaleString(document.documentElement.lang || 'fr', { dateStyle: 'long', timeStyle: 'short' })}`
+    : '';
+  $('requests-link').textContent = text().requestsTitle;
+  const canEmail = result.form.contact === 'email' && result.form.email;
+  $('email-box').hidden = !canEmail;
+  if (canEmail) {
+    $('email-destination').textContent = result.form.email;
+    $('email-confirm-label').textContent = text().emailConfirm;
+    $('email-send').textContent = text().emailOptIn;
+  }
   const unused = result.code === 'open';
   $('owner-actions').hidden = !unused;
   if (unused) {
@@ -109,6 +121,13 @@ async function main() {
     $('message').textContent = text().unavailable;
     return;
   }
+  const emailToken = new URLSearchParams(location.search).get('e');
+  if (emailToken) {
+    await post('/relay/v1/handoff/email-redeem', { ref: activeRef, token: emailToken });
+    const clean = new URL(location.href);
+    clean.searchParams.delete('e');
+    history.replaceState(null, '', `${clean.pathname}?${clean.searchParams.toString()}`);
+  }
   const status = await post('/relay/v1/handoff/status', { ref: activeRef });
   if (status.code === 'attached') $('message').textContent = text().already;
   if (!status.options?.length) {
@@ -147,6 +166,15 @@ async function main() {
       }
       showReplacement(result);
     }).catch(() => { busy = false; say('invalid'); });
+  });
+  $('email-confirm').addEventListener('change', () => {
+    $('email-send').disabled = !$('email-confirm').checked;
+  });
+  $('email-send').addEventListener('click', async () => {
+    if (!$('email-confirm').checked) return;
+    const proof = sessionStorage.getItem(`ps.handoff.proof.${activeRef}`) || '';
+    const result = await post('/relay/v1/handoff/email-link', { ref: activeRef, proof, confirm: true });
+    $('email-result').textContent = result.ok ? text().emailLocal : (messages()[result.code] || text().invalid);
   });
   $('patient').addEventListener('click', async () => {
     const proof = sessionStorage.getItem(`ps.handoff.proof.${activeRef}`) || '';

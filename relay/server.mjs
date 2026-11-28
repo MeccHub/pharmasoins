@@ -667,6 +667,8 @@ export function createRelayApp({ config, store = null, now = () => Date.now(), l
   app.get('/preparation.html', (_req, res) => page(res, `${PUBLIC_DIR}preparation.html`));
   app.get('/preparation.js', (_req, res) => page(res, `${PUBLIC_DIR}preparation.js`, 'text/javascript'));
   app.get('/remise.html', (_req, res) => page(res, `${PUBLIC_DIR}remise.html`));
+  app.get('/demandes.html', (_req, res) => page(res, `${PUBLIC_DIR}demandes.html`));
+  app.get('/demandes.js', (_req, res) => page(res, `${PUBLIC_DIR}demandes.js`, 'text/javascript'));
   app.get('/remise.js', (_req, res) => page(res, `${PUBLIC_DIR}remise.js`, 'text/javascript'));
   app.get('/handoff-copy.js', (_req, res) => page(res, `${PUBLIC_DIR}handoff-copy.js`, 'text/javascript'));
   app.get('/remise.css', (_req, res) => page(res, `${PUBLIC_DIR}remise.css`, 'text/css'));

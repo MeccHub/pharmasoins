@@ -11,6 +11,7 @@ export const HANDOFF_REASONS = Object.freeze([
   'adverse-effect', 'administration', 'other', 'unknown',
 ]);
 export const HANDOFF_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const EMAIL_LINK_MS = 15 * 60 * 1000;
 const REF_RE = /^[A-Za-z0-9_-]{43}$/;
 const EMAIL_RE = /^[^\s@]{1,40}@[^\s@]{1,40}\.[^\s@]{1,20}$/;
 const OPTIONAL_KEYS = ['birthDate', 'ramq', 'existingFile', 'note'];
@@ -37,6 +38,9 @@ function withoutForm(body) {
 export function createHandoffService({ now = () => Date.now(), logger = () => {} } = {}) {
   const rows = new Map();
   const sessions = new Map();
+  const patientSessions = new Map();
+  const emailLinks = new Map();
+  const outbox = [];
 
   function log(event, refHash) {
     logger(event, { ref: hex(refHash).slice(0, 8) });
@@ -75,8 +79,30 @@ export function createHandoffService({ now = () => Date.now(), logger = () => {}
     return { status: 403, body: withoutForm({ ok: false, code: 'patient-access-required' }) };
   }
 
+  function lineFor(row, state) {
+    const contactAttempts = 0;
+    if (state === 'revoked') return { state: 'cancelled', updatedAt: row.revokedAt, contactAttempts };
+    if (state === 'attached') return { state: 'received', updatedAt: row.attached.at, contactAttempts };
+    if (state === 'open') return { state: 'prepared', updatedAt: row.createdAt, contactAttempts };
+    return { state: 'expired', updatedAt: row.expiresAt, contactAttempts };
+  }
+
+  function remember(sessionToken, ref) {
+    let token = typeof sessionToken === 'string' && REF_RE.test(sessionToken) ? sessionToken : '';
+    if (!token || !patientSessions.has(token)) token = randomBytes(32).toString('base64url');
+    const session = patientSessions.get(token) || { refs: new Set() };
+    session.refs.add(ref);
+    patientSessions.set(token, session);
+    return token;
+  }
+
+  function sessionOwns(sessionToken, ref) {
+    if (typeof sessionToken !== 'string' || !REF_RE.test(sessionToken)) return false;
+    return Boolean(patientSessions.get(sessionToken)?.refs.has(ref));
+  }
+
   return {
-    create(input) {
+    create(input, sessionToken) {
       const body = input && typeof input === 'object' && !Array.isArray(input) ? input : {};
       const allowed = new Set(['name', 'reason', 'contact', 'phone', 'email', 'consent', 'locale', 'pharmacyId', ...OPTIONAL_KEYS]);
       if (Object.keys(body).some((key) => !allowed.has(key))) {
@@ -118,8 +144,10 @@ export function createHandoffService({ now = () => Date.now(), logger = () => {}
       log('handoff-created', refHash);
       return {
         status: 201,
+        sessionToken: remember(sessionToken, ref),
         body: {
           ok: true, code: 'open', ref, patientProof, expiresAt: at + HANDOFF_TTL_MS, form: null,
+          status: { state: 'prepared', updatedAt: at, contactAttempts: 0 },
         },
       };
     },
@@ -138,12 +166,13 @@ export function createHandoffService({ now = () => Date.now(), logger = () => {}
       };
     },
 
-    patient(ref, proof) {
+    patient(ref, proof, sessionToken) {
       const found = guard(ref);
       if (found.error) return found.error;
-      if (!proofMatches(found.row, proof)) return noPatientAccess();
+      if (!proofMatches(found.row, proof) && !sessionOwns(sessionToken, ref)) return noPatientAccess();
+      const status = lineFor(found.row, found.state);
       if (found.state !== 'open' && found.state !== 'attached') {
-        return { status: 410, body: withoutForm({ ok: false, code: found.state }) };
+        return { status: 410, body: withoutForm({ ok: false, code: found.state, status }) };
       }
       const attached = found.row.attached
         ? { pharmacyName: found.row.attached.pharmacyName, at: found.row.attached.at }
@@ -151,7 +180,7 @@ export function createHandoffService({ now = () => Date.now(), logger = () => {}
       log('handoff-patient-open', found.refHash);
       return {
         status: 200,
-        body: { ok: true, code: found.state, form: { ...found.row.form }, attached },
+        body: { ok: true, code: found.state, form: { ...found.row.form }, attached, status },
       };
     },
 
@@ -167,7 +196,7 @@ export function createHandoffService({ now = () => Date.now(), logger = () => {}
       return { status: 200, body: withoutForm({ ok: true, code: 'revoked' }) };
     },
 
-    replace(ref, proof) {
+    replace(ref, proof, sessionToken) {
       const found = guard(ref);
       if (found.error) return found.error;
       if (!proofMatches(found.row, proof)) return noPatientAccess();
@@ -187,10 +216,70 @@ export function createHandoffService({ now = () => Date.now(), logger = () => {}
         attached: null,
       });
       log('handoff-replaced', found.refHash);
+      const bound = sessionOwns(sessionToken, ref) || proofMatches(found.row, proof)
+        ? remember(sessionToken, nextRef)
+        : '';
       return {
         status: 201,
+        sessionToken: bound,
         body: { ok: true, code: 'open', ref: nextRef, patientProof: nextProof, form: null },
       };
+    },
+
+    emailLink(ref, proof, confirm, origin) {
+      const found = guard(ref);
+      if (found.error) return found.error;
+      if (!proofMatches(found.row, proof)) return noPatientAccess();
+      if (confirm !== true) return { status: 400, body: withoutForm({ ok: false, code: 'confirm-required' }) };
+      if (found.state !== 'open' && found.state !== 'attached') {
+        return { status: 409, body: withoutForm({ ok: false, code: found.state }) };
+      }
+      const email = found.row.form.email;
+      if (found.row.form.contact !== 'email' || !email) {
+        return { status: 400, body: withoutForm({ ok: false, code: 'email-unavailable' }) };
+      }
+      const token = randomBytes(32).toString('base64url');
+      emailLinks.set(hex(sha256(token)), { ref, expiresAt: now() + EMAIL_LINK_MS, usedAt: null });
+      const text = `${handoffUrl(origin, ref)}&e=${token}`;
+      outbox.push({ to: email, text });
+      log('handoff-email-link', found.refHash);
+      return {
+        status: 201,
+        body: { ok: true, code: 'link-prepared', form: null, delivery: { to: email, text } },
+      };
+    },
+
+    redeemEmail(ref, token) {
+      const found = guard(ref);
+      if (found.error) return found.error;
+      if (typeof token !== 'string' || !REF_RE.test(token)) return noPatientAccess();
+      const saved = emailLinks.get(hex(sha256(token)));
+      if (!saved || saved.ref !== ref) return noPatientAccess();
+      if (saved.usedAt) return { status: 409, body: withoutForm({ ok: false, code: 'email-replayed' }) };
+      if (saved.expiresAt <= now()) return { status: 410, body: withoutForm({ ok: false, code: 'expired' }) };
+      saved.usedAt = now();
+      log('handoff-email-redeemed', found.refHash);
+      return {
+        status: 200,
+        sessionToken: remember('', ref),
+        body: withoutForm({ ok: true, code: 'session' }),
+      };
+    },
+
+    sessionList(sessionToken) {
+      const session = typeof sessionToken === 'string' ? patientSessions.get(sessionToken) : null;
+      if (!session) return { status: 403, body: { ok: false, code: 'patient-access-required', requests: [], form: null } };
+      const requests = [];
+      for (const ref of session.refs) {
+        const found = guard(ref);
+        if (found.error || !found.row) continue;
+        requests.push({ ref, status: lineFor(found.row, found.state), form: null });
+      }
+      return { status: 200, body: { ok: true, requests, form: null } };
+    },
+
+    outbox() {
+      return outbox.map((item) => ({ ...item }));
     },
 
     professional() {
@@ -329,16 +418,24 @@ export function mountPatientHandoff(router, { enabled, service, store, origin, t
   const body = express.json({ limit: 4 * 1024, strict: true });
   const send = (res, result, extra = {}) => json(res, result.status, result.body, extra);
   const tokenOf = (req) => readCookie(req, 'ps_handoff');
+  const patientToken = (req) => readCookie(req, 'ps_patient');
+  const patientCookie = (token) => (
+    token
+      ? { 'set-cookie': `ps_patient=${encodeURIComponent(token)}; HttpOnly; SameSite=Strict; Path=/relay/v1/handoff; Max-Age=28800` }
+      : {}
+  );
 
   router.post('/handoff/requests', gate, body, (req, res) => {
     if (limited(req, res, 'handoff-create', 20)) return;
-    const result = service.create(req.body ?? {});
+    const result = service.create(req.body ?? {}, patientToken(req));
     if (result.body?.ref) {
       const drawn = service.qr(origin, result.body.ref);
       result.body.url = drawn.url;
       result.body.matrix = drawn.matrix;
     }
-    send(res, result);
+    const cookie = result.sessionToken;
+    delete result.sessionToken;
+    send(res, result, patientCookie(cookie));
   });
   router.post('/handoff/status', gate, body, (req, res) => {
     if (limited(req, res, 'handoff-status', 60)) return;
@@ -346,7 +443,7 @@ export function mountPatientHandoff(router, { enabled, service, store, origin, t
   });
   router.post('/handoff/patient', gate, body, (req, res) => {
     if (limited(req, res, 'handoff-patient', 30)) return;
-    send(res, service.patient(req.body?.ref, req.body?.proof));
+    send(res, service.patient(req.body?.ref, req.body?.proof, patientToken(req)));
   });
   router.post('/handoff/revoke', gate, body, (req, res) => {
     if (limited(req, res, 'handoff-revoke', 20)) return;
@@ -354,11 +451,33 @@ export function mountPatientHandoff(router, { enabled, service, store, origin, t
   });
   router.post('/handoff/replace', gate, body, (req, res) => {
     if (limited(req, res, 'handoff-replace', 20)) return;
-    const result = service.replace(req.body?.ref, req.body?.proof);
+    const result = service.replace(req.body?.ref, req.body?.proof, patientToken(req));
     if (result.body?.ref) {
       const drawn = service.qr(origin, result.body.ref);
       result.body.url = drawn.url;
       result.body.matrix = drawn.matrix;
+    }
+    const cookie = result.sessionToken;
+    delete result.sessionToken;
+    send(res, result, patientCookie(cookie));
+  });
+  router.post('/handoff/email-link', gate, body, (req, res) => {
+    if (limited(req, res, 'handoff-email', 10)) return;
+    const result = service.emailLink(req.body?.ref, req.body?.proof, req.body?.confirm === true, origin);
+    send(res, result);
+  });
+  router.post('/handoff/email-redeem', gate, body, (req, res) => {
+    if (limited(req, res, 'handoff-email-redeem', 20)) return;
+    const result = service.redeemEmail(req.body?.ref, req.body?.token);
+    const cookie = result.sessionToken;
+    delete result.sessionToken;
+    send(res, result, patientCookie(cookie));
+  });
+  router.post('/handoff/session', gate, body, (req, res) => {
+    if (limited(req, res, 'handoff-patient-session', 30)) return;
+    const result = service.sessionList(patientToken(req));
+    for (const item of result.body?.requests || []) {
+      item.url = service.qr(origin, item.ref).url;
     }
     send(res, result);
   });

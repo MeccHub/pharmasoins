@@ -1,6 +1,14 @@
 # AI PharmAgent development memory
 
-Last updated: 2026-11-28 (patient QR handoff on `ux/patient-qr-handoff`, local synthetic only).
+Last updated: 2026-11-28 (patient session on `ux/patient-session`, local synthetic only, depends on PR #76).
+
+## Patient session and one status line — 2026-11-28
+
+**Status: branch `ux/patient-session` from PR #76 `a3f32f8`. Not merged. No deploy. Depends on #76. Public handoff stays off.**
+
+- A browser that created or redeemed a request keeps an HttpOnly session. `/demandes.html` lists those requests with one dated line each and no form. Refresh replaces the list.
+- « M’envoyer un lien privé » sends only after the destination is confirmed. The captured local message is the access URL and the address. It has no name, phone, reason, or proof. No real email is sent. Replaying the link does not open the form. The QR alone still does not.
+- Before attachment the line is « Demande préparée » at the creation time. After attachment it is « Reçue par la pharmacie » at the attachment time. There is no « En cours » and no invented earlier date. `contactAttempts` is returned and not shown.
 
 ## Patient QR handoff — 2026-11-28
 

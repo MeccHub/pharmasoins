@@ -64,9 +64,13 @@ test('eight locales share the handoff labels and keep secrets out of the copy', 
   assert.equal(HANDOFF_COPY.fr.revokeCode, 'Annuler ce code');
   assert.equal(HANDOFF_COPY.fr.replaceCode, 'Obtenir un nouveau code');
   assert.equal(HANDOFF_COPY.fr.already, 'Cette demande est déjà liée à une pharmacie.');
+  assert.equal(HANDOFF_COPY.fr.emailOptIn, 'M’envoyer un lien privé');
+  assert.equal(HANDOFF_COPY.fr.prepared, 'Demande préparée');
+  assert.equal(HANDOFF_COPY.fr.received, 'Reçue par la pharmacie');
+  assert.equal(Object.values(HANDOFF_COPY.fr).includes('En cours'), false);
   for (const locale of HANDOFF_LOCALES) {
     const text = HANDOFF_COPY[locale];
-    for (const key of ['title', 'name', 'reason', 'contact', 'consent', 'create', 'show', 'patientView', 'pharmacyView', 'unavailable', 'revokeCode', 'replaceCode', 'already']) {
+    for (const key of ['title', 'name', 'reason', 'contact', 'consent', 'create', 'show', 'patientView', 'pharmacyView', 'unavailable', 'revokeCode', 'replaceCode', 'already', 'prepared', 'received', 'emailOptIn', 'emailLocal']) {
       assert.equal(typeof text[key], 'string', `${locale}.${key}`);
       assert.ok(text[key].length > 3, `${locale}.${key}`);
     }
@@ -255,4 +259,56 @@ test('a synthetic relay creates, scans, and attaches one fictional request witho
     await server.stop();
     fs.rmSync(open.root, { recursive: true, force: true });
   }
+});
+
+test('a saved session and a one-time email link show one dated state and no health details', () => {
+  const logs = [];
+  const { state, now } = clock();
+  const service = createHandoffService({ now, logger: (...parts) => logs.push(parts) });
+  const origin = 'http://127.0.0.1:27136';
+  const created = service.create(form({ contact: 'email', phone: '', email: EMAIL }));
+  assert.equal(created.body.status.state, 'prepared');
+  assert.equal(created.body.status.updatedAt, state.t);
+  assert.equal(created.body.status.contactAttempts, 0);
+  assert.equal(created.body.status.history, undefined);
+  const refused = service.emailLink(created.body.ref, created.body.patientProof, false, origin);
+  assert.equal(refused.body.code, 'confirm-required');
+  assert.equal(service.outbox().length, 0);
+  const sent = service.emailLink(created.body.ref, created.body.patientProof, true, origin);
+  assert.equal(sent.body.form, null);
+  assert.equal(sent.body.delivery.to, EMAIL);
+  assert.equal(sent.body.delivery.text.includes(NAME), false);
+  assert.equal(sent.body.delivery.text.includes('symptoms'), false);
+  assert.equal(sent.body.delivery.text.includes(created.body.patientProof), false);
+  const token = new URL(sent.body.delivery.text).searchParams.get('e');
+  const first = service.redeemEmail(created.body.ref, token);
+  assert.equal(first.body.form, null);
+  const opened = service.patient(created.body.ref, '', first.sessionToken);
+  assert.equal(opened.body.form.name, NAME);
+  assert.equal(opened.body.status.state, 'prepared');
+  const replay = service.redeemEmail(created.body.ref, token);
+  assert.equal(replay.body.code, 'email-replayed');
+  assert.equal(replay.body.form, null);
+  assert.equal(replay.sessionToken, undefined);
+  assert.equal(service.patient(created.body.ref, '').body.form, null);
+  const listed = service.syntheticSession({
+    pharmacyId: 'pharmacie-a',
+    pharmacy: { id: 'pharmacie-a', name: 'Pharmacie A', active: true, verifiedAt: '2026-11-01T00:00:00Z' },
+  });
+  service.acceptTerms(listed.token, termsVersion(), termsVersion());
+  const attachedAt = state.t + 1000;
+  state.t = attachedAt;
+  service.attach(listed.token, created.body.ref, { confirm: true, termsVersion: termsVersion(), currentVersion: termsVersion() });
+  const after = service.patient(created.body.ref, '', first.sessionToken);
+  assert.equal(after.body.status.state, 'received');
+  assert.equal(after.body.status.updatedAt, attachedAt);
+  assert.equal(Array.isArray(after.body.status), false);
+  const list = service.sessionList(first.sessionToken);
+  assert.equal(list.body.requests.length, 1);
+  assert.equal(list.body.requests[0].form, null);
+  assert.equal(list.body.requests[0].status.state, 'received');
+  const dumped = JSON.stringify(logs);
+  assert.equal(dumped.includes(EMAIL), false);
+  assert.equal(dumped.includes(NAME), false);
+  assert.equal(dumped.includes(token), false);
 });

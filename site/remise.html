@@ -24,8 +24,16 @@
     </div>
     <section id="patient-panel" hidden>
       <h1 id="patient-title"></h1>
+      <p id="status-line"></p>
       <p id="attached-line"></p>
       <dl id="summary"></dl>
+      <p><a id="requests-link" href="/demandes.html"></a></p>
+      <section id="email-box" hidden>
+        <p id="email-destination"></p>
+        <label class="consent"><input id="email-confirm" type="checkbox"> <span id="email-confirm-label"></span></label>
+        <button id="email-send" class="secondary handoff-action" type="button" disabled></button>
+        <p id="email-result"></p>
+      </section>
       <div class="actions" id="owner-actions" hidden>
         <button id="revoke" class="secondary handoff-action" type="button"></button>
         <button id="replace" class="secondary handoff-action" type="button"></button>
