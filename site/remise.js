@@ -174,7 +174,12 @@ async function main() {
     if (!$('email-confirm').checked) return;
     const proof = sessionStorage.getItem(`ps.handoff.proof.${activeRef}`) || '';
     const result = await post('/relay/v1/handoff/email-link', { ref: activeRef, proof, confirm: true });
+    const link = typeof result.delivery?.text === 'string' ? result.delivery.text : '';
+    const kept = result.ok && proof && link.startsWith(`${location.origin}/remise.html?r=${activeRef}&e=`) && !link.includes(proof);
     $('email-result').textContent = result.ok ? text().emailLocal : (messages()[result.code] || text().invalid);
+    $('email-link').hidden = !kept;
+    $('email-link').href = kept ? link : '';
+    $('email-link').textContent = kept ? link : '';
   });
   $('patient').addEventListener('click', async () => {
     const proof = sessionStorage.getItem(`ps.handoff.proof.${activeRef}`) || '';

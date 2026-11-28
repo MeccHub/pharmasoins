@@ -170,7 +170,10 @@ try {
   const delivery = await (await sent).json();
   check(delivery.delivery.text.includes('&e='), 'local message has the private link');
   check(!delivery.delivery.text.includes('Personne'), 'local message has no name');
-  check(!(await mail.content()).includes(new URL(delivery.delivery.text).searchParams.get('e')), 'page does not show the private token');
+  check(!delivery.delivery.text.includes('symptoms'), 'local message has no reason');
+  const shownLink = await mail.locator('#email-link').innerText();
+  check(shownLink === delivery.delivery.text, 'page keeps the private link');
+  check(!shownLink.includes('Personne') && !shownLink.includes('symptoms'), 'shown link has no name or reason');
   check((await mail.locator('#email-result').innerText()) === 'Aucun courriel réel n’est envoyé.', 'no live email claim');
   const returned = await browser.newPage({ viewport: { width: 390, height: 844 } });
   await returned.goto(delivery.delivery.text);
@@ -186,6 +189,7 @@ try {
   await mail.goto(`${origin}/demandes.html`);
   await mail.waitForSelector('.status-line');
   check((await mail.locator('.status-line').count()) === 1, 'saved request is one line');
+  check((await mail.locator('canvas.handoff-qr').count()) === 1, 'saved request shows its QR');
   await mail.reload();
   check((await mail.locator('.status-line').count()) === 1, 'reload does not add a line');
   await returned.close();

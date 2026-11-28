@@ -6,8 +6,8 @@ Last updated: 2026-11-28 (patient session on `ux/patient-session`, local synthet
 
 **Status: branch `ux/patient-session` from PR #76 `a3f32f8`. Not merged. No deploy. Depends on #76. Public handoff stays off.**
 
-- A browser that created or redeemed a request keeps an HttpOnly session. `/demandes.html` lists those requests with one dated line each and no form. Refresh replaces the list.
-- « M’envoyer un lien privé » sends only after the destination is confirmed. The captured local message is the access URL and the address. It has no name, phone, reason, or proof. No real email is sent. Replaying the link does not open the form. The QR alone still does not.
+- A browser that created or redeemed a request keeps an HttpOnly session. Redeem adds the code to the session already on this browser. `/demandes.html` lists those requests with one dated line and the QR each, and no form. Refresh replaces the list.
+- « M’envoyer un lien privé » runs only after the destination is confirmed. The page keeps the access URL and the no-real-email sentence. The URL has no name, phone, reason, or proof. No real email is sent. Replaying the link does not open the form. The QR alone still does not.
 - Before attachment the line is « Demande préparée » at the creation time. After attachment it is « Reçue par la pharmacie » at the attachment time. There is no « En cours » and no invented earlier date. `contactAttempts` is returned and not shown.
 
 ## Patient QR handoff — 2026-11-28

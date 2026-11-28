@@ -216,6 +216,14 @@ test('a synthetic relay creates, scans, and attaches one fictional request witho
   try {
     const createdResponse = await post('/relay/v1/handoff/requests', form({ email: '' }));
     const created = await createdResponse.json();
+    const patientCookie = createdResponse.headers.get('set-cookie').split(';')[0];
+    const saved = await (await post('/relay/v1/handoff/session', {}, patientCookie)).json();
+    assert.equal(saved.requests.length, 1);
+    assert.equal(saved.requests[0].form, null);
+    assert.equal(saved.requests[0].url, created.url);
+    assert.equal(Array.isArray(saved.requests[0].matrix), true);
+    assert.equal(saved.requests[0].matrix.length > 0, true);
+    assert.equal(JSON.stringify(saved.requests[0].matrix).includes(NAME), false);
     assert.equal(createdResponse.status, 201);
     assert.equal(created.form, null);
     assert.equal(created.url.includes(created.ref), true);
@@ -267,6 +275,8 @@ test('a saved session and a one-time email link show one dated state and no heal
   const service = createHandoffService({ now, logger: (...parts) => logs.push(parts) });
   const origin = 'http://127.0.0.1:27136';
   const created = service.create(form({ contact: 'email', phone: '', email: EMAIL }));
+  const second = service.create(form({ contact: 'email', phone: '', email: EMAIL }), created.sessionToken);
+  assert.equal(second.sessionToken, created.sessionToken);
   assert.equal(created.body.status.state, 'prepared');
   assert.equal(created.body.status.updatedAt, state.t);
   assert.equal(created.body.status.contactAttempts, 0);
@@ -281,7 +291,9 @@ test('a saved session and a one-time email link show one dated state and no heal
   assert.equal(sent.body.delivery.text.includes('symptoms'), false);
   assert.equal(sent.body.delivery.text.includes(created.body.patientProof), false);
   const token = new URL(sent.body.delivery.text).searchParams.get('e');
-  const first = service.redeemEmail(created.body.ref, token);
+  const first = service.redeemEmail(created.body.ref, token, created.sessionToken);
+  assert.equal(first.sessionToken, created.sessionToken);
+  assert.equal(service.sessionList(first.sessionToken).body.requests.length, 2);
   assert.equal(first.body.form, null);
   const opened = service.patient(created.body.ref, '', first.sessionToken);
   assert.equal(opened.body.form.name, NAME);
@@ -304,9 +316,10 @@ test('a saved session and a one-time email link show one dated state and no heal
   assert.equal(after.body.status.updatedAt, attachedAt);
   assert.equal(Array.isArray(after.body.status), false);
   const list = service.sessionList(first.sessionToken);
-  assert.equal(list.body.requests.length, 1);
-  assert.equal(list.body.requests[0].form, null);
-  assert.equal(list.body.requests[0].status.state, 'received');
+  assert.equal(list.body.requests.length, 2);
+  assert.equal(list.body.requests.every((item) => item.form == null), true);
+  const received = list.body.requests.find((item) => item.ref === created.body.ref);
+  assert.equal(received.status.state, 'received');
   const dumped = JSON.stringify(logs);
   assert.equal(dumped.includes(EMAIL), false);
   assert.equal(dumped.includes(NAME), false);

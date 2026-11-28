@@ -249,7 +249,7 @@ export function createHandoffService({ now = () => Date.now(), logger = () => {}
       };
     },
 
-    redeemEmail(ref, token) {
+    redeemEmail(ref, token, sessionToken) {
       const found = guard(ref);
       if (found.error) return found.error;
       if (typeof token !== 'string' || !REF_RE.test(token)) return noPatientAccess();
@@ -261,7 +261,7 @@ export function createHandoffService({ now = () => Date.now(), logger = () => {}
       log('handoff-email-redeemed', found.refHash);
       return {
         status: 200,
-        sessionToken: remember('', ref),
+        sessionToken: remember(sessionToken, ref),
         body: withoutForm({ ok: true, code: 'session' }),
       };
     },
@@ -468,7 +468,7 @@ export function mountPatientHandoff(router, { enabled, service, store, origin, t
   });
   router.post('/handoff/email-redeem', gate, body, (req, res) => {
     if (limited(req, res, 'handoff-email-redeem', 20)) return;
-    const result = service.redeemEmail(req.body?.ref, req.body?.token);
+    const result = service.redeemEmail(req.body?.ref, req.body?.token, patientToken(req));
     const cookie = result.sessionToken;
     delete result.sessionToken;
     send(res, result, patientCookie(cookie));
@@ -477,7 +477,9 @@ export function mountPatientHandoff(router, { enabled, service, store, origin, t
     if (limited(req, res, 'handoff-patient-session', 30)) return;
     const result = service.sessionList(patientToken(req));
     for (const item of result.body?.requests || []) {
-      item.url = service.qr(origin, item.ref).url;
+      const drawn = service.qr(origin, item.ref);
+      item.url = drawn.url;
+      item.matrix = drawn.matrix;
     }
     send(res, result);
   });
