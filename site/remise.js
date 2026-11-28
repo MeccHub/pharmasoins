@@ -28,6 +28,26 @@ async function post(path, payload) {
   return response.json();
 }
 
+let activeRef = ref;
+let busy = false;
+
+function draw(canvas, rows) {
+  if (!Array.isArray(rows) || !rows.length) return;
+  const size = rows.length;
+  const scale = Math.max(2, Math.floor(280 / size));
+  canvas.width = size * scale;
+  canvas.height = size * scale;
+  const pen = canvas.getContext('2d');
+  pen.fillStyle = '#fff';
+  pen.fillRect(0, 0, canvas.width, canvas.height);
+  pen.fillStyle = '#000';
+  rows.forEach((row, y) => {
+    for (let x = 0; x < row.length; x += 1) {
+      if (row[x] === '1') pen.fillRect(x * scale, y * scale, scale, scale);
+    }
+  });
+}
+
 function showPatient(result) {
   if (!result.form) {
     say(result.code || 'patient-access-required');
@@ -50,6 +70,33 @@ function showPatient(result) {
     row.append(label, item);
     summary.append(row);
   }
+  const unused = result.code === 'open';
+  $('owner-actions').hidden = !unused;
+  if (unused) {
+    $('revoke').textContent = text().revokeCode;
+    $('replace').textContent = text().replaceCode;
+  }
+}
+
+function showReplacement(result) {
+  const nextRef = result.ref;
+  const proof = result.patientProof;
+  if (!nextRef || !proof || !result.url || result.url.includes(proof)) {
+    say('invalid');
+    return;
+  }
+  sessionStorage.removeItem(`ps.handoff.proof.${activeRef}`);
+  sessionStorage.setItem(`ps.handoff.proof.${nextRef}`, proof);
+  activeRef = nextRef;
+  const next = new URL(location.href);
+  next.searchParams.set('r', nextRef);
+  next.searchParams.delete('proof');
+  history.replaceState(null, '', `${next.pathname}?${next.searchParams.toString()}`);
+  $('replacement').hidden = false;
+  $('show-line').textContent = text().show;
+  $('code-link').href = result.url;
+  $('code-link').textContent = result.url;
+  draw($('qr'), result.matrix);
 }
 
 async function main() {
@@ -62,7 +109,8 @@ async function main() {
     $('message').textContent = text().unavailable;
     return;
   }
-  const status = await post('/relay/v1/handoff/status', { ref });
+  const status = await post('/relay/v1/handoff/status', { ref: activeRef });
+  if (status.code === 'attached') $('message').textContent = text().already;
   if (!status.options?.length) {
     say(status.code);
     return;
@@ -70,12 +118,42 @@ async function main() {
   $('choices').hidden = false;
   $('patient').textContent = text().patientView;
   $('pharmacy').textContent = text().pharmacyView;
+  $('revoke').addEventListener('click', () => {
+    if (busy) return;
+    busy = true;
+    const proof = sessionStorage.getItem(`ps.handoff.proof.${activeRef}`) || '';
+    post('/relay/v1/handoff/revoke', { ref: activeRef, proof }).then((result) => {
+      busy = false;
+      if (!result.ok) {
+        say(result.code || 'invalid');
+        return;
+      }
+      sessionStorage.removeItem(`ps.handoff.proof.${activeRef}`);
+      $('owner-actions').hidden = true;
+      $('replacement').hidden = true;
+      $('choices').hidden = true;
+      say('revoked');
+    }).catch(() => { busy = false; say('invalid'); });
+  });
+  $('replace').addEventListener('click', () => {
+    if (busy) return;
+    busy = true;
+    const proof = sessionStorage.getItem(`ps.handoff.proof.${activeRef}`) || '';
+    post('/relay/v1/handoff/replace', { ref: activeRef, proof }).then((result) => {
+      busy = false;
+      if (!result.ok) {
+        say(result.code || 'invalid');
+        return;
+      }
+      showReplacement(result);
+    }).catch(() => { busy = false; say('invalid'); });
+  });
   $('patient').addEventListener('click', async () => {
-    const proof = sessionStorage.getItem(`ps.handoff.proof.${ref}`) || '';
-    showPatient(await post('/relay/v1/handoff/patient', { ref, proof }));
+    const proof = sessionStorage.getItem(`ps.handoff.proof.${activeRef}`) || '';
+    showPatient(await post('/relay/v1/handoff/patient', { ref: activeRef, proof }));
   });
   $('pharmacy').addEventListener('click', async () => {
-    const gate = await post('/relay/v1/handoff/professional', { ref });
+    const gate = await post('/relay/v1/handoff/professional', { ref: activeRef });
     $('pharmacy-panel').hidden = false;
     $('pharmacy-title').textContent = text().pharmacyView;
     $('pharmacy-note').textContent = `${text().signInUnavailable} ${text().signupUnavailable}`;

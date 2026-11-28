@@ -61,9 +61,12 @@ test('eight locales share the handoff labels and keep secrets out of the copy', 
   assert.equal(HANDOFF_COPY.fr.patientView, 'Voir ma demande');
   assert.equal(HANDOFF_COPY.fr.pharmacyView, 'Accès pharmacie');
   assert.equal(HANDOFF_COPY.fr.confirm, 'Ajouter à ma pharmacie');
+  assert.equal(HANDOFF_COPY.fr.revokeCode, 'Annuler ce code');
+  assert.equal(HANDOFF_COPY.fr.replaceCode, 'Obtenir un nouveau code');
+  assert.equal(HANDOFF_COPY.fr.already, 'Cette demande est déjà liée à une pharmacie.');
   for (const locale of HANDOFF_LOCALES) {
     const text = HANDOFF_COPY[locale];
-    for (const key of ['title', 'name', 'reason', 'contact', 'consent', 'create', 'show', 'patientView', 'pharmacyView', 'unavailable']) {
+    for (const key of ['title', 'name', 'reason', 'contact', 'consent', 'create', 'show', 'patientView', 'pharmacyView', 'unavailable', 'revokeCode', 'replaceCode', 'already']) {
       assert.equal(typeof text[key], 'string', `${locale}.${key}`);
       assert.ok(text[key].length > 3, `${locale}.${key}`);
     }

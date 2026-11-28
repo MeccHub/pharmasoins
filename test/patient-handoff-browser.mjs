@@ -6,6 +6,7 @@ import path from 'node:path';
 import { validateRelayConfig } from '../relay/config.mjs';
 import { createRelayApp } from '../relay/server.mjs';
 import { RelayStore } from '../relay/store.mjs';
+import { termsVersion } from '../cloudflare/worker/terms.mjs';
 
 const { chromium } = await import(process.env.PLAYWRIGHT_CORE || 'playwright-core');
 const chrome = process.env.CHROME_PATH || chromium.executablePath();
@@ -21,16 +22,33 @@ const server = await new Promise((resolve, reject) => {
   const instance = app.listen(port, '127.0.0.1', () => resolve(instance));
   instance.on('error', reject);
 });
+store.upsertPharmacy({
+  id: 'pharmacie-a', name: 'Pharmacie A', address: '1 rue Fictive', city: 'Montréal',
+  phone: '5145550100', active: true, verifiedAt: '2026-11-01T00:00:00Z',
+});
 const failures = [];
 const check = (ok, message) => { if (!ok) failures.push(message); };
+const post = (pathname, payload, cookie) => fetch(`${origin}${pathname}`, {
+  method: 'POST',
+  headers: { 'content-type': 'application/json', ...(cookie ? { cookie } : {}) },
+  body: JSON.stringify(payload),
+});
 const browser = await chromium.launch({ executablePath: chrome, headless: true });
 try {
-  const created = await (await fetch(`${origin}/relay/v1/handoff/requests`, {
-    method: 'POST', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({
-      name: 'Personne Fictive', reason: 'symptoms', contact: 'phone', phone: '5145550101', consent: true,
-    }),
+  const created = await (await post('/relay/v1/handoff/requests', {
+    name: 'Personne Fictive', reason: 'symptoms', contact: 'phone', phone: '5145550101', consent: true,
   })).json();
+  const attached = await (await post('/relay/v1/handoff/requests', {
+    name: 'Personne Fictive', reason: 'symptoms', contact: 'phone', phone: '5145550101', consent: true,
+  })).json();
+  const session = await post('/relay/v1/handoff/synthetic-session', { pharmacyId: 'pharmacie-a' });
+  const cookie = session.headers.get('set-cookie').split(';')[0];
+  const version = termsVersion();
+  await post('/relay/v1/handoff/terms', { version }, cookie);
+  const linked = await (await post('/relay/v1/handoff/attach', {
+    ref: attached.ref, confirm: true, termsVersion: version,
+  }, cookie)).json();
+  check(linked.code === 'attached', 'fixture attached');
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   await page.goto(`${origin}/remise.html?r=${created.ref}`);
   await page.waitForSelector('#patient');
@@ -65,6 +83,39 @@ try {
   await page.setViewportSize({ width: 390, height: 844 });
   const box = await page.locator('#code-link').boundingBox();
   check(box && box.width > 40, 'link is visible on a phone width');
+
+  await page.goto(link);
+  await page.locator('#patient').click();
+  await page.waitForSelector('#revoke');
+  check((await page.locator('#revoke').innerText()) === 'Annuler ce code', 'revoke label');
+  check((await page.locator('#replace').innerText()) === 'Obtenir un nouveau code', 'replace label');
+  await page.locator('#replace').click();
+  await page.waitForFunction((previous) => {
+    const shown = document.querySelector('#replacement #code-link')?.textContent || '';
+    return shown.includes('/remise.html?r=') && shown !== previous;
+  }, link);
+  const replaced = await page.locator('#replacement #code-link').innerText();
+  check(replaced.includes('/remise.html?r='), 'replacement link');
+  check(replaced !== link, 'replacement is a new reference');
+  check(!replaced.includes('proof'), 'replacement link has no proof');
+  check(!replaced.includes('Personne'), 'replacement link has no name');
+  check(!replaced.includes('5145550101'), 'replacement link has no phone');
+  check(!page.url().includes('proof'), 'address has no proof');
+  check((await page.locator('#show-line').innerText()) === 'Montrez ce code à votre pharmacie.', 'replacement instruction');
+  const qr = await page.locator('#qr').boundingBox();
+  check(qr && qr.width >= 44, 'replacement QR is visible');
+  await page.locator('#revoke').click();
+  await page.waitForFunction(() => document.querySelector('#message').textContent.includes('annulé'));
+  check(await page.locator('#owner-actions').isHidden(), 'revoked code hides the actions');
+
+  const signedOut = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  await signedOut.goto(`${origin}/remise.html?r=${attached.ref}`);
+  await signedOut.waitForSelector('#patient');
+  check((await signedOut.locator('#message').innerText()) === 'Cette demande est déjà liée à une pharmacie.', 'attached sentence');
+  check(await signedOut.locator('#pharmacy').isVisible(), 'attached scan keeps pharmacy access');
+  check((await signedOut.locator('#summary').innerText()) === '', 'attached scan shows no form');
+  check(!(await signedOut.content()).includes('Personne Fictive'), 'attached scan hides the name');
+  await signedOut.close();
 } finally {
   await browser.close();
   await new Promise((resolve) => { stop(); server.close(() => { store.close(); resolve(); }); });
