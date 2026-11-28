@@ -86,6 +86,13 @@ test('relay configuration is explicit, bounded and refuses an insecure productio
       stateDir: root, publicOrigin: 'http://127.0.0.1:3000', allowSyntheticUnverifiedIntake: true,
     }, { allowLocalOrigin: true });
     assert.equal(synthetic.allowSyntheticUnverifiedIntake, true);
+    assert.throws(() => validateRelayConfig({
+      stateDir: root, publicOrigin: 'https://relay.example', allowPatientHandoff: true,
+    }), /patient-handoff-requires-loopback/);
+    const handoff = validateRelayConfig({
+      stateDir: root, publicOrigin: 'http://127.0.0.1:3000', allowPatientHandoff: true,
+    }, { allowLocalOrigin: true });
+    assert.equal(handoff.allowPatientHandoff, true);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }

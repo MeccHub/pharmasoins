@@ -1407,6 +1407,7 @@ test('synthetic-only builds refuse public pharmacy registration', async () => {
     const configResponse = await closed.mf.dispatchFetch(`${BASE}/relay/v1/client-config`);
     const config = await configResponse.json();
     assert.equal(config.registration, 'closed-synthetic-only');
+    assert.equal(config.patientHandoff, false);
     const phone = '5145559999';
     const response = await closed.mf.dispatchFetch(`${BASE}/relay/v1/registration-requests`, {
       method: 'POST', headers: JSON_HEADERS,

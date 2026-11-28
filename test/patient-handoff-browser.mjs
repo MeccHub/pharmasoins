@@ -1,0 +1,77 @@
+// Mobile scan of the patient handoff. Not part of npm test.
+// Requires playwright-core, installed in the browser CI job.
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { validateRelayConfig } from '../relay/config.mjs';
+import { createRelayApp } from '../relay/server.mjs';
+import { RelayStore } from '../relay/store.mjs';
+
+const { chromium } = await import(process.env.PLAYWRIGHT_CORE || 'playwright-core');
+const chrome = process.env.CHROME_PATH || chromium.executablePath();
+const root = fs.mkdtempSync(path.join(os.tmpdir(), 'handoff-browser-'));
+const port = 27971;
+const origin = `http://127.0.0.1:${port}`;
+const config = validateRelayConfig({
+  stateDir: root, publicOrigin: origin, host: '127.0.0.1', port, allowPatientHandoff: true,
+}, { allowLocalOrigin: true });
+const store = new RelayStore(config.databaseFile);
+const { app, stop } = createRelayApp({ config, store });
+const server = await new Promise((resolve, reject) => {
+  const instance = app.listen(port, '127.0.0.1', () => resolve(instance));
+  instance.on('error', reject);
+});
+const failures = [];
+const check = (ok, message) => { if (!ok) failures.push(message); };
+const browser = await chromium.launch({ executablePath: chrome, headless: true });
+try {
+  const created = await (await fetch(`${origin}/relay/v1/handoff/requests`, {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      name: 'Personne Fictive', reason: 'symptoms', contact: 'phone', phone: '5145550101', consent: true,
+    }),
+  })).json();
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  await page.goto(`${origin}/remise.html?r=${created.ref}`);
+  await page.waitForSelector('#patient');
+  check((await page.locator('#patient').innerText()) === 'Voir ma demande', 'patient choice');
+  check((await page.locator('#pharmacy').innerText()) === 'Accès pharmacie', 'pharmacy choice');
+  check((await page.locator('#summary').innerText()) === '', 'scan shows no form');
+  check(!(await page.content()).includes('Personne Fictive'), 'scan hides the name');
+  check(!(await page.content()).includes('5145550101'), 'scan hides the phone');
+  await page.locator('#pharmacy').click();
+  await page.waitForSelector('#pharmacy-note');
+  const note = await page.locator('#pharmacy-note').innerText();
+  check(note.includes('La connexion par téléphone n’est pas encore disponible.'), 'sign-in stays closed');
+  check(!(await page.locator('#summary').innerText()).includes('Personne Fictive'), 'pharmacy gate hides the form');
+  await page.locator('#patient').click();
+  await page.waitForFunction(() => document.querySelector('#message').textContent.includes('pas accessible'));
+  check(!(await page.content()).includes('5145550101'), 'missing proof hides the phone');
+
+  await page.goto(`${origin}/preparation.html`);
+  await page.waitForSelector('#prep-title');
+  check((await page.locator('#prep-title').innerText()) === 'Formulaire de consultation', 'entry title');
+  await page.fill('#name', 'Personne Fictive');
+  await page.locator('input[name="contact"][value="phone"]').check();
+  await page.fill('#phone', '5145550101');
+  await page.locator('#consent').check();
+  await page.locator('#create').click();
+  await page.waitForSelector('#code-link');
+  const link = await page.locator('#code-link').innerText();
+  check(link.includes('/remise.html?r='), 'accessible link');
+  check(!link.includes('Personne'), 'link has no name');
+  check(!link.includes('5145550101'), 'link has no phone');
+  check((await page.locator('#show-title').innerText()) === 'Montrez ce code à votre pharmacie.', 'show instruction');
+  await page.setViewportSize({ width: 390, height: 844 });
+  const box = await page.locator('#code-link').boundingBox();
+  check(box && box.width > 40, 'link is visible on a phone width');
+} finally {
+  await browser.close();
+  await new Promise((resolve) => { stop(); server.close(() => { store.close(); resolve(); }); });
+  fs.rmSync(root, { recursive: true, force: true });
+}
+if (failures.length) {
+  console.error(failures.join('\n'));
+  process.exit(1);
+}
+console.log('patient handoff mobile scan passed');

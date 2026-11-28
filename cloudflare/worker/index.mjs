@@ -145,6 +145,7 @@ async function route(request, env) {
     return json(200, {
       ok: true, intake: 'verified-required', synthetic: false,
       registration: 'closed-synthetic-only',
+      patientHandoff: false,
       demoNotice: typeof env.DEMO_NOTICE === 'string' && env.DEMO_NOTICE.trim() ? env.DEMO_NOTICE.trim().slice(0, 240) : null,
       termsVersion: termsVersion(),
       readiness: readiness(env),

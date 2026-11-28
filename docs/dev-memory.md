@@ -1,6 +1,16 @@
 # AI PharmAgent development memory
 
-Last updated: 2026-11-27 (DEMO-01 HD2 founder demo scope remediation & durable routing ordering on branch `demo-01-hd2-scope`).
+Last updated: 2026-11-28 (patient QR handoff on `ux/patient-qr-handoff`, local synthetic only).
+
+## Patient QR handoff — 2026-11-28
+
+**Status: branch `ux/patient-qr-handoff` from `main` `990abd2`. Not merged. No deploy. The path is off unless `allowPatientHandoff` is set on a loopback relay. The hosted worker reports `patientHandoff: false`.**
+
+- A patient can create an unassigned code with a name, one reason, and either a phone or an email, plus the consent checkbox. A directory match is not required. The QR and its URL carry only the random reference. The patient proof stays in the browser session and is not in the QR.
+- Signed-out scan shows « Voir ma demande » and « Accès pharmacie » and no form. An unverified or missing pharmacy cannot read the form. Two verified pharmacies cannot both attach the same code. The patient can revoke an unused code or replace it. Expired, revoked, and already attached codes return a plain result.
+- Phone sign-in, email recovery, the pharmacy dashboard, and the founder test number are not in this change. PR #72 and PR #74 were not edited.
+
+
 
 ## DEMO-01 — HD2 founder demo scope — 2026-11-27
 

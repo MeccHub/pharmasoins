@@ -14,6 +14,7 @@ import { validateRegistration, createVoiceProvider, hashVoiceCode, normalizeVoic
 import { canonicalJson, publicJwk, keyIdFor } from '../clinical/shared/envelope.mjs';
 import { definitionSource, i18nSource } from './static-modules.mjs';
 import { currentTerms, validateAcceptance, termsVersion } from '../cloudflare/worker/terms.mjs';
+import { createHandoffService, mountPatientHandoff } from './patient-handoff.mjs';
 
 const PUBLIC_DIR = fileURLToPath(new URL('../site/', import.meta.url));
 const ENVELOPE_MODULE = fileURLToPath(new URL('../clinical/shared/envelope.mjs', import.meta.url));
@@ -228,6 +229,9 @@ export function createRelayApp({ config, store = null, now = () => Date.now(), l
       registration: process.env.AIPHARM_REGISTRATION_FIXTURES === '1' && config.host === '127.0.0.1'
         ? 'synthetic-fixtures' : 'closed-synthetic-only',
       termsVersion: termsVersion(),
+      // The patient QR handoff exists only on an explicit loopback relay. A public origin cannot
+      // enable it, and the hosted worker reports false.
+      patientHandoff: config.allowPatientHandoff === true,
     });
   });
 
@@ -660,6 +664,12 @@ export function createRelayApp({ config, store = null, now = () => Date.now(), l
     res.set({ ...HEADERS, 'content-security-policy': CSP, ...(type ? { 'content-type': type } : {}) }).sendFile(file);
   };
   app.get('/intake.html', (_req, res) => page(res, `${PUBLIC_DIR}intake.html`));
+  app.get('/preparation.html', (_req, res) => page(res, `${PUBLIC_DIR}preparation.html`));
+  app.get('/preparation.js', (_req, res) => page(res, `${PUBLIC_DIR}preparation.js`, 'text/javascript'));
+  app.get('/remise.html', (_req, res) => page(res, `${PUBLIC_DIR}remise.html`));
+  app.get('/remise.js', (_req, res) => page(res, `${PUBLIC_DIR}remise.js`, 'text/javascript'));
+  app.get('/handoff-copy.js', (_req, res) => page(res, `${PUBLIC_DIR}handoff-copy.js`, 'text/javascript'));
+  app.get('/remise.css', (_req, res) => page(res, `${PUBLIC_DIR}remise.css`, 'text/css'));
   app.get('/intake.js', (_req, res) => page(res, `${PUBLIC_DIR}intake.js`, 'text/javascript'));
   app.get('/intake.css', (_req, res) => page(res, `${PUBLIC_DIR}intake.css`, 'text/css'));
   app.get('/theme.js', (_req, res) => page(res, `${PUBLIC_DIR}theme.js`, 'text/javascript'));
@@ -687,6 +697,16 @@ export function createRelayApp({ config, store = null, now = () => Date.now(), l
   app.get('/relay/v1/central/invite-workspace.js', (_req, res) => page(res, CENTRAL_INVITE_WORKSPACE, 'text/javascript'));
   app.get('/relay/v1/central/i18n.js', (_req, res) => script(res, i18nModule()));
   app.get('/relay/v1/central/definition.js', (_req, res) => script(res, definitionModule()));
+
+  mountPatientHandoff(router, {
+    enabled: config.allowPatientHandoff === true,
+    service: createHandoffService({ now, logger: typeof logger === 'function' ? logger : undefined }),
+    store,
+    origin: config.publicOrigin,
+    termsVersion,
+    json,
+    limited,
+  });
 
   app.use('/relay/v1', router);
   app.use((error, _req, res, _next) => {

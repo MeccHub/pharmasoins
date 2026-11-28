@@ -43,6 +43,12 @@ export function validateRelayConfig(raw, { allowLocalOrigin = false, env = proce
   if (allowSyntheticUnverifiedIntake && !LOCAL_ORIGIN.test(publicOrigin)) {
     throw new Error('synthetic-intake-requires-loopback');
   }
+  // Patient QR handoff stores a fictional form in the relay process. It is refused for every
+  // public HTTPS origin, including a mis-set flag on a hosted config.
+  const allowPatientHandoff = raw.allowPatientHandoff === true;
+  if (allowPatientHandoff && !LOCAL_ORIGIN.test(publicOrigin)) {
+    throw new Error('patient-handoff-requires-loopback');
+  }
   // A visible label for a clearly fictional test deployment. It is text only: it changes no gate and
   // is never rendered as markup. A real deployment leaves it unset.
   const demoNotice = typeof raw.demoNotice === 'string' ? raw.demoNotice.trim() : '';
@@ -58,6 +64,7 @@ export function validateRelayConfig(raw, { allowLocalOrigin = false, env = proce
     port,
     host,
     allowSyntheticUnverifiedIntake,
+    allowPatientHandoff,
     demoNotice: demoNotice || null,
     limits: {
       // A request envelope is bounded here as well as at the connector: an oversized or slow client

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex">
+  <title>PharmaSoins — Formulaire de consultation</title>
+  <link rel="stylesheet" href="/intake.css?v=20261128-handoff">
+  <link rel="stylesheet" href="/remise.css?v=20261128-handoff">
+  <script src="/theme.js?v=20261126w1"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Aller au contenu</a>
+  <header class="top">
+    <a class="home-link brand" href="/"><span class="brand-mark" aria-hidden="true">+</span><span>← PharmaSoins</span></a>
+  </header>
+  <main id="main" class="wrap">
+    <p class="note" id="unavailable" hidden>L’envoi en ligne n’est pas disponible.</p>
+    <section id="editor" hidden>
+      <label class="lang"><span id="lang-label">Langue</span>
+        <select id="lang"></select>
+      </label>
+      <h1 id="prep-title">Formulaire de consultation</h1>
+      <p class="lead" id="prep-lead"></p>
+      <form id="prep-form">
+        <div class="field">
+          <label id="name-label" for="name"></label>
+          <input id="name" name="name" autocomplete="name" required>
+        </div>
+        <div class="field">
+          <label id="reason-label" for="reason"></label>
+          <select id="reason" name="reason" required></select>
+        </div>
+        <fieldset>
+          <legend id="contact-label"></legend>
+          <label><input type="radio" name="contact" value="phone"> <span id="phone-choice"></span></label>
+          <label><input type="radio" name="contact" value="email"> <span id="email-choice"></span></label>
+        </fieldset>
+        <div class="field" id="phone-field" hidden>
+          <label id="phone-label" for="phone"></label>
+          <input id="phone" name="phone" type="tel" autocomplete="tel">
+        </div>
+        <div class="field" id="email-field" hidden>
+          <label id="email-label" for="email"></label>
+          <input id="email" name="email" type="email" autocomplete="email">
+        </div>
+        <label class="consent"><input type="checkbox" id="consent"> <span id="consent-label"></span></label>
+        <div class="actions">
+          <button id="create" class="primary handoff-action" type="submit" disabled></button>
+        </div>
+      </form>
+      <p class="error" id="prep-error" role="alert" hidden></p>
+    </section>
+    <section id="code" hidden>
+      <h1 id="show-title"></h1>
+      <canvas id="qr" class="handoff-qr" role="img"></canvas>
+      <p><a id="code-link" class="handoff-link" href=""></a></p>
+    </section>
+  </main>
+  <script type="module" src="/preparation.js?v=20261128-handoff"></script>
+</body>
+</html>
