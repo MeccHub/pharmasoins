@@ -2,6 +2,7 @@
 
 Updated: 2026-11-28. Status describes implementation, not clinical certification. Owner/user priorities: accurate Québec pharmacy support, PL 67 and entente claimability, continuous professional-source growth, professional French, agent-first workflows, collaborative access and strict patient privacy.
 
+- 2026-11-28 Pharmacy phone verification (production consultation, point 6, local only, depends on PR #80): fictional Québec branch evidence can match a phone on a loopback relay. Manual review covers the wrong branch, fax, shared, voice-only, stale, disputed, and out-of-province cases. A simulated code has expiry, retry, and replay limits. Match and code do not open an account. No external lookup, call, or SMS. Public pages stay closed.
 - 2026-11-28 Pharmacy phone screens (production consultation, point 5, local only, depends on PR #74): `/connexion.html` and `/register.html` can show a phone field on a loopback relay. No call, no code, and no account. Public pages stay closed. Staff access through `/staff.html` stays. Number verification is later.
 
 | Feature | Current state | Acceptance / next proof | Reference |

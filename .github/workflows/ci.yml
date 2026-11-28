@@ -38,6 +38,8 @@ jobs:
         run: node test/browser-check.mjs
       - name: Pharmacy phone screen checks
         run: node test/pharmacy-phone-browser.mjs
+      - name: Pharmacy phone verification checks
+        run: node test/pharmacy-phone-verify-browser.mjs
       - name: Public intake browser checks
         run: node test/relay-intake-browser.mjs
         env:

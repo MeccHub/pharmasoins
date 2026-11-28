@@ -14,6 +14,9 @@ import { validateRegistration, createVoiceProvider, hashVoiceCode, normalizeVoic
 import { canonicalJson, publicJwk, keyIdFor } from '../clinical/shared/envelope.mjs';
 import { definitionSource, i18nSource } from './static-modules.mjs';
 import { currentTerms, validateAcceptance, termsVersion } from '../cloudflare/worker/terms.mjs';
+import {
+  authorityDecision, checkSimulatedCode, createPhoneVerifyState, issueSimulatedCode, matchPharmacyPhone,
+} from './pharmacy-phone-verify.mjs';
 
 const PUBLIC_DIR = fileURLToPath(new URL('../site/', import.meta.url));
 const ENVELOPE_MODULE = fileURLToPath(new URL('../clinical/shared/envelope.mjs', import.meta.url));
@@ -118,6 +121,7 @@ export function createRelayApp({ config, store = null, now = () => Date.now(), l
   // No live provider means no call is placed: the challenge route fails closed instead of pretending to
   // send a voice code. Tests inject a synthetic adapter explicitly.
   const voice = voiceProvider === undefined ? createVoiceProvider() : voiceProvider;
+  const phoneVerify = createPhoneVerifyState();
   const app = express();
   app.disable('x-powered-by');
   const buckets = new Map();
@@ -228,8 +232,81 @@ export function createRelayApp({ config, store = null, now = () => Date.now(), l
       registration: process.env.AIPHARM_REGISTRATION_FIXTURES === '1' && config.host === '127.0.0.1'
         ? 'synthetic-fixtures' : 'closed-synthetic-only',
       pharmacyPhoneScreens: config.allowPharmacyPhoneScreens === true,
+      pharmacyPhoneVerify: config.allowPharmacyPhoneVerify === true,
       termsVersion: termsVersion(),
     });
+  });
+
+  // Private fictional match and simulated line control. Closed unless the loopback flag is on.
+  // A match or a code never creates an account or consultation access.
+  function phoneHashPrefix(phone) {
+    return phone ? createHash('sha256').update(phone).digest('hex').slice(0, 8) : '';
+  }
+  function phoneClosed(res) {
+    return json(res, 404, {
+      ok: false, code: 'pharmacy-phone-verify-closed', verifiedAccount: false, consultationAccess: false,
+    });
+  }
+  function phoneAllowed(req, res) {
+    if (config.allowPharmacyPhoneVerify !== true) {
+      phoneClosed(res);
+      return false;
+    }
+    if (!originAllowed(req)) {
+      json(res, 403, { ok: false, code: 'origin-refused', verifiedAccount: false, consultationAccess: false });
+      return false;
+    }
+    return true;
+  }
+  router.post('/pharmacy-phone/match', express.json({ limit: 2 * 1024, strict: true }), (req, res) => {
+    if (!phoneAllowed(req, res)) return;
+    if (limited(req, res, 'pharmacy-phone', 20)) return;
+    const record = matchPharmacyPhone(req.body ?? {}, { now: now() });
+    const access = authorityDecision({ match: record, codeCheck: null, accountAuthority: false });
+    store.addEvent({
+      id: randomUUID(),
+      kind: 'pharmacy-phone-match',
+      meta: { outcome: record.outcome, reason: record.reason, phonePrefix: phoneHashPrefix(record.phone) },
+    });
+    json(res, 200, { ok: true, record, access });
+  });
+  router.post('/pharmacy-phone/code', express.json({ limit: 2 * 1024, strict: true }), (req, res) => {
+    if (!phoneAllowed(req, res)) return;
+    if (limited(req, res, 'pharmacy-phone-code', 5)) return;
+    const record = matchPharmacyPhone(req.body ?? {}, { now: now() });
+    const issued = issueSimulatedCode(phoneVerify, { match: record, now: now() });
+    store.addEvent({
+      id: randomUUID(),
+      kind: 'pharmacy-phone-code',
+      meta: { issued: issued.issued === true, reason: issued.reason || 'issued' },
+    });
+    json(res, issued.issued ? 201 : 409, {
+      ok: issued.issued === true,
+      issued: issued.issued === true,
+      expiresAt: issued.expiresAt ?? null,
+      reason: issued.issued ? null : issued.reason,
+      verifiedAccount: false,
+      consultationAccess: false,
+    });
+  });
+  router.post('/pharmacy-phone/code/check', express.json({ limit: 2 * 1024, strict: true }), (req, res) => {
+    if (!phoneAllowed(req, res)) return;
+    if (limited(req, res, 'pharmacy-phone-code-check', 10)) return;
+    const record = matchPharmacyPhone(req.body ?? {}, { now: now() });
+    const codeCheck = checkSimulatedCode(phoneVerify, { match: record, code: req.body?.code, now: now() });
+    const access = authorityDecision({
+      match: record, codeCheck, accountAuthority: req.body?.accountAuthority,
+    });
+    store.addEvent({
+      id: randomUUID(),
+      kind: 'pharmacy-phone-code-check',
+      meta: {
+        outcome: codeCheck.outcome,
+        requirementsMet: access.requirementsMet,
+        phonePrefix: phoneHashPrefix(record.phone),
+      },
+    });
+    json(res, 200, { ok: true, record, codeCheck, access });
   });
 
   // Same immutable payload the Worker serves. The body comes from the server, never the client, so a
@@ -669,6 +746,7 @@ export function createRelayApp({ config, store = null, now = () => Date.now(), l
   app.get('/connexion.html', (_req, res) => page(res, `${PUBLIC_DIR}connexion.html`));
   app.get('/connexion.js', (_req, res) => page(res, `${PUBLIC_DIR}connexion.js`, 'text/javascript'));
   app.get('/phone-screen.js', (_req, res) => page(res, `${PUBLIC_DIR}phone-screen.js`, 'text/javascript'));
+  app.get('/phone-verify.js', (_req, res) => page(res, `${PUBLIC_DIR}phone-verify.js`, 'text/javascript'));
   app.get('/staff.html', (_req, res) => page(res, STAFF_PAGE));
   app.get('/staff-discovery.js', (_req, res) => page(res, STAFF_DISCOVERY, 'text/javascript'));
   app.get('/invite.html', (_req, res) => page(res, INVITE_PAGE));
@@ -709,6 +787,7 @@ export function createRelayApp({ config, store = null, now = () => Date.now(), l
     app,
     store,
     router,
+    phoneVerify,
     stop: () => {
       clearInterval(sweep);
       if (unsubscribe) unsubscribe();

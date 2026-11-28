@@ -3,6 +3,7 @@
 // configured voice provider actually placed the call; with no provider the page says so and leaves the
 // claim unverified instead of pretending to send a code.
 import { pharmacyPhone } from '/phone-screen.js';
+import { bindPhoneMatch } from '/phone-verify.js';
 
 const form = document.getElementById('register-form');
 const error = document.getElementById('register-error');
@@ -34,6 +35,19 @@ fetch('/relay/v1/client-config', { cache: 'no-store', signal: AbortSignal.timeou
       if (screen) screen.hidden = false;
       const closed = document.getElementById('registration-closed');
       if (closed) closed.hidden = true;
+      if (answer.pharmacyPhoneVerify === true) {
+        const hint = document.getElementById('signup-hint');
+        if (hint) hint.textContent = 'Le code simulé et l’autorité du compte restent séparés. Aucun compte n’est ouvert.';
+        bindPhoneMatch({
+          phoneId: 'signup-phone',
+          branchId: 'signup-branch',
+          addressId: 'signup-address',
+          buttonId: 'signup-continue',
+          resultId: 'signup-result',
+          locationId: 'signup-location',
+        });
+        return;
+      }
       const signup = document.getElementById('signup-continue');
       const phone = document.getElementById('signup-phone');
       const result = document.getElementById('signup-result');

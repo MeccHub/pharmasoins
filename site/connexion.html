@@ -27,11 +27,21 @@
       <label for="pharmacy-phone">Numéro de téléphone de la pharmacie</label>
       <input id="pharmacy-phone" type="tel" inputmode="tel" autocomplete="tel" aria-describedby="phone-unavailable">
     </div>
+    <div id="phone-location" hidden>
+      <div class="field">
+        <label for="pharmacy-branch">Identifiant de la succursale</label>
+        <input id="pharmacy-branch" type="text" maxlength="40" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="pharmacy-address">Adresse de la succursale</label>
+        <input id="pharmacy-address" type="text" maxlength="200" autocomplete="off">
+      </div>
+    </div>
     <p><button id="phone-continue" class="primary" type="button" hidden disabled>Continuer</button></p>
     <p id="phone-result" role="status" hidden></p>
     <p><a href="/register.html">Inscrire ma pharmacie</a></p>
     <p><a href="/staff.html">J’ai déjà un lien d’accès</a></p>
   </main>
-  <script type="module" src="/connexion.js?v=20261128-phone"></script>
+  <script type="module" src="/connexion.js?v=20261128-phone-verify"></script>
 </body>
 </html>

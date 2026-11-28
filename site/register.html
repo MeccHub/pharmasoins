@@ -31,9 +31,19 @@
         <label for="signup-phone">Numéro de téléphone de la pharmacie</label>
         <input id="signup-phone" type="tel" inputmode="tel" autocomplete="tel" aria-describedby="signup-note">
       </div>
+      <div id="signup-location" hidden>
+        <div class="field">
+          <label for="signup-branch">Identifiant de la succursale</label>
+          <input id="signup-branch" type="text" maxlength="40" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="signup-address">Adresse de la succursale</label>
+          <input id="signup-address" type="text" maxlength="200" autocomplete="off">
+        </div>
+      </div>
       <p><button id="signup-continue" class="primary" type="button">Continuer</button></p>
       <p id="signup-result" role="status" hidden></p>
-      <p class="hint">La vérification du numéro et l’ouverture d’un compte viennent plus tard.</p>
+      <p id="signup-hint" class="hint">La vérification du numéro et l’ouverture d’un compte viennent plus tard.</p>
       <p><a href="/connexion.html">Se connecter</a></p>
       <p><a href="/staff.html">J’ai déjà un lien d’accès</a></p>
     </section>
@@ -159,6 +169,6 @@
         vérification indépendante.</p>
     </section>
   </main>
-  <script type="module" src="/register.js?v=20261127-5"></script>
+  <script type="module" src="/register.js?v=20261128-phone-verify"></script>
 </body>
 </html>

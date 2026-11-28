@@ -1,6 +1,14 @@
 # AI PharmAgent development memory
 
-Last updated: 2026-11-28 (pharmacy phone screens on `ux/pharmacy-phone-screens`, depends on PR #74).
+Last updated: 2026-11-28 (pharmacy phone verification on `ux/pharmacy-phone-verify`, depends on PR #80).
+
+## Pharmacy phone source match and simulated code — 2026-11-28
+
+**Status: branch `ux/pharmacy-phone-verify` from PR #80 `811b1b5`. Not merged. No deploy. No live call, no external lookup, and no account.**
+
+- Depends on #80 for `/connexion.html` and `/register.html`. It does not change #72, #74, #76, #78, or #80. When those page lists are later combined, keep `/connexion.html` and `/register.html` with `/preparation.html`, `/remise.html`, and `/demandes.html`.
+- Public pages stay closed. The hosted worker does not advertise phone verification. A loopback relay may set `allowPharmacyPhoneVerify`. The matcher then accepts a normalized phone only when fictional evidence names the same Québec branch and address. Fax, shared, voice-only, stale, disputed, mismatched, unknown, and out-of-province results stay in manual review.
+- The decision record keeps branch ID, address, normalized phone, synthetic source locator, retrieval date, permission `synthetic-unresolved`, and the outcome. A simulated code expires, locks after three wrong attempts, and cannot be replayed. A match, a correct code, and an explicit account-authority flag still leave `verifiedAccount` and `consultationAccess` false. `514-111-1111` is refused. No patient field is stored.
 
 ## Pharmacy phone sign-in and signup screens — 2026-11-28
 
