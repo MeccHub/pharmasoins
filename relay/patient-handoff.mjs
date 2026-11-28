@@ -11,7 +11,7 @@ export const HANDOFF_REASONS = Object.freeze([
   'adverse-effect', 'administration', 'other', 'unknown',
 ]);
 export const HANDOFF_TTL_MS = 7 * 24 * 60 * 60 * 1000;
-const EMAIL_LINK_MS = 15 * 60 * 1000;
+export const EMAIL_LINK_MS = 15 * 60 * 1000;
 const REF_RE = /^[A-Za-z0-9_-]{43}$/;
 const EMAIL_RE = /^[^\s@]{1,40}@[^\s@]{1,40}\.[^\s@]{1,20}$/;
 const OPTIONAL_KEYS = ['birthDate', 'ramq', 'existingFile', 'note'];
