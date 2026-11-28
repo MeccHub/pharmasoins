@@ -43,6 +43,10 @@ export function validateRelayConfig(raw, { allowLocalOrigin = false, env = proce
   if (allowSyntheticUnverifiedIntake && !LOCAL_ORIGIN.test(publicOrigin)) {
     throw new Error('synthetic-intake-requires-loopback');
   }
+  const allowPharmacyPhoneScreens = raw.allowPharmacyPhoneScreens === true;
+  if (allowPharmacyPhoneScreens && !LOCAL_ORIGIN.test(publicOrigin)) {
+    throw new Error('pharmacy-phone-screens-require-loopback');
+  }
   // A visible label for a clearly fictional test deployment. It is text only: it changes no gate and
   // is never rendered as markup. A real deployment leaves it unset.
   const demoNotice = typeof raw.demoNotice === 'string' ? raw.demoNotice.trim() : '';
@@ -58,6 +62,7 @@ export function validateRelayConfig(raw, { allowLocalOrigin = false, env = proce
     port,
     host,
     allowSyntheticUnverifiedIntake,
+    allowPharmacyPhoneScreens,
     demoNotice: demoNotice || null,
     limits: {
       // A request envelope is bounded here as well as at the connector: an oversized or slow client

@@ -2,6 +2,8 @@
 // activation and no automatic approval. Phone control is optional and only reported as verified when a
 // configured voice provider actually placed the call; with no provider the page says so and leaves the
 // claim unverified instead of pretending to send a code.
+import { pharmacyPhone } from '/phone-screen.js';
+
 const form = document.getElementById('register-form');
 const error = document.getElementById('register-error');
 const result = document.getElementById('register-result');
@@ -27,6 +29,29 @@ let termsVersion = document.getElementById('terms-version')?.textContent?.trim()
 fetch('/relay/v1/client-config', { cache: 'no-store', signal: AbortSignal.timeout(10_000) })
   .then((response) => response.ok ? response.json() : null)
   .then((answer) => {
+    if (answer?.pharmacyPhoneScreens === true) {
+      const screen = document.getElementById('signup-screen');
+      if (screen) screen.hidden = false;
+      const closed = document.getElementById('registration-closed');
+      if (closed) closed.hidden = true;
+      const signup = document.getElementById('signup-continue');
+      const phone = document.getElementById('signup-phone');
+      const result = document.getElementById('signup-result');
+      const show = () => {
+        const accepted = pharmacyPhone(phone.value);
+        result.hidden = false;
+        result.textContent = accepted
+          ? 'Aucun appel n’est placé. Aucun compte n’est ouvert. La vérification du numéro vient plus tard.'
+          : 'Indiquez un numéro de téléphone de pharmacie à 10 chiffres.';
+      };
+      signup?.addEventListener('click', show);
+      phone?.addEventListener('keydown', (event) => {
+        if (event.key !== 'Enter') return;
+        event.preventDefault();
+        show();
+      });
+      return;
+    }
     if (!answer || answer.registration !== 'synthetic-fixtures') return;
     registrationClosed = false;
     if (form) form.hidden = false;

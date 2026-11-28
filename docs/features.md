@@ -1,6 +1,8 @@
 # AI PharmAgent feature inventory
 
-Updated: 2026-11-23. Status describes implementation, not clinical certification. Owner/user priorities: accurate Québec pharmacy support, PL 67 and entente claimability, continuous professional-source growth, professional French, agent-first workflows, collaborative access and strict patient privacy.
+Updated: 2026-11-28. Status describes implementation, not clinical certification. Owner/user priorities: accurate Québec pharmacy support, PL 67 and entente claimability, continuous professional-source growth, professional French, agent-first workflows, collaborative access and strict patient privacy.
+
+- 2026-11-28 Pharmacy phone screens (production consultation, point 5, local only, depends on PR #74): `/connexion.html` and `/register.html` can show a phone field on a loopback relay. No call, no code, and no account. Public pages stay closed. Staff access through `/staff.html` stays. Number verification is later.
 
 | Feature | Current state | Acceptance / next proof | Reference |
 | Wave 2 public UX (#53–55) | French intake links take precedence over saved language. Patient access leads the homepage. Public reference pages explain acronyms and label technical sections. | Five viewport sizes, keyboard access to language selection, refresh after a manual switch, accessible region names, trial notices and print checks in the public browser suite. | `site/`, `test/browser-check.mjs`, `test/site.test.mjs` |

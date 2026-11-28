@@ -36,6 +36,8 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Static site browser checks
         run: node test/browser-check.mjs
+      - name: Pharmacy phone screen checks
+        run: node test/pharmacy-phone-browser.mjs
       - name: Public intake browser checks
         run: node test/relay-intake-browser.mjs
         env:

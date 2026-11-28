@@ -1,6 +1,16 @@
 # AI PharmAgent development memory
 
-Last updated: 2026-11-28 (intake and pharmacy entry copy on `ux/intake-professional-copy`).
+Last updated: 2026-11-28 (pharmacy phone screens on `ux/pharmacy-phone-screens`, depends on PR #74).
+
+## Pharmacy phone sign-in and signup screens — 2026-11-28
+
+**Status: branch `ux/pharmacy-phone-screens` from PR #74 `f7f935e`. Not merged. No deploy. No live call and no account.**
+
+- Depends on #74 for `/connexion.html` and `/register.html`. It does not change #72, #74, #76, or #78. When those page lists are later combined, keep `/connexion.html` and `/register.html` with `/preparation.html`, `/remise.html`, and `/demandes.html`.
+- Public pages stay closed. Sign-in still says « La connexion par téléphone n’est pas encore disponible. » Signup still says « L’inscription en ligne n’est pas disponible. » and does not show the claim form.
+- A loopback relay may set `allowPharmacyPhoneScreens`. The two screens then accept a 10-digit pharmacy number, including `5145550100`, and say that no call is placed and no account is opened. Number verification and account activation stay later. `514-111-1111` is refused. « J’ai déjà un lien d’accès » still opens `/staff.html`.
+
+## Production consultation — intake and pharmacy entry copy — 2026-11-28
 
 ## Production consultation — intake and pharmacy entry copy — 2026-11-28
 

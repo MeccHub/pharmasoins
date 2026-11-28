@@ -227,6 +227,7 @@ export function createRelayApp({ config, store = null, now = () => Date.now(), l
       demoNotice: config.demoNotice ?? null,
       registration: process.env.AIPHARM_REGISTRATION_FIXTURES === '1' && config.host === '127.0.0.1'
         ? 'synthetic-fixtures' : 'closed-synthetic-only',
+      pharmacyPhoneScreens: config.allowPharmacyPhoneScreens === true,
       termsVersion: termsVersion(),
     });
   });
@@ -666,6 +667,8 @@ export function createRelayApp({ config, store = null, now = () => Date.now(), l
   app.get('/register.html', (_req, res) => page(res, `${PUBLIC_DIR}register.html`));
   app.get('/register.js', (_req, res) => page(res, `${PUBLIC_DIR}register.js`, 'text/javascript'));
   app.get('/connexion.html', (_req, res) => page(res, `${PUBLIC_DIR}connexion.html`));
+  app.get('/connexion.js', (_req, res) => page(res, `${PUBLIC_DIR}connexion.js`, 'text/javascript'));
+  app.get('/phone-screen.js', (_req, res) => page(res, `${PUBLIC_DIR}phone-screen.js`, 'text/javascript'));
   app.get('/staff.html', (_req, res) => page(res, STAFF_PAGE));
   app.get('/staff-discovery.js', (_req, res) => page(res, STAFF_DISCOVERY, 'text/javascript'));
   app.get('/invite.html', (_req, res) => page(res, INVITE_PAGE));

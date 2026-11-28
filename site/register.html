@@ -25,6 +25,18 @@
       L’inscription commence par le numéro de téléphone de la pharmacie. Aucun code n’est envoyé automatiquement.
     </p>
     <p class="notice" id="registration-closed" role="note"><strong>L’inscription en ligne n’est pas disponible.</strong> Aucune demande n’est transmise.</p>
+    <section id="signup-screen" hidden>
+      <p id="signup-note" class="notice" role="note">Aucun appel n’est placé. Aucun compte n’est ouvert.</p>
+      <div class="field">
+        <label for="signup-phone">Numéro de téléphone de la pharmacie</label>
+        <input id="signup-phone" type="tel" inputmode="tel" autocomplete="tel" aria-describedby="signup-note">
+      </div>
+      <p><button id="signup-continue" class="primary" type="button">Continuer</button></p>
+      <p id="signup-result" role="status" hidden></p>
+      <p class="hint">La vérification du numéro et l’ouverture d’un compte viennent plus tard.</p>
+      <p><a href="/connexion.html">Se connecter</a></p>
+      <p><a href="/staff.html">J’ai déjà un lien d’accès</a></p>
+    </section>
     <details class="note details-card">
       <summary><strong>Confidentialité et conditions de participation (brouillon)</strong> — version <code id="terms-version">2026-11-20-draft-1</code></summary>
       <section aria-labelledby="register-privacy-title">
