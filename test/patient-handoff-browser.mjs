@@ -28,6 +28,14 @@ store.upsertPharmacy({
 });
 const failures = [];
 const check = (ok, message) => { if (!ok) failures.push(message); };
+async function tabTo(page, id) {
+  await page.evaluate(() => { document.activeElement?.blur?.(); });
+  for (let step = 0; step < 12; step += 1) {
+    if (await page.evaluate((target) => document.activeElement?.id === target, id)) return true;
+    await page.keyboard.press('Tab');
+  }
+  return page.evaluate((target) => document.activeElement?.id === target, id);
+}
 const post = (pathname, payload, cookie) => fetch(`${origin}${pathname}`, {
   method: 'POST',
   headers: { 'content-type': 'application/json', ...(cookie ? { cookie } : {}) },
@@ -89,7 +97,13 @@ try {
   await page.waitForSelector('#revoke');
   check((await page.locator('#revoke').innerText()) === 'Annuler ce code', 'revoke label');
   check((await page.locator('#replace').innerText()) === 'Obtenir un nouveau code', 'replace label');
-  await page.locator('#replace').click();
+  const revokeBox = await page.locator('#revoke').boundingBox();
+  const replaceBox = await page.locator('#replace').boundingBox();
+  check(revokeBox && revokeBox.height >= 44 && revokeBox.width >= 44, 'revoke fits a phone');
+  check(replaceBox && replaceBox.height >= 44 && replaceBox.width >= 44, 'replace fits a phone');
+  check(await tabTo(page, 'replace'), 'tab reaches replace');
+  check((await page.evaluate(() => getComputedStyle(document.activeElement).outlineStyle)) !== 'none', 'replace shows a keyboard focus ring');
+  await page.keyboard.press('Enter');
   await page.waitForFunction((previous) => {
     const shown = document.querySelector('#replacement #code-link')?.textContent || '';
     return shown.includes('/remise.html?r=') && shown !== previous;
@@ -104,7 +118,18 @@ try {
   check((await page.locator('#show-line').innerText()) === 'Montrez ce code à votre pharmacie.', 'replacement instruction');
   const qr = await page.locator('#qr').boundingBox();
   check(qr && qr.width >= 44, 'replacement QR is visible');
-  await page.locator('#revoke').click();
+  const oldRef = new URL(link).searchParams.get('r');
+  const newRef = new URL(page.url()).searchParams.get('r');
+  check(Boolean(oldRef && newRef && oldRef !== newRef), 'address moved to the new reference');
+  const retired = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  await retired.goto(link);
+  await retired.waitForFunction(() => document.querySelector('#message').textContent.includes('annulé'));
+  check(await retired.locator('#choices').isHidden(), 'old code has no choices');
+  check((await retired.locator('#summary').innerText()) === '', 'old code shows no form');
+  check(!(await retired.content()).includes('Personne Fictive'), 'old code hides the name');
+  await retired.close();
+  check(await tabTo(page, 'revoke'), 'tab reaches revoke on the new code');
+  await page.keyboard.press('Enter');
   await page.waitForFunction(() => document.querySelector('#message').textContent.includes('annulé'));
   check(await page.locator('#owner-actions').isHidden(), 'revoked code hides the actions');
 
@@ -115,6 +140,11 @@ try {
   check(await signedOut.locator('#pharmacy').isVisible(), 'attached scan keeps pharmacy access');
   check((await signedOut.locator('#summary').innerText()) === '', 'attached scan shows no form');
   check(!(await signedOut.content()).includes('Personne Fictive'), 'attached scan hides the name');
+  check(await tabTo(signedOut, 'patient'), 'tab reaches the patient choice');
+  await signedOut.keyboard.press('Enter');
+  await signedOut.waitForFunction(() => document.querySelector('#message').textContent.includes('pas accessible'));
+  check(!(await signedOut.content()).includes('Personne Fictive'), 'keyboard open hides the name');
+  check(!(await signedOut.content()).includes('5145550101'), 'keyboard open hides the phone');
   await signedOut.close();
 } finally {
   await browser.close();
