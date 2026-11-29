@@ -2,6 +2,10 @@
 
 Last updated: 2026-11-28 (pharmacy dashboard on `ux/pharmacy-dashboard`, depends on PR #78).
 
+## Private founder dashboard
+
+This branch builds on PR #82 (`e129bda`). The separate [local launcher](founder-dashboard.md) uses a process-only passphrase, an in-memory database, and a listener bound to `127.0.0.1`. In that instance, the founder number maps to a fictional owner. The default relay, Pages and Worker lack that access path. The local browser check creates a fictional request, attaches it through the dashboard and reads the committed patient status.
+
 ## Pharmacy dashboard and QR attachment — 2026-11-28
 
 **Status: branch `ux/pharmacy-dashboard` from PR #78 `17605d4`. Not merged. No deploy. No phone match, no live message, and no founder-number sign-in.**

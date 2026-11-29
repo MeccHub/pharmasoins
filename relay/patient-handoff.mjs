@@ -591,7 +591,7 @@ function readCookie(req, name) {
   return '';
 }
 
-export function mountPatientHandoff(router, { enabled, dashboard = false, service, store, origin, termsVersion, json, limited }) {
+export function mountPatientHandoff(router, { enabled, dashboard = false, founder = false, service, store, origin, termsVersion, json, limited }) {
   const closed = (res) => json(res, 404, { ok: false, code: 'handoff-disabled', form: null });
   const gate = (req, res, next) => {
     if (!enabled) return closed(res);
@@ -703,7 +703,9 @@ export function mountPatientHandoff(router, { enabled, dashboard = false, servic
   });
   router.post('/handoff/staff-fixture', dashboardGate, body, (req, res) => {
     if (limited(req, res, 'handoff-staff', 20)) return;
-    const result = service.staffFixture(typeof req.body?.staffId === 'string' ? req.body.staffId : '');
+    const staffId = typeof req.body?.staffId === 'string' ? req.body.staffId : '';
+    const founderNumber = staffId === '514-111-1111' || staffId === '5141111111';
+    const result = service.staffFixture(founder ? (founderNumber ? 'fx-staff-nord' : '') : staffId);
     const extra = result.token
       ? { 'set-cookie': `ps_handoff=${encodeURIComponent(result.token)}; HttpOnly; SameSite=Strict; Path=/relay/v1/handoff; Max-Age=28800` }
       : {};

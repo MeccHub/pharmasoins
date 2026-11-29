@@ -23,6 +23,7 @@ const MESSAGES = {
 };
 
 let termsVersion = '';
+let founderMode = false;
 let role = '';
 let cases = [];
 let group = 'open';
@@ -31,6 +32,10 @@ let openRef = '';
 function say(code) {
   const result = $('dashboard-result');
   result.hidden = false;
+  if (founderMode && code === 'staff-unknown') {
+    result.textContent = 'Ce numéro ne donne pas accès au tableau.';
+    return;
+  }
   result.textContent = MESSAGES[code] || 'La demande n’a pas abouti. Aucun compte n’est ouvert.';
 }
 
@@ -133,10 +138,17 @@ async function main() {
     const config = await (await fetch('/relay/v1/client-config', { cache: 'no-store' })).json();
     termsVersion = typeof config.termsVersion === 'string' ? config.termsVersion : '';
     enabled = config.pharmacyDashboard === true && config.patientHandoff === true;
+    founderMode = config.founderDashboard === true;
   } catch { enabled = false; }
   if (!enabled) return;
   $('dashboard-closed').hidden = true;
   $('dashboard-app').hidden = false;
+  if (founderMode) {
+    const phone = $('staff-id');
+    phone.type = 'tel';
+    phone.labels[0].textContent = 'Numéro de téléphone de la pharmacie';
+    $('dashboard-note').textContent = 'Tableau privé. Utilisez des renseignements fictifs.';
+  }
   $('staff-continue').addEventListener('click', signIn);
   $('staff-id').addEventListener('keydown', (event) => {
     if (event.key !== 'Enter') return;

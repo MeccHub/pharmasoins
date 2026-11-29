@@ -107,20 +107,50 @@ function bearer(req) {
   return match ? { id: match[1], secret: match[2] } : null;
 }
 
-export function createRelayApp({ config, store = null, now = () => Date.now(), logger = null, voiceProvider } = {}) {
+export function createRelayApp({ config, store = null, now = () => Date.now(), logger = null, voiceProvider, founderPassphrase } = {}) {
   if (!config || !config.databaseFile) throw new Error('relay config required');
   // Validate the environment before opening any store file: a direct constructor must not start a
   // clinical-invalid relay merely because it bypassed the config loader.
   const environmentName = resolveNonclinicalEnvironment({
     configured: config.environment, fromEnv: process.env.AIPHARM_ENV,
   });
+  const founder = founderPassphrase !== undefined;
+  const founderHost = `127.0.0.1:${config.port}`;
+  if (founder && (config.host !== '127.0.0.1' || config.publicOrigin !== `http://${founderHost}`
+    || config.databaseFile !== ':memory:' || store || config.allowPatientHandoff !== true
+    || config.allowPharmacyDashboard !== true)) {
+    throw new Error('founder-dashboard-requires-isolated-loopback');
+  }
+  if (founder && (typeof founderPassphrase !== 'string' || founderPassphrase.length < 16 || founderPassphrase.length > 128
+    || /[\u0000-\u001f\u007f]/.test(founderPassphrase))) {
+    throw new Error('founder-dashboard-passphrase-invalid');
+  }
   if (!store) store = new RelayStore(config.databaseFile);
   if (!store || typeof store.tx !== 'function') throw new Error('relay store required');
   // No live provider means no call is placed: the challenge route fails closed instead of pretending to
   // send a voice code. Tests inject a synthetic adapter explicitly.
-  const voice = voiceProvider === undefined ? createVoiceProvider() : voiceProvider;
+  const voice = founder ? null : voiceProvider === undefined ? createVoiceProvider() : voiceProvider;
   const app = express();
   app.disable('x-powered-by');
+  if (founder) {
+    const expected = createHash('sha256')
+      .update(`Basic ${Buffer.from(`founder:${founderPassphrase}`).toString('base64')}`).digest();
+    app.use((req, res, next) => {
+      res.set('cache-control', 'no-store');
+      if (req.socket.localAddress !== '127.0.0.1' || req.socket.remoteAddress !== '127.0.0.1'
+        || req.get('host') !== founderHost) return res.sendStatus(404);
+      const read = req.method === 'GET' || req.method === 'HEAD';
+      const localWrite = req.method === 'POST' && req.get('origin') === config.publicOrigin
+        && req.path.startsWith('/relay/v1/handoff/') && req.path !== '/relay/v1/handoff/synthetic-session';
+      if (!read && !localWrite) return res.sendStatus(403);
+      const supplied = createHash('sha256').update(req.get('authorization') || '').digest();
+      if (!timingSafeEqual(expected, supplied)) {
+        res.set('www-authenticate', 'Basic realm="PharmaSoins private test", charset="UTF-8"');
+        return res.sendStatus(401);
+      }
+      next();
+    });
+  }
   const buckets = new Map();
   const router = express.Router();
 
@@ -233,6 +263,7 @@ export function createRelayApp({ config, store = null, now = () => Date.now(), l
       // enable it, and the hosted worker reports false.
       patientHandoff: config.allowPatientHandoff === true,
       pharmacyDashboard: config.allowPharmacyDashboard === true,
+      ...(founder ? { founderDashboard: true } : {}),
     });
   });
 
@@ -706,6 +737,7 @@ export function createRelayApp({ config, store = null, now = () => Date.now(), l
   mountPatientHandoff(router, {
     enabled: config.allowPatientHandoff === true,
     dashboard: config.allowPharmacyDashboard === true,
+    founder,
     service: createHandoffService({ now, logger: typeof logger === 'function' ? logger : undefined }),
     store,
     origin: config.publicOrigin,
@@ -740,8 +772,8 @@ export function createRelayApp({ config, store = null, now = () => Date.now(), l
   };
 }
 
-export async function startRelay(config) {
-  const { app, store, stop } = createRelayApp({ config });
+export async function startRelay(config, { founderPassphrase } = {}) {
+  const { app, store, stop } = createRelayApp({ config, founderPassphrase });
   const server = await new Promise((resolve, reject) => {
     const instance = app.listen(config.port, config.host, () => resolve(instance));
     instance.on('error', reject);
