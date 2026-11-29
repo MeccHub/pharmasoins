@@ -1,4 +1,7 @@
+import { HANDOFF_COPY } from '/handoff-copy.js';
+
 const $ = (id) => document.getElementById(id);
+const copy = () => HANDOFF_COPY[document.documentElement.lang] || HANDOFF_COPY.fr;
 const LABELS = {
   received: 'Reçue par la pharmacie',
   callback: 'Rappel planifié',
@@ -88,7 +91,14 @@ async function openCase(ref) {
   if (!body.ok) return say(body.code);
   openRef = ref;
   $('case-detail').hidden = false;
-  $('case-name').textContent = body.form?.name || '';
+  const form = body.form || {};
+  const text = copy();
+  const reason = text.reasons?.[form.reason] || '';
+  const contact = form.contact === 'phone' ? text.phoneChoice : form.contact === 'email' ? text.emailChoice : '';
+  $('case-name').textContent = form.name || '';
+  $('case-reason').textContent = reason ? `${text.reason} : ${reason}` : '';
+  $('case-contact').textContent = contact ? `${text.contact} : ${contact}` : '';
+  $('case-phone').textContent = form.phone ? `${text.phone} : ${form.phone}` : form.email ? `${text.email} : ${form.email}` : '';
   $('case-line').textContent = dated(body.state, body.updatedAt);
   $('case-next').textContent = body.next || '';
   $('case-state').value = body.state;

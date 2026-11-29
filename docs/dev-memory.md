@@ -9,6 +9,7 @@ Last updated: 2026-11-28 (pharmacy dashboard on `ux/pharmacy-dashboard`, depends
 - Depends on #78 for the patient session and on #76 for the unassigned QR. It does not change #72, #74, #76, #78, #80, or #81. Phone verification is not the dashboard gate. A verified pharmacy is an isolated staff fixture (`fx-staff-nord`, `fx-staff-nord-membre`, `fx-staff-sud`, `fx-staff-ferme`).
 - When the phone pages and this dashboard are later combined, keep both route sets. From #80 and #81: `/connexion.html`, `/register.html`, `/connexion.js`, `/register.js`, `/phone-screen.js`, and `/phone-verify.js`. From #76, #78, and this branch: `/preparation.html`, `/remise.html`, `/demandes.html`, and `/tableau.html`, with the same paths in `relay/server.mjs`, `scripts/build-pages.mjs`, and `test/pages-build.test.mjs`.
 - Public pages stay closed. The hosted worker does not advertise `pharmacyDashboard`. A loopback relay may set `allowPharmacyDashboard` together with `allowPatientHandoff`. The owner or an allowed member confirms « Ajouter à ma pharmacie ». A second pharmacy cannot attach or open the same code. The patient line stays one dated state, starting at « Reçue par la pharmacie » at the attachment time. Later states use that commit time. `514-111-1111` is not a fixture.
+- Issue #83: a replacement stores the new reference on the row, so the list can open it. The detail shows the reason, the contact choice, and the phone or email as text.
 
 ## Patient session and one status line — 2026-11-28
 

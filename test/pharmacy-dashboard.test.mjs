@@ -85,6 +85,29 @@ test('a staff fixture attaches one fictional request and another pharmacy cannot
   assert.equal(service.dashboardList(owner.token).body.cases[0].group, 'closed');
 });
 
+test('a replaced code stays openable from the list and the form keeps reason and phone', () => {
+  const service = createHandoffService();
+  const created = service.create(form());
+  const replaced = service.replace(created.body.ref, created.body.patientProof);
+  const owner = sign(service, 'fx-staff-nord');
+  const version = termsVersion();
+  assert.equal(service.attach(owner.token, replaced.body.ref, {
+    confirm: true, termsVersion: version, currentVersion: version,
+  }).body.code, 'attached');
+  const listed = service.dashboardList(owner.token);
+  assert.equal(listed.body.cases.length, 1);
+  assert.equal(listed.body.cases[0].ref, replaced.body.ref);
+  const opened = service.dashboardOpen(owner.token, listed.body.cases[0].ref);
+  assert.equal(opened.status, 200);
+  assert.equal(opened.body.form.reason, 'symptoms');
+  assert.equal(opened.body.form.phone, '5145550101');
+  assert.equal(opened.body.form.name, NAME);
+  const page = fs.readFileSync(new URL('../site/tableau.js', import.meta.url), 'utf8');
+  assert.match(page, /case-reason/);
+  assert.match(page, /case-phone/);
+  assert.match(page, /textContent/);
+});
+
 test('a member cannot change pharmacy settings or attach after the owner withdraws that access', () => {
   const service = createHandoffService();
   const owner = sign(service, 'fx-staff-nord');

@@ -29,6 +29,10 @@ const created = await (await fetch(`${origin}/relay/v1/handoff/requests`, {
     name: 'Personne Fictive', reason: 'symptoms', contact: 'phone', phone: '5145550101', consent: true,
   }),
 })).json();
+const replaced = await (await fetch(`${origin}/relay/v1/handoff/replace`, {
+  method: 'POST', headers: { 'content-type': 'application/json' },
+  body: JSON.stringify({ ref: created.ref, proof: created.patientProof }),
+})).json();
 const browser = await chromium.launch({ executablePath: chrome, headless: true });
 try {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
@@ -50,7 +54,7 @@ try {
   await page.keyboard.press('Tab');
   check((await page.evaluate(() => document.activeElement?.id)) === 'nav-add', 'tab reaches add request');
   await page.locator('#nav-add').click();
-  await page.locator('#claim-ref').fill(created.ref);
+  await page.locator('#claim-ref').fill(replaced.ref);
   await page.locator('#accept-terms').click();
   await page.waitForFunction(() => document.querySelector('#dashboard-result')?.textContent?.includes('conditions'));
   await page.locator('#attach-request').click();
@@ -60,6 +64,9 @@ try {
   check(line.includes('Ouvrir le formulaire'), 'the next action is shown');
   await page.getByRole('button', { name: 'Ouvrir' }).click();
   await page.waitForSelector('#case-detail:not([hidden])');
+  check((await page.locator('#case-reason').innerText()).includes('Symptômes ou condition commune'), 'detail shows the reason');
+  check((await page.locator('#case-phone').innerText()).includes('5145550101'), 'detail shows the phone');
+  check((await page.locator('#case-contact').innerText()).includes('Téléphone'), 'detail shows how to reach the patient');
   await page.locator('#case-state').selectOption('callback');
   await page.locator('#save-state').click();
   await page.waitForFunction(() => document.querySelector('#case-line')?.textContent?.includes('Rappel planifié'));
@@ -79,7 +86,7 @@ try {
   await rival.waitForSelector('#dashboard-work:not([hidden])');
   check((await rival.locator('#case-list').innerText()) === '', 'another pharmacy does not see the consultation');
   await rival.locator('#nav-add').click();
-  await rival.locator('#claim-ref').fill(created.ref);
+  await rival.locator('#claim-ref').fill(replaced.ref);
   await rival.locator('#accept-terms').click();
   await rival.locator('#attach-request').click();
   await rival.waitForFunction(() => document.querySelector('#dashboard-result')?.textContent?.includes('déjà liée'));

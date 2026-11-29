@@ -254,12 +254,14 @@ export function createHandoffService({ now = () => Date.now(), logger = () => {}
       const nextHash = sha256(nextRef);
       found.row.revokedAt = now();
       rows.set(hex(nextHash), {
+        ref: nextRef,
         proofHash: sha256(nextProof),
         createdAt: now(),
         expiresAt: found.row.expiresAt,
         revokedAt: null,
         form: structuredClone(found.row.form),
         attached: null,
+        committed: null,
       });
       log('handoff-replaced', found.refHash);
       const bound = sessionOwns(sessionToken, ref) || proofMatches(found.row, proof)
