@@ -673,15 +673,17 @@ export function mountPatientHandoff(router, { enabled, dashboard = false, founde
     if (limited(req, res, 'handoff-professional', 30)) return;
     send(res, service.professional());
   });
-  router.post('/handoff/synthetic-session', gate, body, (req, res) => {
-    if (limited(req, res, 'handoff-session', 20)) return;
-    const pharmacyId = typeof req.body?.pharmacyId === 'string' ? req.body.pharmacyId : '';
-    const pharmacy = pharmacyId && store ? store.getPharmacy(pharmacyId) : null;
-    const result = service.syntheticSession({ pharmacyId, pharmacy });
-    send(res, result, {
-      'set-cookie': `ps_handoff=${encodeURIComponent(result.token)}; HttpOnly; SameSite=Strict; Path=/relay/v1/handoff; Max-Age=28800`,
+  if (!founder) {
+    router.post('/handoff/synthetic-session', gate, body, (req, res) => {
+      if (limited(req, res, 'handoff-session', 20)) return;
+      const pharmacyId = typeof req.body?.pharmacyId === 'string' ? req.body.pharmacyId : '';
+      const pharmacy = pharmacyId && store ? store.getPharmacy(pharmacyId) : null;
+      const result = service.syntheticSession({ pharmacyId, pharmacy });
+      send(res, result, {
+        'set-cookie': `ps_handoff=${encodeURIComponent(result.token)}; HttpOnly; SameSite=Strict; Path=/relay/v1/handoff; Max-Age=28800`,
+      });
     });
-  });
+  }
   router.post('/handoff/terms', gate, body, (req, res) => {
     if (limited(req, res, 'handoff-terms', 20)) return;
     const current = termsVersion();

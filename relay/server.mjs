@@ -141,7 +141,7 @@ export function createRelayApp({ config, store = null, now = () => Date.now(), l
         || req.get('host') !== founderHost) return res.sendStatus(404);
       const read = req.method === 'GET' || req.method === 'HEAD';
       const localWrite = req.method === 'POST' && req.get('origin') === config.publicOrigin
-        && req.path.startsWith('/relay/v1/handoff/') && req.path !== '/relay/v1/handoff/synthetic-session';
+        && req.path.startsWith('/relay/v1/handoff/');
       if (!read && !localWrite) return res.sendStatus(403);
       const supplied = createHash('sha256').update(req.get('authorization') || '').digest();
       if (!timingSafeEqual(expected, supplied)) {

@@ -6,6 +6,8 @@ Last updated: 2026-11-28 (pharmacy dashboard on `ux/pharmacy-dashboard`, depends
 
 This branch builds on PR #82 (`e129bda`). The separate [local launcher](founder-dashboard.md) uses a process-only passphrase, an in-memory database, and a listener bound to `127.0.0.1`. In that instance, the founder number maps to a fictional owner. The default relay, Pages and Worker lack that access path. The local browser check creates a fictional request, attaches it through the dashboard and reads the committed patient status.
 
+Issue #85 in draft PR #84 removes the ordinary fixture session route from the founder instance. The founder test confirms an authenticated request to that route returns 404 without a session cookie. The ordinary handoff test still exercises fixture sessions. All 24 focused tests, the private dashboard browser check and `npm run check` passed. Fresh independent reviews are required on the fix.
+
 ## Pharmacy dashboard and QR attachment — 2026-11-28
 
 **Status: branch `ux/pharmacy-dashboard` from PR #78 `17605d4`. Not merged. No deploy. No phone match, no live message, and no founder-number sign-in.**

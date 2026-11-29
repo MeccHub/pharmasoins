@@ -56,6 +56,13 @@ test('founder number requires the private instance, valid access and exact origi
   assert.equal((await submit('fx-staff-nord', { authorization, origin })).status, 404);
   assert.equal((await submit('514-555-0101', { authorization, origin })).status, 404);
 
+  const ordinarySession = await fetch(`${origin}/relay/v1/handoff/synthetic-session`, {
+    method: 'POST',
+    headers: { authorization, origin },
+  });
+  assert.equal(ordinarySession.status, 404);
+  assert.equal(ordinarySession.headers.get('set-cookie'), null);
+
   const allowed = await submit('514-111-1111', { authorization, origin });
   assert.equal(allowed.status, 201);
   assert.match(allowed.headers.get('set-cookie'), /^ps_handoff=[^;]+; HttpOnly; SameSite=Strict;/);
