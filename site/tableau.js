@@ -139,6 +139,7 @@ async function main() {
     termsVersion = typeof config.termsVersion === 'string' ? config.termsVersion : '';
     enabled = config.pharmacyDashboard === true && config.patientHandoff === true;
     founderMode = config.founderDashboard === true;
+    if (config.hostedFixture) $('nav-settings').hidden = true;
   } catch { enabled = false; }
   if (!enabled) return;
   $('dashboard-closed').hidden = true;

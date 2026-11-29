@@ -45,7 +45,9 @@ jobs:
       - name: Pharmacy dashboard checks
         run: node test/pharmacy-dashboard-browser.mjs
       - name: Private founder dashboard checks
-        run: node test/founder-dashboard-browser.mjs
+        run: |
+          node test/founder-dashboard-browser.mjs
+          node test/founder-dashboard-browser.mjs --hosted
       - name: Consultation and staff browser checks
         run: |
           node test/consultation-browser.mjs

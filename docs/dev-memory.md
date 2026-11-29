@@ -2,6 +2,10 @@
 
 Last updated: 2026-11-28 (pharmacy dashboard on `ux/pharmacy-dashboard`, depends on PR #78).
 
+## Hosted founder dashboard
+
+The [hosted launcher and runbook](founder-hosted.md) build on #84 at `9614438`. The separate origin allows the fictional QR workflow behind Access token verification and separate app authentication. It stops at December 3, 2026, 11:59 p.m. Toronto time. Opening access requires independent review and verification of the dedicated Cloudflare policy and route.
+
 ## Private founder dashboard
 
 This branch builds on PR #82 (`e129bda`). The separate [local launcher](founder-dashboard.md) uses a process-only passphrase, an in-memory database, and a listener bound to `127.0.0.1`. In that instance, the founder number maps to a fictional owner. The default relay, Pages and Worker lack that access path. The local browser check creates a fictional request, attaches it through the dashboard and reads the committed patient status.

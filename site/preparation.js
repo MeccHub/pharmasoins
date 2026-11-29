@@ -46,9 +46,11 @@ function draw(canvas, rows) {
 
 async function main() {
   let enabled = false;
+  let fixture;
   try {
     const config = await (await fetch('/relay/v1/client-config')).json();
     enabled = config.patientHandoff === true;
+    fixture = config.hostedFixture;
   } catch { enabled = false; }
   if (!enabled) {
     $('unavailable').hidden = false;
@@ -79,6 +81,15 @@ async function main() {
   document.querySelectorAll('input[name="contact"]').forEach((input) => {
     input.addEventListener('change', showContact);
   });
+  if (fixture) {
+    $('name').value = fixture.name;
+    $('name').readOnly = true;
+    $('phone').value = fixture.phone;
+    $('phone').readOnly = true;
+    document.querySelector('input[value="phone"]').checked = true;
+    document.querySelector('input[value="email"]').disabled = true;
+    showContact();
+  }
   $('prep-form').addEventListener('submit', async (event) => {
     event.preventDefault();
     const contact = document.querySelector('input[name="contact"]:checked')?.value;

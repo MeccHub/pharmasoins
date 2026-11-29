@@ -591,7 +591,7 @@ function readCookie(req, name) {
   return '';
 }
 
-export function mountPatientHandoff(router, { enabled, dashboard = false, founder = false, service, store, origin, termsVersion, json, limited }) {
+export function mountPatientHandoff(router, { enabled, dashboard = false, founder = false, secureCookies = false, service, store, origin, termsVersion, json, limited }) {
   const closed = (res) => json(res, 404, { ok: false, code: 'handoff-disabled', form: null });
   const gate = (req, res, next) => {
     if (!enabled) return closed(res);
@@ -605,9 +605,12 @@ export function mountPatientHandoff(router, { enabled, dashboard = false, founde
   const send = (res, result, extra = {}) => json(res, result.status, result.body, extra);
   const tokenOf = (req) => readCookie(req, 'ps_handoff');
   const patientToken = (req) => readCookie(req, 'ps_patient');
+  const sessionCookie = (name, token) => (
+    `${name}=${encodeURIComponent(token)}; HttpOnly; SameSite=Strict; Path=/relay/v1/handoff; Max-Age=28800${secureCookies ? '; Secure' : ''}`
+  );
   const patientCookie = (token) => (
     token
-      ? { 'set-cookie': `ps_patient=${encodeURIComponent(token)}; HttpOnly; SameSite=Strict; Path=/relay/v1/handoff; Max-Age=28800` }
+      ? { 'set-cookie': sessionCookie('ps_patient', token) }
       : {}
   );
 
@@ -680,7 +683,7 @@ export function mountPatientHandoff(router, { enabled, dashboard = false, founde
       const pharmacy = pharmacyId && store ? store.getPharmacy(pharmacyId) : null;
       const result = service.syntheticSession({ pharmacyId, pharmacy });
       send(res, result, {
-        'set-cookie': `ps_handoff=${encodeURIComponent(result.token)}; HttpOnly; SameSite=Strict; Path=/relay/v1/handoff; Max-Age=28800`,
+        'set-cookie': sessionCookie('ps_handoff', result.token),
       });
     });
   }
@@ -709,7 +712,7 @@ export function mountPatientHandoff(router, { enabled, dashboard = false, founde
     const founderNumber = staffId === '514-111-1111' || staffId === '5141111111';
     const result = service.staffFixture(founder ? (founderNumber ? 'fx-staff-nord' : '') : staffId);
     const extra = result.token
-      ? { 'set-cookie': `ps_handoff=${encodeURIComponent(result.token)}; HttpOnly; SameSite=Strict; Path=/relay/v1/handoff; Max-Age=28800` }
+      ? { 'set-cookie': sessionCookie('ps_handoff', result.token) }
       : {};
     send(res, result, extra);
   });
