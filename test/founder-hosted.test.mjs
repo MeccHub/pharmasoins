@@ -72,11 +72,15 @@ test('hosted ingress gates the fictional QR workflow and expires existing access
   assert.equal((await send('/relay/v1/health')).status, 404);
 
   const client = JSON.parse((await send('/relay/v1/client-config')).text);
-  const fixture = { ...client.hostedFixture, reason: 'symptoms', contact: 'phone', email: '', consent: true, locale: 'fr' };
+  const fixture = { ...client.hostedFixture, reason: 'symptoms', contact: 'phone', email: '', consent: true, locale: 'zh-Hant' };
   const post = (path, body, headers) => send(`/relay/v1/handoff/${path}`, { body, headers });
   assert.equal((await post('requests', fixture, { origin: 'https://pharmasoins.ca' })).status, 403);
   assert.equal((await post('requests', { ...fixture, name: 'Other example' })).status, 400);
   assert.equal((await post('requests', { ...fixture, pharmacyId: 'external' })).status, 400);
+  const unsupported = await post('requests', { ...fixture, locale: 'LOCALE-PROBE' });
+  assert.equal(unsupported.status, 400);
+  assert.deepEqual(JSON.parse(unsupported.text), { ok: false, code: 'fixture-input-required' });
+  assert.equal(unsupported.headers['set-cookie'], undefined);
   for (const path of ['synthetic-session', 'SYNTHETIC-SESSION/', 'email-link', 'email-redeem']) {
     const refused = await post(path, {});
     assert.equal(refused.status, 404);
@@ -101,10 +105,13 @@ test('hosted ingress gates the fictional QR workflow and expires existing access
   const version = client.termsVersion;
   assert.equal((await post('terms', { version }, staff)).status, 200);
   assert.equal((await post('attach', { ref, confirm: true, termsVersion: version }, staff)).status, 200);
-  assert.equal(JSON.parse((await post('dashboard/open', { ref }, staff)).text).form.name, fixture.name);
+  const { form } = JSON.parse((await post('dashboard/open', { ref }, staff)).text);
+  assert.equal(form.name, fixture.name);
+  assert.equal(form.locale, fixture.locale);
   assert.equal((await post('dashboard/settings', { save: true, displayNote: 'Other example' }, staff)).status, 400);
   assert.equal((await post('dashboard/state', { ref, state: 'callback' }, staff)).status, 200);
   const session = JSON.parse((await post('session', {}, { cookie: patient })).text);
+  assert.equal(session.requests.length, 1);
   assert.ok(session.requests[0].status.updatedAt);
   assert.equal(session.requests[0].status.state, 'callback');
   clock = founderDeadline;

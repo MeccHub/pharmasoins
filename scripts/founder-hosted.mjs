@@ -4,6 +4,7 @@ import express from 'express';
 import { createRemoteJWKSet, jwtVerify } from 'jose';
 import { termsVersion } from '../cloudflare/worker/terms.mjs';
 import { createHandoffService, mountPatientHandoff } from '../relay/patient-handoff.mjs';
+import { HANDOFF_LOCALES } from '../site/handoff-copy.js';
 
 const host = 'founder.pharmasoins.ca';
 const origin = `https://${host}`;
@@ -100,7 +101,8 @@ export function createHostedDashboard({ enabled, issuer, audience, email, passph
     const input = req.body;
     const allowed = ['name', 'phone', 'contact', 'reason', 'email', 'consent', 'locale'];
     if (input?.name !== fixture.name || input.phone !== fixture.phone || input.contact !== 'phone'
-      || input.email !== '' || Object.keys(input).some((key) => !allowed.includes(key))) return invalid(res);
+      || input.email !== '' || !HANDOFF_LOCALES.includes(input.locale)
+      || Object.keys(input).some((key) => !allowed.includes(key))) return invalid(res);
     next();
   });
   router.post('/handoff/dashboard/settings', body, (req, res, next) => {

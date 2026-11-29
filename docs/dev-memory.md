@@ -4,7 +4,7 @@ Last updated: 2026-11-28 (pharmacy dashboard on `ux/pharmacy-dashboard`, depends
 
 ## Hosted founder dashboard
 
-The [hosted launcher and runbook](founder-hosted.md) build on #84 at `9614438`. The separate origin allows the fictional QR workflow behind Access token verification and separate app authentication. It stops at December 3, 2026, 11:59 p.m. Toronto time. Opening access requires independent review and verification of the dedicated Cloudflare policy and route.
+The [hosted launcher and runbook](founder-hosted.md) build on #84 at `9614438`. The separate origin allows the fictional QR workflow behind Access token verification and separate app authentication. Issue #87 restricts the stored form language to the supported handoff languages. It stops at December 3, 2026, 11:59 p.m. Toronto time. Opening access requires independent review and verification of the dedicated Cloudflare policy and route.
 
 ## Private founder dashboard
 
