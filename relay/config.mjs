@@ -49,6 +49,11 @@ export function validateRelayConfig(raw, { allowLocalOrigin = false, env = proce
   if (allowPatientHandoff && !LOCAL_ORIGIN.test(publicOrigin)) {
     throw new Error('patient-handoff-requires-loopback');
   }
+  // The pharmacy dashboard reads fictional handoff rows. It cannot be enabled on a public origin.
+  const allowPharmacyDashboard = raw.allowPharmacyDashboard === true;
+  if (allowPharmacyDashboard && !LOCAL_ORIGIN.test(publicOrigin)) {
+    throw new Error('pharmacy-dashboard-requires-loopback');
+  }
   // A visible label for a clearly fictional test deployment. It is text only: it changes no gate and
   // is never rendered as markup. A real deployment leaves it unset.
   const demoNotice = typeof raw.demoNotice === 'string' ? raw.demoNotice.trim() : '';
@@ -65,6 +70,7 @@ export function validateRelayConfig(raw, { allowLocalOrigin = false, env = proce
     host,
     allowSyntheticUnverifiedIntake,
     allowPatientHandoff,
+    allowPharmacyDashboard,
     demoNotice: demoNotice || null,
     limits: {
       // A request envelope is bounded here as well as at the connector: an oversized or slow client

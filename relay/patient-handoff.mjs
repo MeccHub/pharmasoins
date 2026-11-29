@@ -12,6 +12,21 @@ export const HANDOFF_REASONS = Object.freeze([
 ]);
 export const HANDOFF_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 export const EMAIL_LINK_MS = 15 * 60 * 1000;
+export const DASHBOARD_STATES = Object.freeze(['received', 'callback', 'done', 'cancelled', 'unreachable']);
+export const DASHBOARD_NEXT = Object.freeze({
+  received: 'Ouvrir le formulaire',
+  callback: 'Faire le rappel',
+  done: 'Consulter la demande terminée',
+  cancelled: 'Aucune action ouverte',
+  unreachable: 'Réessayer le contact',
+});
+// Isolated fictional staff. Verification is this table, not a phone match or a one-time code.
+export const DASHBOARD_FIXTURES = Object.freeze([
+  Object.freeze({ staffId: 'fx-staff-nord', pharmacyId: 'fx-pharm-nord', pharmacyName: 'Pharmacie Fictive Nord', role: 'owner', verified: true }),
+  Object.freeze({ staffId: 'fx-staff-nord-membre', pharmacyId: 'fx-pharm-nord', pharmacyName: 'Pharmacie Fictive Nord', role: 'member', verified: true }),
+  Object.freeze({ staffId: 'fx-staff-sud', pharmacyId: 'fx-pharm-sud', pharmacyName: 'Pharmacie Fictive Sud', role: 'owner', verified: true }),
+  Object.freeze({ staffId: 'fx-staff-ferme', pharmacyId: 'fx-pharm-ferme', pharmacyName: 'Pharmacie Fictive Fermée', role: 'owner', verified: false }),
+]);
 const REF_RE = /^[A-Za-z0-9_-]{43}$/;
 const EMAIL_RE = /^[^\s@]{1,40}@[^\s@]{1,40}\.[^\s@]{1,20}$/;
 const OPTIONAL_KEYS = ['birthDate', 'ramq', 'existingFile', 'note'];
@@ -40,10 +55,33 @@ export function createHandoffService({ now = () => Date.now(), logger = () => {}
   const sessions = new Map();
   const patientSessions = new Map();
   const emailLinks = new Map();
+  const settings = new Map();
   const outbox = [];
 
   function log(event, refHash) {
     logger(event, { ref: hex(refHash).slice(0, 8) });
+  }
+
+  function accessFor(pharmacyId) {
+    if (!settings.has(pharmacyId)) settings.set(pharmacyId, { memberCanAttach: true, displayNote: '' });
+    return settings.get(pharmacyId);
+  }
+
+  function readSession(token) {
+    if (typeof token !== 'string' || !REF_RE.test(token)) return null;
+    return sessions.get(hex(sha256(token))) ?? null;
+  }
+
+  function requireFixture(token) {
+    const session = readSession(token);
+    if (!session?.fixture) return { error: { status: 403, body: withoutForm({ ok: false, code: 'fixture-required' }) } };
+    if (!session.verified) return { error: { status: 403, body: withoutForm({ ok: false, code: 'unverified' }) } };
+    return { session };
+  }
+
+  function committedOf(row) {
+    if (row.committed && DASHBOARD_STATES.includes(row.committed.state)) return row.committed;
+    return { state: 'received', updatedAt: row.attached.at };
   }
 
   function locate(ref) {
@@ -82,7 +120,13 @@ export function createHandoffService({ now = () => Date.now(), logger = () => {}
   function lineFor(row, state) {
     const contactAttempts = 0;
     if (state === 'revoked') return { state: 'cancelled', updatedAt: row.revokedAt, contactAttempts };
-    if (state === 'attached') return { state: 'received', updatedAt: row.attached.at, contactAttempts };
+    if (state === 'attached') {
+      const committed = row.committed;
+      if (committed && DASHBOARD_STATES.includes(committed.state)) {
+        return { state: committed.state, updatedAt: committed.updatedAt, contactAttempts };
+      }
+      return { state: 'received', updatedAt: row.attached.at, contactAttempts };
+    }
     if (state === 'open') return { state: 'prepared', updatedAt: row.createdAt, contactAttempts };
     return { state: 'expired', updatedAt: row.expiresAt, contactAttempts };
   }
@@ -134,12 +178,14 @@ export function createHandoffService({ now = () => Date.now(), logger = () => {}
       const refHash = sha256(ref);
       const at = now();
       rows.set(hex(refHash), {
+        ref,
         proofHash: sha256(patientProof),
         createdAt: at,
         expiresAt: at + HANDOFF_TTL_MS,
         revokedAt: null,
         form: { name, reason, contact, phone: phone || null, email: email || null, locale, optional },
         attached: null,
+        committed: null,
       });
       log('handoff-created', refHash);
       return {
@@ -310,8 +356,134 @@ export function createHandoffService({ now = () => Date.now(), logger = () => {}
     },
 
     session(token) {
-      if (typeof token !== 'string' || !REF_RE.test(token)) return null;
-      return sessions.get(hex(sha256(token))) ?? null;
+      return readSession(token);
+    },
+
+    staffFixture(staffId) {
+      const fixture = DASHBOARD_FIXTURES.find((item) => item.staffId === staffId);
+      if (!fixture) return { status: 404, body: withoutForm({ ok: false, code: 'staff-unknown' }) };
+      const token = randomBytes(32).toString('base64url');
+      sessions.set(hex(sha256(token)), {
+        pharmacyId: fixture.pharmacyId,
+        pharmacyName: fixture.pharmacyName,
+        inDirectory: true,
+        verified: fixture.verified === true,
+        termsAccepted: false,
+        fixture: true,
+        role: fixture.role,
+        staffId: fixture.staffId,
+      });
+      return {
+        status: 201,
+        token,
+        body: withoutForm({
+          ok: true,
+          code: fixture.verified ? 'verified' : 'unverified',
+          pharmacyName: fixture.verified ? fixture.pharmacyName : null,
+          role: fixture.role,
+        }),
+      };
+    },
+
+    dashboardList(token) {
+      const gate = requireFixture(token);
+      if (gate.error) return gate.error;
+      const cases = [];
+      for (const row of rows.values()) {
+        if (row.attached?.pharmacyId !== gate.session.pharmacyId) continue;
+        const committed = committedOf(row);
+        const closed = committed.state === 'done' || committed.state === 'cancelled' || committed.state === 'unreachable';
+        cases.push({
+          ref: row.ref,
+          name: row.form?.name || '',
+          state: committed.state,
+          updatedAt: committed.updatedAt,
+          next: DASHBOARD_NEXT[committed.state],
+          group: closed ? 'closed' : 'open',
+        });
+      }
+      const saved = accessFor(gate.session.pharmacyId);
+      return {
+        status: 200,
+        body: {
+          ok: true,
+          pharmacyName: gate.session.pharmacyName,
+          role: gate.session.role,
+          settings: { memberCanAttach: saved.memberCanAttach === true, displayNote: saved.displayNote },
+          cases,
+          form: null,
+        },
+      };
+    },
+
+    dashboardOpen(token, ref) {
+      const gate = requireFixture(token);
+      if (gate.error) return gate.error;
+      const found = guard(ref);
+      if (found.error) return found.error;
+      if (!found.row.attached || found.row.attached.pharmacyId !== gate.session.pharmacyId) {
+        return { status: 403, body: withoutForm({ ok: false, code: 'not-your-request' }) };
+      }
+      const committed = committedOf(found.row);
+      log('handoff-dashboard-open', found.refHash);
+      return {
+        status: 200,
+        body: {
+          ok: true,
+          code: 'attached',
+          pharmacyName: gate.session.pharmacyName,
+          state: committed.state,
+          updatedAt: committed.updatedAt,
+          next: DASHBOARD_NEXT[committed.state],
+          form: { ...found.row.form },
+        },
+      };
+    },
+
+    dashboardState(token, ref, state) {
+      const gate = requireFixture(token);
+      if (gate.error) return gate.error;
+      if (!DASHBOARD_STATES.includes(state)) return { status: 400, body: withoutForm({ ok: false, code: 'state-invalid' }) };
+      const found = guard(ref);
+      if (found.error) return found.error;
+      if (!found.row.attached || found.row.attached.pharmacyId !== gate.session.pharmacyId) {
+        return { status: 403, body: withoutForm({ ok: false, code: 'not-your-request' }) };
+      }
+      const at = now();
+      found.row.committed = { state, updatedAt: at };
+      log('handoff-dashboard-state', found.refHash);
+      return {
+        status: 200,
+        body: withoutForm({ ok: true, code: 'committed', state, updatedAt: at, next: DASHBOARD_NEXT[state] }),
+      };
+    },
+
+    dashboardSettings(token, patch) {
+      const gate = requireFixture(token);
+      if (gate.error) return gate.error;
+      const saved = accessFor(gate.session.pharmacyId);
+      const body = patch && typeof patch === 'object' ? patch : {};
+      if (body.save === true) {
+        if (gate.session.role !== 'owner') return { status: 403, body: withoutForm({ ok: false, code: 'owner-required' }) };
+        if (body.memberCanAttach !== undefined && typeof body.memberCanAttach !== 'boolean') {
+          return { status: 400, body: withoutForm({ ok: false, code: 'settings-invalid' }) };
+        }
+        if (body.displayNote !== undefined) {
+          const note = body.displayNote === '' ? '' : clean(body.displayNote, 80);
+          if (body.displayNote !== '' && !note) return { status: 400, body: withoutForm({ ok: false, code: 'settings-invalid' }) };
+          saved.displayNote = note;
+        }
+        if (typeof body.memberCanAttach === 'boolean') saved.memberCanAttach = body.memberCanAttach;
+      }
+      return {
+        status: 200,
+        body: withoutForm({
+          ok: true,
+          role: gate.session.role,
+          pharmacyName: gate.session.pharmacyName,
+          settings: { memberCanAttach: saved.memberCanAttach === true, displayNote: saved.displayNote },
+        }),
+      };
     },
 
     acceptTerms(token, version, currentVersion) {
@@ -333,6 +505,9 @@ export function createHandoffService({ now = () => Date.now(), logger = () => {}
       if (!session) return { status: 401, body: withoutForm({ ok: false, code: 'sign-in', next: 'sign-in' }) };
       if (!session.inDirectory) return { status: 404, body: withoutForm({ ok: false, code: 'pharmacy-not-listed' }) };
       if (!session.verified) return { status: 403, body: withoutForm({ ok: false, code: 'unverified' }) };
+      if (session.fixture === true && session.role === 'member' && accessFor(session.pharmacyId).memberCanAttach === false) {
+        return { status: 403, body: withoutForm({ ok: false, code: 'role-required' }) };
+      }
       const found = guard(ref);
       if (found.error) return found.error;
       if (!session.termsAccepted) {
@@ -361,6 +536,9 @@ export function createHandoffService({ now = () => Date.now(), logger = () => {}
       if (!session.termsAccepted || termsVersion !== currentVersion) {
         return { status: 403, body: withoutForm({ ok: false, code: 'terms-required', pharmacyName: session.pharmacyName }) };
       }
+      if (session.fixture === true && session.role === 'member' && accessFor(session.pharmacyId).memberCanAttach === false) {
+        return { status: 403, body: withoutForm({ ok: false, code: 'role-required' }) };
+      }
       if (confirm !== true) return { status: 400, body: withoutForm({ ok: false, code: 'confirm-required' }) };
       const found = guard(ref);
       if (found.error) return found.error;
@@ -374,7 +552,9 @@ export function createHandoffService({ now = () => Date.now(), logger = () => {}
       if (found.state !== 'open') {
         return { status: 410, body: withoutForm({ ok: false, code: found.state }) };
       }
-      found.row.attached = { pharmacyId: session.pharmacyId, pharmacyName: session.pharmacyName, at: now() };
+      const attachedAt = now();
+      found.row.attached = { pharmacyId: session.pharmacyId, pharmacyName: session.pharmacyName, at: attachedAt };
+      found.row.committed = { state: 'received', updatedAt: attachedAt };
       log('handoff-attached', found.refHash);
       return { status: 200, body: withoutForm({ ok: true, code: 'attached', pharmacyName: session.pharmacyName }) };
     },
@@ -409,10 +589,14 @@ function readCookie(req, name) {
   return '';
 }
 
-export function mountPatientHandoff(router, { enabled, service, store, origin, termsVersion, json, limited }) {
+export function mountPatientHandoff(router, { enabled, dashboard = false, service, store, origin, termsVersion, json, limited }) {
   const closed = (res) => json(res, 404, { ok: false, code: 'handoff-disabled', form: null });
   const gate = (req, res, next) => {
     if (!enabled) return closed(res);
+    next();
+  };
+  const dashboardGate = (req, res, next) => {
+    if (!enabled || !dashboard) return json(res, 404, { ok: false, code: 'dashboard-disabled', form: null });
     next();
   };
   const body = express.json({ limit: 4 * 1024, strict: true });
@@ -514,5 +698,29 @@ export function mountPatientHandoff(router, { enabled, service, store, origin, t
   router.post('/handoff/pharmacy-form', gate, body, (req, res) => {
     if (limited(req, res, 'handoff-pharmacy-form', 30)) return;
     send(res, service.pharmacyForm(tokenOf(req), req.body?.ref));
+  });
+  router.post('/handoff/staff-fixture', dashboardGate, body, (req, res) => {
+    if (limited(req, res, 'handoff-staff', 20)) return;
+    const result = service.staffFixture(typeof req.body?.staffId === 'string' ? req.body.staffId : '');
+    const extra = result.token
+      ? { 'set-cookie': `ps_handoff=${encodeURIComponent(result.token)}; HttpOnly; SameSite=Strict; Path=/relay/v1/handoff; Max-Age=28800` }
+      : {};
+    send(res, result, extra);
+  });
+  router.post('/handoff/dashboard', dashboardGate, body, (req, res) => {
+    if (limited(req, res, 'handoff-dashboard', 60)) return;
+    send(res, service.dashboardList(tokenOf(req)));
+  });
+  router.post('/handoff/dashboard/open', dashboardGate, body, (req, res) => {
+    if (limited(req, res, 'handoff-dashboard-open', 30)) return;
+    send(res, service.dashboardOpen(tokenOf(req), req.body?.ref));
+  });
+  router.post('/handoff/dashboard/state', dashboardGate, body, (req, res) => {
+    if (limited(req, res, 'handoff-dashboard-state', 30)) return;
+    send(res, service.dashboardState(tokenOf(req), req.body?.ref, req.body?.state));
+  });
+  router.post('/handoff/dashboard/settings', dashboardGate, body, (req, res) => {
+    if (limited(req, res, 'handoff-dashboard-settings', 20)) return;
+    send(res, service.dashboardSettings(tokenOf(req), req.body ?? {}));
   });
 }

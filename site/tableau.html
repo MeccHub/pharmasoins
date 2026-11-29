@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="fr-CA">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex">
+  <title>Tableau — PharmaSoins</title>
+  <link rel="stylesheet" href="/intake.css?v=20261128-session">
+  <link rel="stylesheet" href="/remise.css?v=20261128-session">
+  <script src="/theme.js?v=20261126w1"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Aller au contenu</a>
+  <header class="top">
+    <a class="home-link brand" href="/"><span class="brand-mark" aria-hidden="true">+</span><span>← PharmaSoins</span></a>
+  </header>
+  <main id="main" class="wrap">
+    <h1>Tableau</h1>
+    <p id="dashboard-closed" class="notice" role="note">Le tableau de la pharmacie n’est pas encore disponible.</p>
+    <section id="dashboard-app" hidden>
+      <p id="dashboard-note" class="notice" role="status">Personnel fictif d’une pharmacie vérifiée. Aucun appel n’est placé.</p>
+      <div id="staff-sign-in">
+        <div class="field">
+          <label for="staff-id">Identifiant du personnel fictif</label>
+          <input id="staff-id" type="text" maxlength="40" autocomplete="off">
+        </div>
+        <p><button id="staff-continue" class="primary handoff-action" type="button">Continuer</button></p>
+      </div>
+      <div id="dashboard-work" hidden>
+        <p id="pharmacy-name"></p>
+        <div class="actions">
+          <button id="nav-cases" class="handoff-action" type="button">Consultations</button>
+          <button id="nav-add" class="handoff-action" type="button">Ajouter une demande</button>
+          <button id="nav-settings" class="handoff-action" type="button">Paramètres</button>
+        </div>
+        <section id="panel-cases">
+          <div class="actions">
+            <button id="show-open" class="handoff-action" type="button">Ouvertes</button>
+            <button id="show-closed" class="handoff-action" type="button">Fermées</button>
+          </div>
+          <ul id="case-list"></ul>
+          <div id="case-detail" hidden>
+            <p id="case-line"></p>
+            <p id="case-next"></p>
+            <p id="case-name"></p>
+            <div class="field">
+              <label for="case-state">État</label>
+              <select id="case-state">
+                <option value="received">Reçue par la pharmacie</option>
+                <option value="callback">Rappel planifié</option>
+                <option value="done">Terminée</option>
+                <option value="cancelled">Annulée</option>
+                <option value="unreachable">Pharmacie non joignable</option>
+              </select>
+            </div>
+            <p><button id="save-state" class="primary handoff-action" type="button">Enregistrer l’état</button></p>
+          </div>
+        </section>
+        <section id="panel-add" hidden>
+          <div class="field">
+            <label for="claim-ref">Code de la demande</label>
+            <input id="claim-ref" type="text" maxlength="80" autocomplete="off">
+          </div>
+          <p><button id="accept-terms" class="handoff-action" type="button">Accepter les conditions</button></p>
+          <p><button id="attach-request" class="primary handoff-action" type="button">Ajouter à ma pharmacie</button></p>
+        </section>
+        <section id="panel-settings" hidden>
+          <p id="settings-role"></p>
+          <div class="field">
+            <label for="display-note">Note d’organisation</label>
+            <input id="display-note" type="text" maxlength="80" autocomplete="off">
+          </div>
+          <p><label for="member-attach"><input id="member-attach" type="checkbox"> Les membres peuvent ajouter une demande</label></p>
+          <p><button id="save-settings" class="primary handoff-action" type="button">Enregistrer les paramètres</button></p>
+        </section>
+      </div>
+      <p id="dashboard-result" role="status" hidden></p>
+    </section>
+  </main>
+  <script type="module" src="/tableau.js?v=20261128-dashboard"></script>
+</body>
+</html>

@@ -232,6 +232,7 @@ export function createRelayApp({ config, store = null, now = () => Date.now(), l
       // The patient QR handoff exists only on an explicit loopback relay. A public origin cannot
       // enable it, and the hosted worker reports false.
       patientHandoff: config.allowPatientHandoff === true,
+      pharmacyDashboard: config.allowPharmacyDashboard === true,
     });
   });
 
@@ -672,6 +673,8 @@ export function createRelayApp({ config, store = null, now = () => Date.now(), l
   app.get('/remise.js', (_req, res) => page(res, `${PUBLIC_DIR}remise.js`, 'text/javascript'));
   app.get('/handoff-copy.js', (_req, res) => page(res, `${PUBLIC_DIR}handoff-copy.js`, 'text/javascript'));
   app.get('/remise.css', (_req, res) => page(res, `${PUBLIC_DIR}remise.css`, 'text/css'));
+  app.get('/tableau.html', (_req, res) => page(res, `${PUBLIC_DIR}tableau.html`));
+  app.get('/tableau.js', (_req, res) => page(res, `${PUBLIC_DIR}tableau.js`, 'text/javascript'));
   app.get('/intake.js', (_req, res) => page(res, `${PUBLIC_DIR}intake.js`, 'text/javascript'));
   app.get('/intake.css', (_req, res) => page(res, `${PUBLIC_DIR}intake.css`, 'text/css'));
   app.get('/theme.js', (_req, res) => page(res, `${PUBLIC_DIR}theme.js`, 'text/javascript'));
@@ -702,6 +705,7 @@ export function createRelayApp({ config, store = null, now = () => Date.now(), l
 
   mountPatientHandoff(router, {
     enabled: config.allowPatientHandoff === true,
+    dashboard: config.allowPharmacyDashboard === true,
     service: createHandoffService({ now, logger: typeof logger === 'function' ? logger : undefined }),
     store,
     origin: config.publicOrigin,

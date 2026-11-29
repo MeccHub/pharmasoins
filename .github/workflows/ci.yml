@@ -42,6 +42,8 @@ jobs:
           SHOT_DIR: ${{ runner.temp }}/shots
       - name: Patient handoff mobile scan
         run: node test/patient-handoff-browser.mjs
+      - name: Pharmacy dashboard checks
+        run: node test/pharmacy-dashboard-browser.mjs
       - name: Consultation and staff browser checks
         run: |
           node test/consultation-browser.mjs
