@@ -118,7 +118,7 @@ after(async () => { await mf.dispose(); });
 test('strict NANP validation refuses malformed, 900 and 976 numbers', async () => {
   await reset();
   const invalid = ['+19005550100', '+19765550100', '+15149760100', '+1514555010', '15145550100',
-    '+10155550100', '+1514555010a', '', '+1514555010'];
+    '+10155550100', '+1514555010a', '', '+15144110100', '+14115550100', '+15149110100'];
   for (const phone of invalid) {
     assert.equal(validNanp(phone), false, phone);
     const { response, body } = await direct(SEND, { phone });
@@ -154,7 +154,7 @@ test('strict Origin, fetch metadata, method and content-type guards fail closed'
 test('missing or malformed configuration fails closed before any provider call', async () => {
   await reset();
   const cases = [
-    { OTP_HMAC_SECRET: '' }, { OTP_HMAC_SECRET: 'short-secret' },
+    { OTP_HMAC_SECRET: '' }, { OTP_HMAC_SECRET: 'short-secret' }, { OTP_HMAC_SECRET: ' '.repeat(64) },
     { TELNYX_API_KEY: '' }, { TELNYX_API_KEY: 'not-a-telnyx-key' },
     { TELNYX_FROM_NUMBER: '' }, { TELNYX_FROM_NUMBER: '15145550199' }, { TELNYX_FROM_NUMBER: '+19005550199' },
   ];
@@ -245,7 +245,7 @@ test('https origins add Secure to the OTP cookie', async () => {
   await reset();
   const impl = transport();
   const phone = '+15145550103';
-  const overrides = { PUBLIC_ORIGIN: 'https://pharmasoins.ca' };
+  const overrides = { PUBLIC_ORIGIN: 'https://pharmasoins.ca', OTP_ALLOWED_PHONES: phone };
   await direct(SEND, { phone }, { overrides, origin: 'https://pharmasoins.ca', fetchImpl: impl });
   const code = codeFrom(impl);
   const verified = await direct(VERIFY, { phone, code }, { overrides, origin: 'https://pharmasoins.ca' });
@@ -289,6 +289,83 @@ test('parallel wrong guesses cannot race past three attempts', async () => {
   assert.ok(results.every((entry) => entry.response.status === 400));
   assert.ok(results.every((entry) => entry.body.code === 'otp-invalid'));
   assert.equal((await db.prepare('SELECT count(*) AS n FROM otp_verifications').first()).n, 0);
+});
+
+test('parallel valid verifications mint exactly one ps_otp cookie', async () => {
+  await reset();
+  const impl = transport();
+  const phone = '+15145550120';
+  await direct(SEND, { phone }, { fetchImpl: impl });
+  const code = codeFrom(impl);
+  const results = await Promise.all(Array.from({ length: 3 }, () =>
+    direct(VERIFY, { phone, code }, { fetchImpl: impl })));
+  const statuses = results.map((entry) => entry.response.status).sort();
+  assert.deepEqual(statuses, [200, 400, 400]);
+  const winners = results.filter((entry) => entry.response.status === 200);
+  assert.equal(winners.length, 1);
+  assert.match(winners[0].response.headers.get('set-cookie'), /^ps_otp=/);
+  assert.equal(winners[0].body.verified, true);
+  assert.ok(results.filter((entry) => entry.response.status === 400)
+    .every((entry) => entry.body.code === 'otp-invalid'));
+});
+
+test('public synthetic-only mode fails closed without an allowlist', async () => {
+  await reset();
+  const impl = transport();
+  const origin = 'https://pharmasoins.ca';
+  const overrides = { PUBLIC_ORIGIN: origin, OTP_ALLOWED_PHONES: '' };
+  const blocked = await direct(SEND, { phone: '+15145550121' }, { overrides, origin, fetchImpl: impl });
+  assert.equal(blocked.response.status, 503);
+  assert.equal(blocked.body.code, 'otp-unavailable');
+  assert.equal(impl.calls.length, 0);
+
+  await reset();
+  const allowed = await direct(SEND, { phone: '+15145550121' }, {
+    overrides: { ...overrides, OTP_ALLOWED_PHONES: '+15145550121' }, origin, fetchImpl: impl,
+  });
+  assert.equal(allowed.response.status, 200);
+});
+
+test('IP throttling gates allowlist probing before phone or global counters', async () => {
+  await reset();
+  const impl = transport();
+  const overrides = { OTP_ALLOWED_PHONES: '+15145559999' };
+  const statuses = [];
+  for (let index = 0; index < 11; index += 1) {
+    const result = await direct(SEND, { phone: `+151455504${String(index).padStart(2, '0')}` }, { overrides, fetchImpl: impl });
+    statuses.push(result.response.status);
+  }
+  assert.deepEqual(statuses.slice(0, 10), Array(10).fill(403));
+  assert.equal(statuses[10], 429);
+  assert.equal(impl.calls.length, 0, 'no Telnyx attempt');
+  assert.equal((await db.prepare("SELECT count(*) AS n FROM relay_rate_limits WHERE bucket = 'otp:global:day'").first()).n, 0);
+  assert.equal((await db.prepare("SELECT count(*) AS n FROM relay_rate_limits WHERE bucket LIKE 'otp:phone:%'").first()).n, 0);
+});
+
+test('a rolling-cooldown refusal spends no phone-minute or global budget', async () => {
+  await reset();
+  const impl = transport();
+  const phone = '+15145550122';
+  const boundary = Math.floor(BASE_NOW / MIN) * MIN + 59_900;
+  assert.equal((await direct(SEND, { phone }, { now: boundary, fetchImpl: impl })).response.status, 200);
+  assert.equal((await db.prepare("SELECT count FROM relay_rate_limits WHERE bucket = 'otp:global:day'").first()).count, 1);
+  const blocked = await direct(SEND, { phone }, { now: boundary + 300, fetchImpl: impl });
+  assert.equal(blocked.response.status, 429);
+  assert.equal((await db.prepare("SELECT count FROM relay_rate_limits WHERE bucket = 'otp:global:day'").first()).count, 1);
+  assert.equal((await db.prepare("SELECT count(*) AS n FROM relay_rate_limits WHERE bucket LIKE 'otp:phone:1m:%'").first()).n, 1);
+  assert.equal((await db.prepare("SELECT count(*) AS n FROM relay_rate_limits WHERE bucket LIKE 'otp:phone:1h:%'").first()).n, 1);
+});
+
+test('the slash-normalized route and mixed-case content-type are accepted', async () => {
+  await reset();
+  const impl = transport();
+  const trailing = await direct('/relay/v1/auth/otp/send/', { phone: '+15145550125' }, { fetchImpl: impl });
+  assert.equal(trailing.response.status, 200);
+  await reset();
+  const mixed = await direct(SEND, { phone: '+15145550126' }, {
+    contentType: 'Application/JSON; charset=UTF-8', fetchImpl: impl,
+  });
+  assert.equal(mixed.response.status, 200);
 });
 
 test('the 1/minute phone limit and the rolling 60-second cooldown persist after row deletion', async () => {
@@ -376,6 +453,7 @@ test('Turnstile is verified before Telnyx when configured', async () => {
   assert.ok(check);
   assert.match(String(check.init.body), /secret=turnstile-secret/);
   assert.match(String(check.init.body), /response=token-1/);
+  assert.match(String(check.init.body), /remoteip=203\.0\.113\.9/);
   assert.ok(impl.calls.some((entry) => entry.url.includes('api.telnyx.com')));
 
   const refused = transport({ turnstile: { success: false, hostname: 'localhost', action: 'otp-send' } });
@@ -386,6 +464,12 @@ test('Turnstile is verified before Telnyx when configured', async () => {
   const wrongHost = transport({ turnstile: { success: true, hostname: 'evil.example', action: 'otp-send' } });
   const hostRefused = await direct(SEND, { phone: '+15145550112', turnstileToken: 'token-3' }, { overrides, fetchImpl: wrongHost });
   assert.equal(hostRefused.response.status, 403);
+
+  const down = async (url) => (String(url).includes('turnstile')
+    ? new Response('down', { status: 500 }) : Response.json({ ok: true }));
+  const unavailable = await direct(SEND, { phone: '+15145550113', turnstileToken: 'token-4' }, { overrides, fetchImpl: down });
+  assert.equal(unavailable.response.status, 403);
+  assert.equal(unavailable.body.code, 'otp-challenge-failed');
 });
 
 test('OTP_ALLOWED_PHONES accepts an E.164 or its HMAC and refuses everything else', async () => {

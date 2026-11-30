@@ -27,17 +27,28 @@ export function validNanp(value) {
   if (typeof value !== 'string' || !NANP.test(value)) return false;
   const npa = value.slice(2, 5);
   const nxx = value.slice(5, 8);
-  return npa !== '900' && npa !== '976' && nxx !== '900' && nxx !== '976';
+  return npa !== '900' && npa !== '976' && nxx !== '900' && nxx !== '976'
+    && !npa.endsWith('11') && !nxx.endsWith('11');
 }
 
 function otpConfig(env) {
-  const secret = typeof env.OTP_HMAC_SECRET === 'string' ? env.OTP_HMAC_SECRET : '';
+  const secret = typeof env.OTP_HMAC_SECRET === 'string' ? env.OTP_HMAC_SECRET.trim() : '';
   const key = typeof env.TELNYX_API_KEY === 'string' ? env.TELNYX_API_KEY.trim() : '';
   const from = typeof env.TELNYX_FROM_NUMBER === 'string' ? env.TELNYX_FROM_NUMBER.trim() : '';
   if (secret.length < 32) return null;
   if (!/^KEY[A-Za-z0-9_-]{16,}$/.test(key)) return null;
   if (!validNanp(from)) return null;
+  // Public synthetic-only deployments must keep the founder-only allowlist, otherwise an open
+  // 25-SMS/day relay would be reachable by any HTTP client that sets the public Origin.
+  const origin = publicOrigin(env);
+  const local = origin === 'http://127.0.0.1' || origin === 'http://localhost';
+  const policy = String(env.ACTIVATION_POLICY || 'synthetic-only');
+  if (policy === 'synthetic-only' && !local && !allowlistEntries(env).length) return null;
   return { secret, key, from };
+}
+
+function allowlistEntries(env) {
+  return String(env.OTP_ALLOWED_PHONES ?? '').split(',').map((entry) => entry.trim()).filter(Boolean);
 }
 
 async function hmac(secret, value) {
@@ -61,7 +72,7 @@ function requestGuard(request, env) {
   if (request.headers.get('origin') !== publicOrigin(env)) return json(403, { ok: false, code: 'origin-refused' });
   const site = request.headers.get('sec-fetch-site');
   if (site && site !== 'same-origin') return json(403, { ok: false, code: 'origin-refused' });
-  if (request.headers.get('content-type')?.split(';')[0] !== 'application/json') {
+  if (request.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== 'application/json') {
     return json(400, { ok: false, code: 'request-invalid' });
   }
   return null;
@@ -98,12 +109,12 @@ async function bump(env, bucket, cap, windowMs, now) {
 }
 
 async function allowedPhone(env, phone, phoneHash) {
-  const entries = String(env.OTP_ALLOWED_PHONES ?? '').split(',').map((entry) => entry.trim()).filter(Boolean);
+  const entries = allowlistEntries(env);
   if (!entries.length) return true;
-  return entries.some((entry) => entry === phone || constantTimeEqual(entry.toLowerCase(), phoneHash));
+  return entries.some((entry) => constantTimeEqual(entry, phone) || constantTimeEqual(entry.toLowerCase(), phoneHash));
 }
 
-async function turnstileOk(env, body, fetchImpl) {
+async function turnstileOk(env, request, body, fetchImpl) {
   const secret = typeof env.TURNSTILE_SECRET_KEY === 'string' ? env.TURNSTILE_SECRET_KEY.trim() : '';
   if (!secret) return true;
   if (typeof body.turnstileToken !== 'string' || !body.turnstileToken) return false;
@@ -111,12 +122,20 @@ async function turnstileOk(env, body, fetchImpl) {
     ? env.TURNSTILE_HOSTNAME.trim() : new URL(publicOrigin(env)).hostname;
   const action = typeof env.TURNSTILE_ACTION === 'string' && env.TURNSTILE_ACTION.trim()
     ? env.TURNSTILE_ACTION.trim() : 'otp-send';
+  const params = new URLSearchParams({ secret, response: body.turnstileToken });
+  const remoteip = clientKey(request);
+  if (remoteip !== 'unknown') params.set('remoteip', remoteip);
   try {
     const response = await fetchImpl('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
       method: 'POST',
       headers: { 'content-type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ secret, response: body.turnstileToken }),
+      body: params,
+      signal: AbortSignal.timeout(10_000),
     });
+    if (!response.ok) {
+      await response.body?.cancel().catch(() => {});
+      return false;
+    }
     const result = await response.json();
     return result?.success === true && result.hostname === hostname && result.action === action;
   } catch {
@@ -130,9 +149,12 @@ async function deliver(env, config, phone, code, fetchImpl) {
       method: 'POST',
       headers: { authorization: `Bearer ${config.key}`, 'content-type': 'application/json' },
       body: JSON.stringify({ from: config.from, to: phone, text: message(code) }),
+      signal: AbortSignal.timeout(10_000),
     });
     // Never read or echo the provider payload; success is the only signal we need.
-    return response.ok === true;
+    const ok = response.ok === true;
+    await response.body?.cancel().catch(() => {});
+    return ok;
   } catch {
     return false;
   }
@@ -159,25 +181,29 @@ async function sendOtp(request, env, now, fetchImpl) {
   if (!body || typeof body.phone !== 'string') return json(400, { ok: false, code: 'request-invalid' });
   const phone = body.phone.trim();
   if (!validNanp(phone)) return json(400, { ok: false, code: 'phone-invalid' });
-  const phoneHash = await phoneHashFor(config.secret, phone);
-  if (!(await allowedPhone(env, phone, phoneHash))) {
-    return json(403, { ok: false, code: 'otp-not-allowed' });
-  }
-  if (!(await turnstileOk(env, body, fetchImpl))) {
+  if (!(await turnstileOk(env, request, body, fetchImpl))) {
     return json(403, { ok: false, code: 'otp-challenge-failed' });
   }
   await otpCleanup(env, now);
-  const phoneKey = await phoneKeyFor(config.secret, phoneHash);
+  const phoneHash = await phoneHashFor(config.secret, phone);
   const ipKey = await ipKeyFor(config.secret, request);
-  if (await bump(env, `otp:phone:1m:${phoneKey}`, 1, 60_000, now)) return rateLimited();
-  if (await bump(env, `otp:phone:1h:${phoneKey}`, 5, 3_600_000, now)) return rateLimited();
+  // IP throttling comes before the allowlist so a public caller cannot probe candidate founder
+  // numbers at unlimited speed. The allowlist then runs before any phone or global counter, so a
+  // disallowed phone never burns a victim's quota or the daily spend budget.
   if (await bump(env, `otp:ip:1h:${ipKey}`, 10, 3_600_000, now)) return rateLimited();
-  if (await bump(env, 'otp:global:day', dailyLimit(env), 86_400_000, now)) return rateLimited();
-  // A true rolling cooldown, so two fixed-minute windows cannot send two SMS seconds apart.
+  if (!(await allowedPhone(env, phone, phoneHash))) {
+    return json(403, { ok: false, code: 'otp-not-allowed' });
+  }
+  // A true rolling cooldown, so two fixed-minute windows cannot send two SMS seconds apart. It runs
+  // before the phone and global counters so a rejected retry spends no quota.
   const recent = await env.DB.prepare(`SELECT id FROM otp_verifications
     WHERE phone_hash = ? AND expires_at > ? AND created_at > ? LIMIT 1`)
     .bind(phoneHash, now, now - 60_000).first();
   if (recent) return rateLimited();
+  const phoneKey = await phoneKeyFor(config.secret, phoneHash);
+  if (await bump(env, `otp:phone:1m:${phoneKey}`, 1, 60_000, now)) return rateLimited();
+  if (await bump(env, `otp:phone:1h:${phoneKey}`, 5, 3_600_000, now)) return rateLimited();
+  if (await bump(env, 'otp:global:day', dailyLimit(env), 86_400_000, now)) return rateLimited();
   // One live challenge per phone.
   await env.DB.prepare('DELETE FROM otp_verifications WHERE phone_hash = ?').bind(phoneHash).run();
   const id = hex(crypto.getRandomValues(new Uint8Array(16)));
@@ -215,7 +241,7 @@ async function sessionResponse(env, secret, phoneHash, now) {
   });
 }
 
-async function verifyOtp(request, env, now, fetchImpl) {
+async function verifyOtp(request, env, now) {
   const config = otpConfig(env);
   if (!config) return json(503, { ok: false, code: 'otp-unavailable' });
   const body = await bodyOf(request);
@@ -237,7 +263,11 @@ async function verifyOtp(request, env, now, fetchImpl) {
   const digest = await codeHashFor(config.secret, row.id, phoneHash, body.code);
   const matched = constantTimeEqual(digest, row.code_hash);
   if (matched) {
-    await env.DB.prepare('DELETE FROM otp_verifications WHERE id = ?').bind(row.id).run();
+    // Claim the row atomically. Parallel valid requests may all match the digest, but only the one
+    // whose DELETE returns the row may mint a ps_otp cookie.
+    const deleted = await env.DB.prepare('DELETE FROM otp_verifications WHERE id = ? RETURNING id')
+      .bind(row.id).first();
+    if (!deleted) return invalid();
     return sessionResponse(env, config.secret, phoneHash, now);
   }
   if (row.attempts >= MAX_ATTEMPTS) {
@@ -249,8 +279,10 @@ async function verifyOtp(request, env, now, fetchImpl) {
 export async function handleOtp(request, env, url = new URL(request.url), now = Date.now(), fetchImpl = fetch) {
   const blocked = requestGuard(request, env);
   if (blocked) return blocked;
-  if (url.pathname === SEND_PATH) return sendOtp(request, env, now, fetchImpl);
-  if (url.pathname === VERIFY_PATH) return verifyOtp(request, env, now, fetchImpl);
+  // index.mjs matches the slash-normalized path; normalize here too so both agree.
+  const path = url.pathname.replace(/\/+$/, '') || '/';
+  if (path === SEND_PATH) return sendOtp(request, env, now, fetchImpl);
+  if (path === VERIFY_PATH) return verifyOtp(request, env, now);
   return json(404, { ok: false, code: 'not-found' });
 }
 
