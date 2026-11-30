@@ -1,6 +1,18 @@
 # AI PharmAgent development memory
 
-Last updated: 2026-11-27 (DEMO-01 HD2 founder demo scope remediation & durable routing ordering on branch `demo-01-hd2-scope`).
+Last updated: 2026-11-30 (Telnyx SMS OTP Phase 3 local implementation on branch `feat/telnyx-sms-otp`).
+
+## Telnyx SMS OTP - Phase 3 local implementation - 2026-11-30
+
+**Status: branch `feat/telnyx-sms-otp` from `main` (`990abd2`); local commit only. No push, PR, remote D1, secret upload, deploy or real Telnyx call.**
+
+- `cloudflare/migrations/0003_otp_verifications.sql` adds `otp_verifications` with only `id`, `phone_hash`, `code_hash`, `expires_at`, `attempts`, `created_at` and indexes on `(phone_hash, created_at)` and `(expires_at)`. No raw phone, no IP and no plaintext code.
+- `cloudflare/worker/otp.mjs` implements `POST /relay/v1/auth/otp/send` and `/verify` with exact Origin, same-origin `sec-fetch-site`, JSON and 2 KiB body bounds; fail-closed configuration; strict NANP with 900/976 refusal; optional allowlist and Turnstile; HMAC-hashed buckets in `relay_rate_limits` (1/min phone, rolling 60 s cooldown, 5/h phone, 10/h IP, daily `OTP_DAILY_LIMIT` default 25); one active challenge per phone; unbiased 6-digit code; 5-minute TTL; GSM-7 one-segment French SMS; generic 503 on delivery failure with rollback.
+- Verify increments attempts atomically with a 3-try ceiling, compares digests with `constantTimeEqual`, deletes on success or lockout, and mints only an `HttpOnly; Secure; SameSite=Strict; Path=/relay/v1` `ps_otp` cookie with an HMAC-signed `{ jti, purpose, phone_hash, exp }` (no raw phone); localhost omits Secure. The JSON body returns only `{ ok, verified, expiresAt }`.
+- `cloudflare/worker/index.mjs` routes the two paths and the five-minute cron prunes expired rows. `functions/relay/v1/[[path]].js` forwards `sec-fetch-site` and only `ps_otp` on OTP routes; other routes keep only `ps_demo`.
+- `.gitignore` adds `.dev.vars`, `.dev.vars.*` and `.wrangler/`. No `.dev.vars` file was created and no secret was written.
+- Verification: `npm run check` exit 0; `test/cloudflare-otp.test.mjs` 19/19; `test/cloudflare-relay.test.mjs` 28/28. Local `wrangler d1 migrations apply pharmasoins-relay --local --persist-to C:\tmp\otp-d1` applied 0001-0003; `wrangler dev` returned `/relay/v1/health` 200, `/send` and `/verify` `503 otp-unavailable` without secrets, foreign and missing Origin `403`, and GET `405`. `test/relay-config.test.mjs` fails on `main` independently (`tracking-ttl-required`), unrelated to this branch.
+- Not done: remote migration, production secrets, deploy, real SMS, and every public-rollout gate (EFVP/DPA, voice OTP plus manual fallback for landlines, `/documents` disclosure, counsel sign-off).
 
 ## DEMO-01 — HD2 founder demo scope — 2026-11-27
 

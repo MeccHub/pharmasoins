@@ -9,8 +9,18 @@
 const DEFAULT_PUBLIC_ORIGIN = 'https://pharmasoins.ca';
 const COMMON_HEADERS = ['content-type', 'origin', 'cf-connecting-ip'];
 
+// Only the OTP cookie may cross into the Worker on OTP routes; every other API route may receive only
+// the demo session cookie. Arbitrary site cookies never reach the relay.
+function cookiePrefixFor(path) {
+  return path.startsWith('/relay/v1/auth/otp/') ? 'ps_otp=' : 'ps_demo=';
+}
+
 function allowedHeadersFor(path, method) {
   const headers = [...COMMON_HEADERS];
+  if (path.startsWith('/relay/v1/auth/otp/')) {
+    headers.push('cookie', 'sec-fetch-site');
+    return headers;
+  }
   if (path === '/relay/v1/demo/session') {
     if (method === 'POST') headers.push('authorization');
     else if (method === 'DELETE') headers.push('cookie');
@@ -60,10 +70,11 @@ export const onRequest = async ({ request, env }) => {
     const value = request.headers.get(name);
     if (!value) continue;
     if (name === 'cookie') {
-      // Forward only ps_demo cookies so unrelated site cookies never cross into the Worker, while
-      // empty or duplicate ps_demo cookies still reach the Worker to fail closed.
-      const demo = value.split(';').map((part) => part.trim()).filter((part) => part.startsWith('ps_demo='));
-      if (demo.length) headers.set('cookie', demo.join('; '));
+      // Forward only the one cookie this route consumes, so unrelated site cookies never cross into
+      // the Worker while empty or duplicate cookies still reach it to fail closed.
+      const prefix = cookiePrefixFor(path);
+      const kept = value.split(';').map((part) => part.trim()).filter((part) => part.startsWith(prefix));
+      if (kept.length) headers.set('cookie', kept.join('; '));
       continue;
     }
     headers.set(name, value);

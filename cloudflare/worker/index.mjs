@@ -21,6 +21,7 @@ import {
 } from './authority.mjs';
 import { readiness } from './readiness.mjs';
 import { currentTerms, validateAcceptance, termsVersion } from './terms.mjs';
+import { handleOtp, otpCleanup, otpRoute } from './otp.mjs';
 import {
   ID, KEY_ID, PHARMACY, SECURITY_HEADERS, bearerToken, bodyLimit, boundedInt, clientKey, isObject, isWrite,
   json, limited, originAllowed, readJson, sha256, constantTimeEqual,
@@ -153,6 +154,11 @@ async function route(request, env) {
   if (path === '/relay/v1/terms' && readOnly) {
     return json(200, { ok: true, terms: await currentTerms() });
   }
+
+  // ---- SMS OTP (browser-only, paid send) ----
+  // The module enforces exact Origin, same-origin fetch metadata, JSON, size bounds and fail-closed
+  // configuration before any Telnyx request.
+  if (otpRoute(path)) return handleOtp(request, env, url);
 
   // ---- founder demo session (HD2) ----
   // The bootstrap secret is used strictly to mint a revocable HttpOnly session cookie here;
@@ -834,6 +840,7 @@ export default {
     ctx.waitUntil(env.DB.prepare('DELETE FROM relay_request_index WHERE expires_at <= ?').bind(at).run().catch(() => {}));
     ctx.waitUntil(env.DB.prepare('DELETE FROM relay_rate_limits WHERE window_start < ?')
       .bind(Date.now() - 24 * 60 * 60_000).run().catch(() => {}));
+    ctx.waitUntil(otpCleanup(env));
     const tenant = demoTenant(env);
     if (tenant && env.PHARMACY) {
       ctx.waitUntil(doJson(stubFor(env, tenant), '/cleanup', {}).catch(() => {}));

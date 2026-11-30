@@ -19,7 +19,7 @@ export function migrationSql() {
     .join('\n');
 }
 
-export async function startRelay(overrides = {}) {
+export async function startRelay(overrides = {}, { fetchMock } = {}) {
   const bindings = {
     PUBLIC_ORIGIN: 'http://localhost',
     OPERATOR_TOKEN: 'test-operator-token-0123456789abcdef',
@@ -40,6 +40,7 @@ export async function startRelay(overrides = {}) {
     d1Databases: { DB: 'pharmasoins-relay-test' },
     durableObjects: { PHARMACY: { className: 'PharmacyRelay', useSQLite: true } },
     bindings,
+    ...(fetchMock ? { fetchMock } : {}),
   };
   const mf = new Miniflare(options);
   const db = await mf.getD1Database('DB');

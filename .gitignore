@@ -4,6 +4,11 @@ node_modules/
 .env.*
 !.env.example
 *.env
+
+# Local Cloudflare development secrets. Never commit real keys, phone numbers or OTP codes.
+.dev.vars
+.dev.vars.*
+.wrangler/
 *.log
 
 # Private intake, collector state, quarantine, rights originals and legacy corpora.
