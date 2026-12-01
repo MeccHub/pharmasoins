@@ -1,5 +1,11 @@
 # AI PharmAgent development memory
 
+## 2026-11-30 vaccination dashboard
+
+The local staff dashboard includes the Reclamacie vaccination schedule, interest list and pharmacist backup/restore. Vaccination requires a connector database encryption key or a separate base64 32-byte `AIPHARM_CONSULTATION_DB_KEY` in the standalone synthetic service. Exports require the independent backup key. Identity and free-text fields use field encryption. Appointment times, status and vaccine flags remain readable in SQLite. Protect the entire storage volume and keep recoverable keys separately before any real-data migration.
+
+Synthetic verification covered the store, HTTP authorization, backup tampering, cross-pharmacy restore refusal and browser export/restore. The offline importer was exercised with fixtures only. Production migration and a recovery exercise under the pharmacy's controls are pending.
+
 ## 2026-11-30: S5A QR and renewal regression follow-up
 
 **Status: local branch `ux/founder-redesign-s3-s5`; local preview only. No push, PR, deploy or DKG write.**

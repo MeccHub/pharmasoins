@@ -8,6 +8,7 @@
   <title>Espace consultations — PharmaSoins</title>
   <script src="/consultation/assets/theme-boot.js?v=20261126w1"></script>
   <link rel="stylesheet" href="/consultation/assets/consultation.css?v=20261126w1">
+  <link rel="stylesheet" href="/consultation/assets/vaccination.css?v=20261130v1">
 </head>
 <body class="staff">
   <a class="skip" href="#main">Aller au contenu</a>
@@ -20,6 +21,8 @@
       <button type="button" id="nav-horaire" class="tab active" aria-pressed="true">Horaire</button>
       <button type="button" id="nav-patients" class="tab" aria-pressed="false">Patients</button>
       <button type="button" id="nav-historique" class="tab" aria-pressed="false">Historique</button>
+      <button type="button" id="nav-vaccination" class="tab" aria-pressed="false">Vaccination</button>
+      <button type="button" id="nav-outils" class="tab" aria-pressed="false">Outils</button>
     </nav>
     <div class="topbar-actions">
       <div class="sync-status checking" id="sync-status" role="status" aria-live="polite">—</div>
@@ -849,6 +852,82 @@
           </table>
         </div>
         <p class="muted" id="history-empty"></p>
+      </section>
+
+      <section id="vaccination-view" class="view vacc-workspace hidden" aria-label="Clinique de vaccination"></section>
+
+      <section id="tools-view" class="view tools-workspace hidden" aria-label="Outils cliniques et références">
+        <div class="tools-section">
+          <div class="tools-head">
+            <div>
+              <h2>Outils intégrés</h2>
+              <p class="muted">Calculateur clinique, formulaire de transfert, calendrier pilulier et horaires d’équipe hébergés localement sans script externe.</p>
+            </div>
+          </div>
+          <div class="tools-grid">
+            <a class="tool-card" id="tool-link-calculateur" href="/consultation/tools/calculateur" target="_blank" rel="noopener noreferrer">
+              <strong class="tool-title">Calculateur clinique adaptatif</strong>
+              <span class="tool-desc muted">Doses pédiatriques, pyrantel, antibiotiques et ajustement warfarine.</span>
+              <span class="tool-action">Ouvrir l’outil</span>
+            </a>
+            <a class="tool-card" id="tool-link-transfert" href="/consultation/tools/transfert" target="_blank" rel="noopener noreferrer">
+              <strong class="tool-title">Formulaire de transfert</strong>
+              <span class="tool-desc muted">Demande de transfert imprimable avec mémorisation locale de la pharmacie requérante.</span>
+              <span class="tool-action">Ouvrir l’outil</span>
+            </a>
+            <a class="tool-card" id="tool-link-dispill" href="/consultation/tools/dispill" target="_blank" rel="noopener noreferrer">
+              <strong class="tool-title">Calendrier pilulier (Dispill)</strong>
+              <span class="tool-desc muted">Grille imprimable de préparation hebdomadaire, aux 2 semaines ou aux 4 semaines.</span>
+              <span class="tool-action">Ouvrir l’outil</span>
+            </a>
+            <a class="tool-card" id="tool-link-horaire-labo" href="/consultation/tools/horaire-labo" target="_blank" rel="noopener noreferrer">
+              <strong class="tool-title">Horaire laboratoire</strong>
+              <span class="tool-desc muted">Feuille de temps imprimable sur deux semaines pour l’équipe du laboratoire.</span>
+              <span class="tool-action">Ouvrir l’outil</span>
+            </a>
+            <a class="tool-card" id="tool-link-horaire-plancher" href="/consultation/tools/horaire-plancher" target="_blank" rel="noopener noreferrer">
+              <strong class="tool-title">Horaire plancher</strong>
+              <span class="tool-desc muted">Feuille de temps imprimable sur deux semaines pour l’équipe du plancher.</span>
+              <span class="tool-action">Ouvrir l’outil</span>
+            </a>
+          </div>
+        </div>
+
+        <div class="tools-section">
+          <div class="tools-head">
+            <div>
+              <h2>Références officielles externes</h2>
+              <p class="muted">Les documents cliniques et formulaires PDF de tiers demeurent protégés par le droit d’auteur de leurs émetteurs respectifs et sont consultés directement sur les portails officiels ci-dessous.</p>
+            </div>
+          </div>
+          <div class="tools-grid">
+            <a class="tool-card tool-card-external" href="https://www.appsq.org/" target="_blank" rel="noopener noreferrer">
+              <strong class="tool-title">APPSQ</strong>
+              <span class="tool-desc muted">Association des pharmaciens propriétaires et salariés du Québec — outils cliniques officiels (condition mineure, documentation).</span>
+              <span class="tool-action">Portail officiel ↗</span>
+            </a>
+            <a class="tool-card tool-card-external" href="https://www.opq.org/" target="_blank" rel="noopener noreferrer">
+              <strong class="tool-title">OPQ</strong>
+              <span class="tool-desc muted">Ordre des pharmaciens du Québec — normes de pratique, avis professionnels et Loi 67.</span>
+              <span class="tool-action">Portail officiel ↗</span>
+            </a>
+            <a class="tool-card tool-card-external" href="https://www.inesss.qc.ca/" target="_blank" rel="noopener noreferrer">
+              <strong class="tool-title">INESSS</strong>
+              <span class="tool-desc muted">Institut national d’excellence en santé et en services sociaux — protocoles médicaux nationaux et guides d’usage optimal.</span>
+              <span class="tool-action">Portail officiel ↗</span>
+            </a>
+            <a class="tool-card tool-card-external" href="https://www.quebec.ca/sante/professionnels/vaccination/protocole-immunisation-quebec" target="_blank" rel="noopener noreferrer">
+              <strong class="tool-title">PIQ (MSSS Québec)</strong>
+              <span class="tool-desc muted">Protocole d’immunisation du Québec — calendriers, admissibilité, posologie et contre-indications.</span>
+              <span class="tool-action">Portail officiel ↗</span>
+            </a>
+            <a class="tool-card tool-card-external" href="https://www.ramq.gouv.qc.ca/fr/professionnels/pharmaciens" target="_blank" rel="noopener noreferrer">
+              <strong class="tool-title">RAMQ — Pharmaciens</strong>
+              <span class="tool-desc muted">Régie de l’assurance maladie du Québec — facturation des services cliniques et de vaccination.</span>
+              <span class="tool-action">Portail officiel ↗</span>
+            </a>
+          </div>
+        </div>
       </section>
     </section>
   </main>

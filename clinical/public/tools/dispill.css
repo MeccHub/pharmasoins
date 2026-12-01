@@ -1,0 +1,181 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  background: linear-gradient(135deg, #eef4ff, #f7faff);
+  display: flex;
+  flex-direction: column;
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-size: 15px;
+  gap: 14px;
+  align-items: center;
+  margin: 0;
+  min-height: 100vh;
+  padding: 22px 14px;
+}
+
+.ui-panel {
+  background: #ffffff;
+  border: 1px solid #d7e1f2;
+  border-radius: 16px;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.12);
+  overflow: hidden;
+  width: min(860px, 95vw);
+}
+
+.ui-head {
+  background: linear-gradient(135deg, #123b87, #1f5fd3);
+  color: #ffffff;
+  padding: 16px 18px;
+}
+
+.ui-head h1 {
+  font-size: 24px;
+  font-weight: 800;
+  margin: 4px 0 0;
+}
+
+.ui-head p {
+  font-size: 13px;
+  margin: 4px 0 0;
+  opacity: 0.95;
+}
+
+.home-link {
+  color: #dbeafe;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.home-link:hover {
+  text-decoration: underline;
+}
+
+.ui-body {
+  padding: 14px 18px;
+}
+
+#optionsTable {
+  border: 0;
+  max-width: 620px;
+  table-layout: auto;
+  width: 100%;
+}
+
+#optionsTable td {
+  border: 0;
+  padding: 6px 8px;
+  text-align: left;
+  vertical-align: middle;
+}
+
+#optionsTable td:first-child {
+  color: #1f2a44;
+  font-weight: 700;
+  min-width: 120px;
+  width: 120px;
+}
+
+#optionsTable input[type="text"],
+#optionsTable input[type="date"] {
+  background: #ffffff;
+  border: 1px solid #b8c5db;
+  border-radius: 8px;
+  font: inherit;
+  height: 32px;
+  max-width: 100%;
+  padding: 4px 8px;
+  width: 280px;
+}
+
+.freq-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.freq-wrap label {
+  align-items: center;
+  display: inline-flex;
+  font-weight: 600;
+  gap: 6px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.btn {
+  background: #1d4ed8;
+  border: 1px solid #1e40af;
+  border-radius: 10px;
+  color: #ffffff;
+  cursor: pointer;
+  font-weight: 800;
+  height: 36px;
+  min-width: 190px;
+}
+
+.btn.secondary {
+  background: #ffffff;
+  color: #1e40af;
+}
+
+#printableArea {
+  clear: both;
+  display: block;
+  font-family: "Courier New", Courier, monospace;
+  margin: 0 auto;
+  width: min(900px, 95vw);
+}
+
+.dispill-patient-heading {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.1;
+  margin-bottom: 4px;
+  text-align: left;
+}
+
+.dispill-table {
+  border: 1px solid #000000;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.dispill-table th,
+.dispill-table td {
+  border: 1px solid #000000;
+  padding: 2px 4px;
+  text-align: center;
+}
+
+.col-date {
+  width: 70px;
+}
+
+.col-sign {
+  width: 150px;
+}
+
+@media print {
+  body {
+    background: #ffffff;
+    display: block;
+    margin: 0;
+    min-height: 0;
+    padding: 0;
+  }
+  .ui-panel {
+    display: none !important;
+  }
+  #printableArea {
+    margin: 0;
+    width: auto;
+  }
+}

@@ -1,0 +1,200 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  background: #ffffff;
+  color: #111827;
+  font-family: "Segoe UI", Arial, sans-serif;
+  font-size: 11.5pt;
+  line-height: 1.25;
+  margin: 0.4cm;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.top-nav {
+  margin-bottom: 0.4rem;
+}
+
+.top-nav a {
+  color: #1d4ed8;
+  font-size: 10.5pt;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.top-nav a:hover {
+  text-decoration: underline;
+}
+
+h1 {
+  font-size: 16pt;
+  font-weight: bold;
+  margin: 0.2cm 0 0.4cm;
+  text-align: center;
+}
+
+#setup,
+#controls {
+  font-size: 11pt;
+  margin: 0.3cm 0;
+  text-align: center;
+}
+
+#setup {
+  background: #f8f9fa;
+  border: 1px solid #9ca3af;
+  border-radius: 10px;
+  margin: 0.8rem auto;
+  max-width: 680px;
+  padding: 0.8rem 1rem;
+}
+
+#setup h2 {
+  margin: 0 0 0.5rem;
+}
+
+label {
+  display: block;
+  font-weight: 600;
+  margin: 0.5rem 0;
+}
+
+#setup input[type="text"],
+#setup textarea,
+#controls input[type="date"] {
+  border: 1px solid #9ca3af;
+  border-radius: 6px;
+  font: inherit;
+  max-width: 480px;
+  padding: 6px 8px;
+  width: 100%;
+}
+
+#setup textarea {
+  height: 110px;
+}
+
+button {
+  background: #1d4ed8;
+  border: 1px solid #1e40af;
+  border-radius: 8px;
+  color: #ffffff;
+  cursor: pointer;
+  font-size: 11pt;
+  font-weight: 600;
+  margin: 0.3rem;
+  padding: 7px 14px;
+}
+
+button.secondary {
+  background: #ffffff;
+  color: #1e40af;
+}
+
+.btn-spaced {
+  margin-right: 2rem;
+}
+
+.week-block {
+  break-after: avoid;
+  page-break-after: avoid;
+}
+
+.schedule-table {
+  border-collapse: collapse;
+  margin-bottom: 0.4cm;
+  table-layout: fixed;
+  width: 100%;
+}
+
+.schedule-table th,
+.schedule-table td {
+  border: 1px solid #000000;
+  font-size: 10.2pt;
+  padding: 5px 3px;
+  text-align: center;
+  vertical-align: middle;
+}
+
+.schedule-table th {
+  background: #d0e6ff;
+  font-weight: bold;
+}
+
+.table-corner {
+  width: 16%;
+}
+
+.emp-cell {
+  background: #ffffff;
+  font-size: 10.5pt;
+  font-weight: bold;
+  overflow-wrap: anywhere;
+  width: 16%;
+  word-break: break-word;
+}
+
+.schedule-table input {
+  background: transparent;
+  border: none;
+  font-family: inherit;
+  font-size: 10.2pt;
+  margin: 0;
+  padding: 0;
+  text-align: center;
+  width: 100%;
+}
+
+#bottomButtons {
+  margin-top: 1rem;
+  text-align: center;
+}
+
+@media print {
+  @page {
+    margin: 0.4cm;
+    size: A4 landscape;
+  }
+  body {
+    font-size: 10pt;
+    margin: 0;
+    padding: 0;
+  }
+  .top-nav,
+  #setup,
+  #controls,
+  #bottomButtons,
+  button {
+    display: none !important;
+  }
+  h1 {
+    font-size: 14pt;
+    margin: 0.15cm 0 0.3cm;
+  }
+  .schedule-table {
+    margin-bottom: 0.3cm;
+    page-break-inside: avoid;
+  }
+  .schedule-table th,
+  .schedule-table td {
+    font-size: 9.2pt;
+    padding: 4px 2px;
+  }
+  .table-corner,
+  .emp-cell {
+    font-size: 9.5pt;
+    width: 18%;
+  }
+  .schedule-table th {
+    background: #d0e6ff !important;
+    font-size: 9.5pt;
+  }
+  .schedule-table input {
+    box-sizing: border-box;
+    font-size: 9.2pt;
+  }
+}

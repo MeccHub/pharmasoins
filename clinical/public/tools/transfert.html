@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Formulaire de transfert — PharmaSoins</title>
+  <link rel="stylesheet" href="/consultation/tools/assets/transfert.css" />
+</head>
+<body>
+  <main class="container">
+    <nav class="top-nav"><a href="/consultation/staff">← Retour à l’espace pharmacien</a></nav>
+    <div class="hero">
+      <h1>Formulaire de transfert</h1>
+      <div class="muted">Complétez les champs puis imprimez la demande de transfert.</div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">FORMULAIRE DE DEMANDE DE TRANSFERT</div>
+      <div class="card-body">
+        <div id="formView">
+          <div class="row mt-0">
+            <div class="field">
+              <label for="pharmacieNom">Pharmacie requérante – Nom</label>
+              <input type="text" id="pharmacieNom" />
+            </div>
+          </div>
+          <div class="row">
+            <div class="field">
+              <label for="pharmacieAdresse">Adresse</label>
+              <input type="text" id="pharmacieAdresse" />
+            </div>
+          </div>
+          <div class="row">
+            <div class="field small">
+              <label for="telRequerant">Téléphone</label>
+              <input type="tel" id="telRequerant" placeholder="___-___-____" />
+            </div>
+            <div class="field small">
+              <label for="faxRequerant">Télécopieur</label>
+              <input type="tel" id="faxRequerant" placeholder="___-___-____" />
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="field small">
+              <label for="dateForm">Date</label>
+              <input type="date" id="dateForm" />
+            </div>
+            <div class="field">
+              <label for="patient">Patient</label>
+              <input type="text" id="patient" placeholder="Nom, prénom" />
+            </div>
+            <div class="field small">
+              <label for="ddn">DDN</label>
+              <input type="text" id="ddn" inputmode="numeric" placeholder="AAAAMMJJ" />
+            </div>
+          </div>
+
+          <div class="section-title">Pharmacie à contacter</div>
+          <div class="row">
+            <div class="field small">
+              <label for="pharmacieContactTel">Téléphone</label>
+              <input type="tel" id="pharmacieContactTel" placeholder="___-___-____" />
+            </div>
+            <div class="field small">
+              <label for="pharmacieContactFax">Télécopieur</label>
+              <input type="tel" id="pharmacieContactFax" placeholder="___-___-____" />
+            </div>
+          </div>
+
+          <div class="row">
+            <label class="inline">
+              <input type="checkbox" id="consentement" />
+              <span>Consentement au transfert obtenu de la part du patient.</span>
+            </label>
+            <div class="field tiny">
+              <label for="initialesAtp">Initiales ATP</label>
+              <input type="text" id="initialesAtp" />
+            </div>
+          </div>
+
+          <div class="section-title">Priorité du transfert</div>
+          <div class="checks">
+            <label class="inline"><input type="radio" name="urgence" value="urgent" id="urgenceUrgent" /> <span>Urgent</span></label>
+            <label class="inline"><input type="radio" name="urgence" value="dans la prochaine heure" id="urgenceHeure" /> <span>Dans la prochaine heure</span></label>
+            <label class="inline"><input type="radio" name="urgence" value="non-urgent" id="urgenceNonUrgent" /> <span>Non-urgent</span></label>
+          </div>
+
+          <div class="section-title">À transférer</div>
+          <div class="checks">
+            <label class="inline duration-inline">
+              <input type="radio" name="transferType" value="partiel" id="transferPartiel" />
+              <span>Transfert partiel pour</span>
+              <input type="text" id="transferPartielDuree" inputmode="numeric" placeholder="__" aria-label="Durée" />
+              <select id="transferPartielUnite" aria-label="Unité de durée">
+                <option value="jours">jours</option>
+                <option value="mois">mois</option>
+                <option value="fois">fois</option>
+              </select>
+            </label>
+            <div class="box">
+              <label class="field-label" for="transferPartielMeds">Médicaments (partiel)</label>
+              <textarea id="transferPartielMeds" placeholder="Médicaments concernés pour le transfert partiel..."></textarea>
+            </div>
+
+            <label class="inline">
+              <input type="radio" name="transferType" value="complet" id="transferComplet" />
+              <span>Transfert complet pour certains médicaments</span>
+            </label>
+            <div class="box">
+              <label class="field-label" for="transferCompletMeds">Médicaments (complet)</label>
+              <textarea id="transferCompletMeds" placeholder="Médicaments à transférer complètement..."></textarea>
+            </div>
+
+            <label class="inline">
+              <input type="radio" name="transferType" value="definitif" id="transferDefinitif" />
+              <span>Transfert de dossier définitif (complet)</span>
+            </label>
+          </div>
+
+          <div class="section-title">Information complémentaire</div>
+          <div class="checks">
+            <label class="inline">
+              <input type="checkbox" id="infoAssurances" />
+              <span>Information des assurances</span>
+            </label>
+
+            <div class="box">
+              <label class="field-label" for="infoNotes">Notes importantes</label>
+              <textarea id="infoNotes" placeholder="Information complémentaire..."></textarea>
+            </div>
+
+            <label class="inline">
+              <input type="checkbox" id="joindreDossierMaitre" />
+              <span>SVP joindre le dossier maître.</span>
+            </label>
+          </div>
+
+          <div class="section-title">Notes particulières pour la pharmacie requérante</div>
+          <div class="box">
+            <textarea id="continuiteSoins" aria-label="Notes particulières pour la pharmacie requérante" placeholder="Notes particulières utiles pour la pharmacie requérante..."></textarea>
+          </div>
+
+          <div class="row">
+            <div class="field">
+              <label for="pharmacienNom">Pharmacien en service</label>
+              <input type="text" id="pharmacienNom" placeholder="Nom du pharmacien" />
+            </div>
+            <div class="field small">
+              <label for="licence"># Licence</label>
+              <input type="text" id="licence" placeholder="_____" />
+            </div>
+          </div>
+        </div>
+
+        <div id="printView">
+          <div class="print-page">
+            <div class="print-header">
+              <div class="print-title">Formulaire de demande de transfert</div>
+            </div>
+
+            <div class="print-block">
+              <div class="print-label">Pharmacie requérante</div>
+              <div class="print-plain" id="pvPharmacieNom"></div>
+              <div class="print-plain" id="pvPharmacieAdresse"></div>
+              <div class="print-plain mt-xxs" id="pvTelFax"></div>
+            </div>
+
+            <div class="print-block">
+              <div class="print-label">Date</div>
+              <div class="print-field span-4" id="pvDate"></div>
+              <div class="print-label mt-xs">Patient</div>
+              <div class="print-grid">
+                <div class="print-field span-8" id="pvPatient"></div>
+                <div class="print-field span-4" id="pvDdn"></div>
+              </div>
+            </div>
+
+            <div class="print-block">
+              <div class="print-label">Pharmacie à contacter</div>
+              <div class="print-box" id="pvContact"></div>
+              <div class="print-two-col mt-xs">
+                <div>
+                  <div class="print-label">Consentement obtenu</div>
+                  <div class="print-field" id="pvConsent"></div>
+                </div>
+                <div>
+                  <div class="print-label">Priorité du transfert</div>
+                  <div class="print-field" id="pvUrgence"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="print-block">
+              <div class="print-label">À transférer</div>
+              <div class="print-field" id="pvTransfer"></div>
+              <div class="print-label mt-xs">Médicaments / détails</div>
+              <div class="print-note large" id="pvTransferDetails"></div>
+            </div>
+
+            <div class="print-block">
+              <div class="print-label">Information complémentaire</div>
+              <div class="print-field" id="pvAssurances"></div>
+              <div class="print-label mt-xs">Notes</div>
+              <div class="print-note" id="pvNotes"></div>
+              <div class="print-label mt-sm">Notes particulières pour la pharmacie requérante</div>
+              <div class="print-note" id="pvContinuite"></div>
+            </div>
+
+            <div class="print-block print-two-col">
+              <div>
+                <div class="print-label">Pharmacien en service</div>
+                <div class="print-field" id="pvPharmacien"></div>
+              </div>
+              <div>
+                <div class="print-label"># Licence</div>
+                <div class="print-field" id="pvLicence"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button class="secondary" type="button" id="btnReset">Réinitialiser</button>
+          <button type="button" id="btnPrint">Imprimer</button>
+        </div>
+      </div>
+    </div>
+  </main>
+  <script src="/consultation/tools/assets/transfert.js" defer></script>
+</body>
+</html>

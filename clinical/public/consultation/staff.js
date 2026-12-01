@@ -53,6 +53,30 @@ let caseToken = 0;
 let sessionToken = 0;
 let notifyEnabled = false;
 let theme = 'system';
+let vaccModulePromise = null;
+let vaccController = null;
+
+async function ensureVaccinationMounted() {
+  if (vaccController) return vaccController;
+  if (!vaccModulePromise) {
+    vaccModulePromise = import('/consultation/assets/vaccination-view.js?v=20261130v1')
+      .then((mod) => {
+        const container = byId('vaccination-view');
+        if (!container) return null;
+        vaccController = mod.mountVaccinationView(container, {
+          getCsrf: () => csrf,
+          getRole: () => sessionRole,
+          isVisible: () => view === 'vaccination' && !byId('workspace')?.classList.contains('hidden'),
+        });
+        return vaccController;
+      })
+      .catch((error) => {
+        vaccModulePromise = null;
+        throw error;
+      });
+  }
+  return vaccModulePromise;
+}
 let backupReady = false;
 let pendingBackup = null;
 let syncKind = 'checking';
@@ -635,16 +659,24 @@ function renderSearchContract() {
   text('queue-search-label', c().queue.search);
 }
 
-// One dashboard, three views. `Horaire` is the default; `Patients` and `Historique` are read models
-// over the same tenant. The dossier replaces the view in place, never a second window.
+// One dashboard over the same tenant: Horaire, Patients, Historique, Vaccination, Outils.
+// The dossier replaces the schedule view in place, never a second window.
 function setView(next) {
-  view = ['schedule', 'patients', 'history', 'dossier'].includes(next) ? next : 'schedule';
+  view = ['schedule', 'patients', 'history', 'dossier', 'vaccination', 'tools'].includes(next) ? next : 'schedule';
   document.body.classList.toggle('case-open', view === 'dossier');
   show('schedule-view', view === 'schedule');
   show('patients-view', view === 'patients');
   show('history-view', view === 'history');
   show('dossier-view', view === 'dossier');
-  for (const [id, value] of [['nav-horaire', 'schedule'], ['nav-patients', 'patients'], ['nav-historique', 'history']]) {
+  show('vaccination-view', view === 'vaccination');
+  show('tools-view', view === 'tools');
+  for (const [id, value] of [
+    ['nav-horaire', 'schedule'],
+    ['nav-patients', 'patients'],
+    ['nav-historique', 'history'],
+    ['nav-vaccination', 'vaccination'],
+    ['nav-outils', 'tools'],
+  ]) {
     const button = byId(id);
     if (!button) continue;
     button.setAttribute('aria-pressed', String(view === value || (value === 'schedule' && view === 'dossier')));
@@ -653,6 +685,18 @@ function setView(next) {
   if (view === 'patients') void loadPatients();
   if (view === 'history') renderHistory();
   if (view === 'schedule') void loadMonth();
+  if (view === 'vaccination') {
+    void ensureVaccinationMounted().then((ctrl) => {
+      if (!ctrl) return;
+      if (view === 'vaccination' && !byId('workspace')?.classList.contains('hidden')) {
+        void ctrl.activate();
+      } else {
+        ctrl.deactivate();
+      }
+    }).catch(() => {});
+  } else {
+    vaccController?.deactivate();
+  }
 }
 
 function renderCounts() {
@@ -3037,6 +3081,7 @@ function leaveWorkspace() {
   clearPreviewState();
   caseDrafts.clear();
   resetWorksheetView();
+  vaccController?.reset();
   document.body.classList.remove('case-open');
   byId('complete-panel').dataset.id = '';
   byId('note-body').value = '';
@@ -3055,6 +3100,7 @@ async function enterWorkspace(result) {
   sessionToken += 1;
   clearPreviewState();
   resetWorksheetView();
+  vaccController?.reset();
   csrf = result.csrf;
   session = {
     pharmacyId: result.pharmacyId,
@@ -3346,6 +3392,8 @@ function applyDashboardLanguage() {
   text('nav-horaire', copy.tabs.horaire);
   text('nav-patients', copy.tabs.patients);
   text('nav-historique', copy.tabs.historique);
+  text('nav-vaccination', copy.tabs.vaccination);
+  text('nav-outils', copy.tabs.outils);
   text('calendar-eyebrow', copy.schedule.eyebrow);
   text('calendar-title', copy.schedule.title);
   text('waiting-label', copy.schedule.waiting);
@@ -4445,6 +4493,8 @@ async function boot() {
   byId('nav-horaire').addEventListener('click', () => { setView('schedule'); void loadQueue(); });
   byId('nav-patients').addEventListener('click', () => { setView('patients'); void loadPatients(); });
   byId('nav-historique').addEventListener('click', () => { setView('history'); void loadQueue(); });
+  byId('nav-vaccination')?.addEventListener('click', () => { setView('vaccination'); });
+  byId('nav-outils')?.addEventListener('click', () => { setView('tools'); });
   byId('queue-search').addEventListener('input', () => {
     queueSearch = byId('queue-search').value;
     // A real debounce timer: the previous attempt stored the id on a string and cleared nothing.

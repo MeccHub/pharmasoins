@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Feuille de temps – Plancher — PharmaSoins</title>
+  <link rel="stylesheet" href="/consultation/tools/assets/horaire.css" />
+</head>
+<body>
+  <nav class="top-nav"><a href="/consultation/staff">← Retour à l’espace pharmacien</a></nav>
+
+  <div id="setup">
+    <h2>Configuration — Plancher</h2>
+    <label for="pharmacyName">
+      Nom de la pharmacie :
+      <input type="text" id="pharmacyName" placeholder="ex. Pharmacie Exemple" />
+    </label>
+    <label for="employeeNames">
+      Noms des employés (un par ligne) :
+      <textarea id="employeeNames" placeholder="ex.&#10;Employé 1&#10;Employé 2&#10;Employé 3"></textarea>
+    </label>
+    <div>
+      <button id="btnSaveConfig" type="button">Enregistrer et continuer</button>
+      <button id="btnSkipConfig" class="secondary" type="button">Continuer sans enregistrer (table vide)</button>
+    </div>
+  </div>
+
+  <h1 id="pageTitle">Feuille de temps – Plancher</h1>
+
+  <div id="controls" class="hidden">
+    <label for="startDate">
+      Premier lundi de la période :
+      <input type="date" id="startDate" />
+    </label>
+  </div>
+
+  <div id="weeks"></div>
+
+  <div id="bottomButtons" class="hidden">
+    <button id="btnEditConfig" class="secondary btn-spaced" type="button">Modifier la configuration</button>
+    <button id="printBtn" type="button">Imprimer</button>
+  </div>
+
+  <script src="/consultation/tools/assets/horaire-plancher.js" defer></script>
+</body>
+</html>

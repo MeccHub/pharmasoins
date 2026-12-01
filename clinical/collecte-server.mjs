@@ -64,7 +64,9 @@ const store = new CollecteStore(DB);
 const service = createCollecteService({
   pharmacyId: PHARMACY_ID, name: PHARMACY_NAME, displayBaseUrl: BASE_URL, store,
 });
-const consultationStore = new ConsultationStore(DB);
+const consultationStore = new ConsultationStore(DB, {
+  dbEncryptionKey: parseBackupKey(process.env.AIPHARM_CONSULTATION_DB_KEY),
+});
 // Imported accounts are additive; the local test hash stays available for development only.
 let staffAccounts = { [STAFF_USER]: { pharmacyId: PHARMACY_ID, hash: STAFF_HASH } };
 let staffVerifyMiss = null;
@@ -106,6 +108,7 @@ mountConsultation(app, {
   staffAccounts, staffVerifyMiss,
   sessionKey, origin: ORIGIN, secureCookies: !INSECURE_COOKIE,
   environment: ENVIRONMENT,
+  backupKey, backupDir: backupKey ? BACKUP_DIR : null,
 });
 
 const server = app.listen(PORT, HOST, () => {

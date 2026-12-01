@@ -62,6 +62,7 @@ export function createConnectorServer(config, {
       secureCookies: config.publicOrigin.startsWith('https://'),
       intake, profile, analytics, staffAuth, environment: config.environment,
       mfaRequired: config.mfaRequired === true,
+      backupKey: config.backupKey, backupDir: config.backupDir,
     });
     app.get('/connector/status', (_req, res) => {
       res.set({ 'cache-control': 'no-store' }).json({

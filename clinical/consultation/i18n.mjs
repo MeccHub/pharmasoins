@@ -164,7 +164,13 @@ const fr = {
     keyAnchorConflict: 'La clé de cette pharmacie ne correspond plus à celle vérifiée sur cet appareil. Aucune donnée n’a été envoyée. Contactez la pharmacie.',
     consultNotFound: 'Dossier introuvable.',
     dashboard: {
-      tabs: { horaire: 'Horaire', patients: 'Patients', historique: 'Historique' },
+      tabs: {
+        horaire: 'Horaire',
+        patients: 'Patients',
+        historique: 'Historique',
+        vaccination: 'Vaccination',
+        outils: 'Outils',
+      },
       schedule: {
         eyebrow: 'Rendez-vous · Consultations', title: 'Horaire', waiting: 'Liste d’attente',
         counter: '+ Consultation (comptoir / QR)', phone: '+ Consultation (téléphone)',
@@ -546,7 +552,13 @@ const en = {
     keyAnchorConflict: 'This pharmacy’s key no longer matches the one verified on this device. Nothing was sent. Contact the pharmacy.',
     consultNotFound: 'Case not found.',
     dashboard: {
-      tabs: { horaire: 'Schedule', patients: 'Patients', historique: 'History' },
+      tabs: {
+        horaire: 'Schedule',
+        patients: 'Patients',
+        historique: 'History',
+        vaccination: 'Vaccination',
+        outils: 'Tools',
+      },
       schedule: {
         eyebrow: 'Appointments · Consultations', title: 'Schedule', waiting: 'Waiting list',
         counter: '+ Consultation (counter / QR)', phone: '+ Consultation (phone)',

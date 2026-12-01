@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calendrier Pilulier — PharmaSoins</title>
+  <link rel="stylesheet" href="/consultation/tools/assets/dispill.css" />
+</head>
+<body>
+  <div class="ui-panel">
+    <div class="ui-head">
+      <div><a href="/consultation/staff" class="home-link">← Retour à l’espace pharmacien</a></div>
+      <h1>Calendrier Pilulier</h1>
+      <p>Complétez les champs, puis cliquez Soumettre et Impression.</p>
+    </div>
+    <div class="ui-body">
+      <form id="dispillForm">
+        <table id="optionsTable">
+          <tbody>
+            <tr>
+              <td><label for="patientName">Patient:</label></td>
+              <td><input type="text" id="patientName" /></td>
+            </tr>
+            <tr>
+              <td><label for="startDate">Date de début:</label></td>
+              <td><input type="date" id="startDate" /></td>
+            </tr>
+            <tr>
+              <td>Fréquence:</td>
+              <td>
+                <div class="freq-wrap">
+                  <label><input type="radio" name="freq" id="q7j" value="7" checked /> Hebdomadaire</label>
+                  <label><input type="radio" name="freq" id="q14j" value="14" /> Aux 2 semaines</label>
+                  <label><input type="radio" name="freq" id="q28j" value="28" /> Aux 4 semaines</label>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="actions">
+          <button id="btnGenerate" class="btn" type="button">Soumettre</button>
+          <button id="btnPrint" class="btn secondary" type="button">Impression</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="printableArea">
+    <div id="printout"></div>
+  </div>
+
+  <script src="/consultation/tools/assets/dispill.js" defer></script>
+</body>
+</html>

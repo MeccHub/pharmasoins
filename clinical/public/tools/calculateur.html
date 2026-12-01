@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calculateur clinique — PharmaSoins</title>
+  <link rel="stylesheet" href="/consultation/tools/assets/calculateur.css" />
+</head>
+<body>
+  <main class="wrap">
+    <header class="app-header">
+      <a href="/consultation/staff" class="brand-link">← Retour à l’espace pharmacien</a>
+      <h1>Calculateur clinique adaptatif</h1>
+      <p class="lead">Doses pédiatriques, pyrantel, antibiotiques, warfarine — validation finale requise.</p>
+    </header>
+
+    <section class="card">
+      <label>Type de calculateur
+        <select id="calcType"></select>
+      </label>
+      <form id="calcForm" class="grid"></form>
+      <div class="actions">
+        <button id="btnCalc" type="button">Calculer</button>
+        <button id="btnReset" type="button" class="secondary">Réinitialiser</button>
+        <button id="btnCopy" type="button" class="secondary hidden">Copier</button>
+      </div>
+      <div id="result" class="result" role="status" aria-live="polite"></div>
+      <small class="note">Outil d’aide : validation clinique finale requise.</small>
+      <div id="copyPreview" class="copy-preview hidden"></div>
+    </section>
+
+    <section class="card" id="refCard">
+      <h3>Référence rapide</h3>
+      <div class="ref-wrap">
+        <table class="ref-table">
+          <thead><tr><th>Médicament</th><th>Dose</th><th>Fréquence</th><th>Maximum</th></tr></thead>
+          <tbody>
+            <tr><td>Acétaminophène</td><td>10–15 mg/kg/dose</td><td>q4–6h</td><td>1000 mg/dose · 5×/jour · 75 mg/kg/jour · 4 g/jour</td></tr>
+            <tr><td>Ibuprofène</td><td>4–10 mg/kg/dose</td><td>TID–QID (q6–8h)</td><td>400 mg/dose · 40 mg/kg/jour</td></tr>
+            <tr><td>Benadryl</td><td>1,25 mg/kg/dose</td><td>q6h</td><td>75 mg/dose · 300 mg/jour</td></tr>
+            <tr><td>Gravol</td><td>1–1,25 mg/kg/dose</td><td>q6h</td><td>75 mg/dose · 300 mg/jour</td></tr>
+            <tr><td>Dextrométhorphane</td><td>1–2 mg/kg/dose</td><td>TID–QID (q6h)</td><td>30 mg/dose</td></tr>
+            <tr><td>Azithromycine</td><td>10 mg/kg (J1) · 5 mg/kg (J2–5)</td><td>DIE</td><td>500 mg J1 · 250 mg J2–5</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+  <script src="/consultation/tools/assets/calculateur.js" defer></script>
+</body>
+</html>

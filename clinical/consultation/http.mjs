@@ -3,6 +3,7 @@
 // and a staff session using the same staff accounts and scrypt hashes as collecte, with its own
 // cookie and a signature derived from a distinct purpose string. Mutations require origin + CSRF.
 import express from 'express';
+import path from 'node:path';
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { isIP } from 'node:net';
@@ -15,6 +16,8 @@ import { escapeHtml, renderPrintBody } from './print-document.mjs';
 import { qrMatrix } from '../qr.mjs';
 import { verifyStaffPassword } from '../collecte-http.mjs';
 import { DEFAULT_ENVIRONMENT, environmentStatus, resolveNonclinicalEnvironment } from '../shared/environment.mjs';
+import { VaccinationStore } from '../vaccination/store.mjs';
+import { createVaccinationService } from '../vaccination/service.mjs';
 
 const PATIENT_COOKIE = 'consultation_patient';
 const STAFF_COOKIE = 'consultation_staff';
@@ -22,6 +25,14 @@ const INVITE_COOKIE = 'consultation_invitation';
 const SESSION_TTL_MS = 8 * 60 * 60 * 1000;
 const BODY_LIMIT = 64 * 1024;
 const PUBLIC_DIR = fileURLToPath(new URL('../public/consultation/', import.meta.url));
+const TOOLS_DIR = fileURLToPath(new URL('../public/tools/', import.meta.url));
+const STAFF_TOOLS = Object.freeze({
+  calculateur: 'calculateur.html',
+  transfert: 'transfert.html',
+  dispill: 'dispill.html',
+  'horaire-labo': 'horaire-labo.html',
+  'horaire-plancher': 'horaire-plancher.html',
+});
 const HEADERS = {
   'cache-control': 'no-store',
   'referrer-policy': 'no-referrer',
@@ -51,6 +62,7 @@ export function createConsultationApp({
   now = () => new Date(), secureCookies = true, loginLimit = 10, patientLimit = 120, staffLimit = 300,
   backupLimit = 12, intake = null, profile = null, analytics = null, staffAuth = null,
   environment = DEFAULT_ENVIRONMENT, mfaRequired = false,
+  vaccination = null, backupKey = null, backupDir = null,
 } = {}) {
   if (!store || typeof store.tx !== 'function') throw new Error('Consultation store required');
   if (!service || typeof service.sessionFromToken !== 'function') throw new Error('Consultation service required');
@@ -70,8 +82,12 @@ export function createConsultationApp({
   const environmentName = resolveNonclinicalEnvironment({
     configured: environment, fromEnv: process.env.AIPHARM_ENV,
   });
+  const vaccService = vaccination ?? (store.db && store.codec
+    ? createVaccinationService({ store: new VaccinationStore(store), backupKey, backupDir })
+    : null);
 
-  const patientKey = createHmac('sha256', sessionKey).update('aipharmagent-consultation-patient-session-v1').digest();  const staffKey = createHmac('sha256', sessionKey).update('aipharmagent-consultation-staff-session-v1').digest();
+  const patientKey = createHmac('sha256', sessionKey).update('aipharmagent-consultation-patient-session-v1').digest();
+  const staffKey = createHmac('sha256', sessionKey).update('aipharmagent-consultation-staff-session-v1').digest();
   // A second-factor challenge is a short-lived signed claim, never a staff session cookie.
   const mfaChallengeKey = createHmac('sha256', sessionKey).update('aipharmagent-consultation-staff-mfa-challenge-v1').digest();
   const MFA_CHALLENGE_TTL_MS = 5 * 60 * 1000;
@@ -211,7 +227,7 @@ export function createConsultationApp({
     if (['consultation-not-found', 'account-not-found', 'pharmacy-unavailable', 'slot-not-found',
       'follow-up-not-found', 'lab-not-found', 'vital-not-found', 'document-not-found',
       'patient-not-found', 'invitation-invalid', 'invitation-expired', 'hold-not-found',
-      'intake-not-found', 'intake-invalid'].includes(result.code)) return 404;
+      'intake-not-found', 'intake-invalid', 'not_found'].includes(result.code)) return 404;
     if (['account-exists', 'reset-invalid', 'note-required', 'not-submittable', 'already-submitted',
       'turn-in-progress', 'submission-conflict', 'operation-conflict', 'operation-already-used',
       'revision-conflict', 'slot-taken', 'slot-exists', 'hold-expired', 'not-bookable',
@@ -219,7 +235,9 @@ export function createConsultationApp({
       'cancel-not-allowed', 'backup-unavailable', 'restore-unconfirmed', 'document-limit',
       'extension-limit', 'tracking-unavailable', 'analytics-low-count', 'document-storage-full',
       'consent-required', 'last-pharmacist-required', 'legal-hold-active', 'erase-unconfirmed',
-      'retention-unconfirmed', 'mfa-replay', 'mfa-already-enabled', 'mfa-not-enrolled'].includes(result.code)) return 409;
+      'retention-unconfirmed', 'mfa-replay', 'mfa-already-enabled', 'mfa-not-enrolled',
+      'conflict', 'vaccination-unavailable'].includes(result.code)) return 409;
+    if (result.code === 'gone') return 410;
     if (['document-too-large', 'body-too-large', 'backup-too-large'].includes(result.code)) return 413;
     if (['document-type-refused', 'document-content-refused'].includes(result.code)) return 415;
     if (result.code === 'backup-foreign' || result.code === 'role-unverified' || result.code === 'analytics-unauthorized') return 403;
@@ -287,6 +305,9 @@ export function createConsultationApp({
 
   // The object a staff route acts on, derived from the route parameters only.
   function auditTarget(req, action) {
+    if (req.path.startsWith('/api/staff/vaccination/')) {
+      return { action, objectType: 'vaccination', objectId: req.params?.id ?? null, patientId: null };
+    }
     if (req.params?.patientId) {
       return { action, objectType: 'patient', objectId: req.params.patientId, patientId: req.params.patientId };
     }
@@ -319,7 +340,9 @@ export function createConsultationApp({
 
   // A document upload carries base64 file content; its own parser enforces the larger bound.
   const documentsPath = /^\/api\/staff\/consultations\/[^/]+\/documents$/;
-  const largeBodyPath = (path) => path === '/api/staff/backup/restore' || documentsPath.test(path);
+  const largeBodyPath = (requestPath) => requestPath === '/api/staff/backup/restore'
+    || requestPath === '/api/staff/vaccination/backup/restore'
+    || documentsPath.test(requestPath);
   router.use((req, res, next) => {
     // A restore upload carries the encrypted envelope; its own parser enforces the larger bound.
     const restoring = largeBodyPath(req.path);
@@ -918,6 +941,18 @@ export function createConsultationApp({
     'POST /api/staff/retention/policy': 'retention-policy',
     'POST /api/staff/backup/export': 'backup-export',
     'POST /api/staff/backup/restore': 'backup-restore',
+    'GET /api/staff/vaccination/bootstrap': 'vaccination-bootstrap',
+    'GET /api/staff/vaccination/settings': 'vaccination-settings-read',
+    'POST /api/staff/vaccination/settings': 'vaccination-settings-update',
+    'POST /api/staff/vaccination/appointments/:id/save': 'vaccination-appointment-save',
+    'POST /api/staff/vaccination/appointments/:id/delete': 'vaccination-appointment-delete',
+    'POST /api/staff/vaccination/appointments/:id/shingrix-second-dose': 'vaccination-shingrix-schedule',
+    'POST /api/staff/vaccination/appointments/:id/return-to-interest': 'vaccination-return-interest',
+    'POST /api/staff/vaccination/interests/:id/save': 'vaccination-interest-save',
+    'POST /api/staff/vaccination/interests/:id/delete': 'vaccination-interest-delete',
+    'POST /api/staff/vaccination/pre-immunization/bulk-review': 'vaccination-preimmunization-review',
+    'POST /api/staff/vaccination/backup/export': 'vaccination-backup-export',
+    'POST /api/staff/vaccination/backup/restore': 'vaccination-backup-restore',
   };
   const auditAction = (req) => AUDIT_ACTIONS[`${req.method} ${req.route?.path ?? ''}`] ?? null;
 
@@ -974,6 +1009,92 @@ export function createConsultationApp({
       pharmacyId: session.pid, envelope: body.envelope, confirm: body.confirm === true,
       preview: body.preview === true,
     }), { pharmacist: true }));
+
+  const parseExpectedRevision = (value) => {
+    if (typeof value === 'number') return Number.isSafeInteger(value) && value >= 0 ? value : null;
+    if (typeof value === 'string' && /^(0|[1-9]\d*)$/.test(value)) {
+      const revision = Number(value);
+      return Number.isSafeInteger(revision) ? revision : null;
+    }
+    return null;
+  };
+  const requireVacc = (fn) => (session, req, body) => (
+    vaccService ? fn(session, req, body) : { ok: false, code: 'vaccination-unavailable', message: 'Service de vaccination indisponible.' }
+  );
+
+  router.get('/api/staff/vaccination/health', staffRead(requireVacc((session) => vaccService.health(session.pid))));
+  router.get('/api/staff/vaccination/manifest', staffRead(requireVacc((session) => vaccService.getManifest(session.pid))));
+  router.get('/api/staff/vaccination/bootstrap', staffRead(requireVacc((session) => vaccService.bootstrap(session.pid))));
+  router.get('/api/staff/vaccination/settings', staffRead(requireVacc((session) => vaccService.getSettings(session.pid))));
+  router.post('/api/staff/vaccination/settings', staffWrite(requireVacc((session, _req, body) => (
+    vaccService.putSettings(session.pid, body.settings, body.baseUpdatedAt)
+  ))));
+  router.post('/api/staff/vaccination/appointments/:id/save', staffWrite(requireVacc((session, req, body) => {
+    const appointment = body.appointment ?? body;
+    const expected = parseExpectedRevision(body.baseRevision ?? appointment?.revision ?? 0);
+    if (expected === null) return { ok: false, code: 'bad_request', message: 'Révision attendue invalide' };
+    let link = null;
+    if (body.interestId !== undefined && body.interestId !== null && body.interestId !== '') {
+      if (typeof body.interestId !== 'string' || body.interestId.length > 100) {
+        return { ok: false, code: 'bad_request', message: 'Identifiant de liste d’attente invalide' };
+      }
+      const interestRevision = parseExpectedRevision(body.interestRevision ?? 0);
+      if (interestRevision === null) return { ok: false, code: 'bad_request', message: 'Révision de liste d’attente invalide' };
+      link = { id: body.interestId, expectedRevision: interestRevision };
+    }
+    return vaccService.putAppointment(session.pid, appointment, req.params.id, expected, link);
+  })));
+  router.post('/api/staff/vaccination/appointments/:id/delete', staffWrite(requireVacc((session, req, body) => {
+    const expected = parseExpectedRevision(body.baseRevision);
+    if (expected === null) return { ok: false, code: 'bad_request', message: 'Révision attendue invalide' };
+    return vaccService.deleteAppointment(session.pid, req.params.id, expected);
+  })));
+  router.post('/api/staff/vaccination/appointments/:id/shingrix-second-dose', staffWrite(requireVacc((session, req, body) => {
+    const expected = parseExpectedRevision(body.baseRevision);
+    if (expected === null) return { ok: false, code: 'bad_request', message: 'Révision attendue invalide' };
+    return vaccService.scheduleShingrixSecondDose(session.pid, req.params.id, expected);
+  })));
+  router.post('/api/staff/vaccination/appointments/:id/return-to-interest', staffWrite(requireVacc((session, req, body) => {
+    const expected = parseExpectedRevision(body.baseRevision);
+    if (expected === null) return { ok: false, code: 'bad_request', message: 'Révision attendue invalide' };
+    if (body.interestId !== undefined && (typeof body.interestId !== 'string' || !body.interestId || body.interestId.length > 100)) {
+      return { ok: false, code: 'bad_request', message: 'Identifiant de liste d’attente invalide' };
+    }
+    const interestRevision = body.interestRevision === undefined ? undefined : parseExpectedRevision(body.interestRevision);
+    if (interestRevision === null) return { ok: false, code: 'bad_request', message: 'Révision de liste d’attente invalide' };
+    const link = {
+      ...(body.interestId !== undefined ? { id: body.interestId } : {}),
+      ...(interestRevision !== undefined ? { expectedRevision: interestRevision } : {}),
+    };
+    return vaccService.returnAppointmentToInterest(session.pid, body.appointment ?? body, req.params.id, expected, link);
+  })));
+  router.post('/api/staff/vaccination/interests/:id/save', staffWrite(requireVacc((session, req, body) => {
+    const interest = body.interest ?? body;
+    const expected = parseExpectedRevision(body.baseRevision ?? interest?.revision ?? 0);
+    if (expected === null) return { ok: false, code: 'bad_request', message: 'Révision attendue invalide' };
+    return vaccService.putInterest(session.pid, interest, req.params.id, expected);
+  })));
+  router.post('/api/staff/vaccination/interests/:id/delete', staffWrite(requireVacc((session, req, body) => {
+    const expected = parseExpectedRevision(body.baseRevision);
+    if (expected === null) return { ok: false, code: 'bad_request', message: 'Révision attendue invalide' };
+    return vaccService.deleteInterest(session.pid, req.params.id, expected);
+  })));
+  router.post('/api/staff/vaccination/pre-immunization/bulk-review', staffWrite(requireVacc((session, _req, body) => (
+    vaccService.bulkReviewPreImmunization(session.pid, body)
+  )), { pharmacist: true }));
+  router.get('/api/staff/vaccination/backup/status', staffRead(requireVacc(() => vaccService.backupStatus())));
+  router.post('/api/staff/vaccination/backup/export', staffBackup(requireVacc((session) => (
+    vaccService.createBackup({ pharmacyId: session.pid })
+  )), { pharmacist: true }));
+  router.post('/api/staff/vaccination/backup/restore',
+    express.json({ limit: '6mb', strict: true, type: 'application/json' }),
+    staffBackup(requireVacc((session, _req, body) => vaccService.restoreBackup({
+      pharmacyId: session.pid,
+      envelope: body.envelope,
+      confirm: body.confirm === true,
+      preview: body.preview === true,
+      replace: body.replace === true,
+    })), { pharmacist: true }));
 
   router.get('/api/staff/queue', staffRead((session, req) => {
     const statuses = String(req.query.status || '').split(',').map((value) => value.trim()).filter((value) => STATUS_SET.has(value));
@@ -1533,6 +1654,30 @@ ${body}
       });
     },
   }));
+  const ALLOWED_TOOL_ASSETS = new Set(['.css', '.js', '.svg', '.png', '.woff2']);
+  router.use('/tools/assets', (req, res, next) => {
+    if (!ALLOWED_TOOL_ASSETS.has(path.extname(req.path).toLowerCase())) {
+      return json(res, 404, { ok: false, code: 'not-found' });
+    }
+    next();
+  }, express.static(TOOLS_DIR, {
+    index: false, dotfiles: 'deny', etag: false, maxAge: 0,
+    setHeaders(res) {
+      res.set({
+        ...HEADERS,
+        'cache-control': 'public, max-age=3600',
+        'content-security-policy': CSP,
+      });
+    },
+  }));
+  router.get('/tools/:tool', (req, res) => {
+    if (rateLimited(req, res, 'staff', staffLimit)) return;
+    const session = readStaff(req);
+    if (!session) return res.set(HEADERS).redirect(303, '/consultation/staff');
+    const file = Object.hasOwn(STAFF_TOOLS, req.params.tool) ? STAFF_TOOLS[req.params.tool] : null;
+    if (!file) return res.set(HEADERS).status(404).type('text/plain; charset=utf-8').send('Not found');
+    res.set({ ...HEADERS, 'content-security-policy': CSP }).sendFile(path.join(TOOLS_DIR, file));
+  });
   router.get('/', (_req, res) => page(res, 'patient.html'));
   router.get('/patient', (_req, res) => page(res, 'patient.html'));
   router.get('/staff', (_req, res) => page(res, 'staff.html'));
