@@ -1,0 +1,7 @@
+{
+  "name": "pharmasoins",
+  "transport": "streamable-http",
+  "url": "https://pharmasoins.ca/mcp",
+  "expectedContextGraphId": "aipharmagent",
+  "readOnly": true
+}

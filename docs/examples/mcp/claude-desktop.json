@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "pharmasoins": {
+      "url": "https://pharmasoins.ca/mcp",
+      "transport": "streamable-http"
+    }
+  }
+}
