@@ -63,7 +63,10 @@
       "accessType": "free-account-required",
       "tags": [
         "PL 67",
-        "ABCPQ"
+        "ABCPQ",
+        "conjunctivitis",
+        "pink eye",
+        "ophtalmologie"
       ],
       "language": "fr"
     },
@@ -77,7 +80,10 @@
       "accessType": "free-account-required",
       "tags": [
         "PL 67",
-        "ABCPQ"
+        "ABCPQ",
+        "pain",
+        "analgesia",
+        "mild-to-moderate pain"
       ],
       "language": "fr"
     },
@@ -91,7 +97,9 @@
       "accessType": "free-account-required",
       "tags": [
         "PL 67",
-        "ABCPQ"
+        "ABCPQ",
+        "erectile dysfunction",
+        "ED"
       ],
       "language": "fr"
     },
@@ -105,7 +113,10 @@
       "accessType": "free-account-required",
       "tags": [
         "PL 67",
-        "ABCPQ"
+        "ABCPQ",
+        "impetigo",
+        "skin infection",
+        "dermatologie"
       ],
       "language": "fr"
     },
@@ -119,7 +130,10 @@
       "accessType": "free-account-required",
       "tags": [
         "PL 67",
-        "ABCPQ"
+        "ABCPQ",
+        "skin bites",
+        "animal bite",
+        "wound"
       ],
       "language": "fr"
     },
@@ -133,7 +147,9 @@
       "accessType": "free-account-required",
       "tags": [
         "PL 67",
-        "ABCPQ"
+        "ABCPQ",
+        "onychomycosis",
+        "fungal nail"
       ],
       "language": "fr"
     },
@@ -147,7 +163,10 @@
       "accessType": "free-account-required",
       "tags": [
         "PL 67",
-        "ABCPQ"
+        "ABCPQ",
+        "strep throat",
+        "pharyngitis",
+        "sore throat"
       ],
       "language": "fr"
     },
@@ -161,7 +180,9 @@
       "accessType": "free-account-required",
       "tags": [
         "PL 67",
-        "ABCPQ"
+        "ABCPQ",
+        "HIV PrEP",
+        "pre-exposure prophylaxis"
       ],
       "language": "fr"
     },
@@ -175,7 +196,9 @@
       "accessType": "free-account-required",
       "tags": [
         "PL 67",
-        "ABCPQ"
+        "ABCPQ",
+        "sinusitis",
+        "acute bacterial rhinosinusitis"
       ],
       "language": "fr"
     },
@@ -189,7 +212,10 @@
       "accessType": "free-account-required",
       "tags": [
         "PL 67",
-        "ABCPQ"
+        "ABCPQ",
+        "bacterial vaginosis",
+        "BV",
+        "vaginal discharge"
       ],
       "language": "fr"
     },
@@ -944,7 +970,7 @@
       "title": "CADDRA — Lignes directrices canadiennes sur le TDAH",
       "category": "lignes-directrices",
       "authority": "CADDRA",
-      "url": "https://www.caddra.ca/guidelines",
+      "url": "https://www.caddra.ca/",
       "isPdf": false,
       "accessType": "public",
       "tags": [
@@ -1386,12 +1412,12 @@
       "id": "opq-ordre-des-pharmaciens-du-quebec"
     },
     {
-      "title": "AQPP — Association québécoise des pharmaciens propriétaires",
+      "title": "AQPP — Portail MonPharmacien (espace pharmaciens)",
       "category": "pratique-qc",
       "authority": "AQPP",
-      "url": "https://www.aqpp.qc.ca",
+      "url": "https://www.monpharmacien.ca/espace-pharmaciens/connexion/",
       "isPdf": false,
-      "accessType": "public",
+      "accessType": "free-account-required",
       "tags": [
         "AQPP",
         "entente"

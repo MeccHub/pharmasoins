@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import {
   REFERENCES_SCHEMA_VERSION,
   validateReferencesCatalog,
+  validateLocalReferenceEntry,
   searchReferences,
   mergeLocalReferences,
 } from '../clinical/shared/references-catalog.mjs';
@@ -19,14 +20,20 @@ test('committed references-catalog.json passes validation with 7 categories and 
   assert.equal(CATALOG.schemaVersion, REFERENCES_SCHEMA_VERSION);
   assert.equal(CATALOG.categories.length, 7);
   assert.ok(CATALOG.references.length >= 80, `Expected >= 80 references, got ${CATALOG.references.length}`);
+  const aqpp = CATALOG.references.find((r) => r.id.startsWith('aqpp-'));
+  assert.equal(aqpp?.accessType, 'free-account-required');
 });
 
-test('searchReferences matches accent-insensitively across ABCPQ and public references', () => {
+test('searchReferences supports bilingual PL 67 synonyms, accent folding, and title-first ranking', () => {
   const acneHits = searchReferences(CATALOG, { query: 'acne' });
   assert.ok(acneHits.some((r) => r.authority === 'ABCPQ' && r.accessType === 'free-account-required'));
 
-  const warfHits = searchReferences(CATALOG, { query: 'warfarine', category: 'populations-particulieres' });
-  assert.ok(warfHits.some((r) => r.authority === 'INESSS' && r.isPdf === true));
+  const pinkEyeHits = searchReferences(CATALOG, { query: 'pink eye' });
+  assert.ok(pinkEyeHits.some((r) => r.id === 'abcpq-pl67-conjonctivite-bacterienne'));
+
+  const inesssHits = searchReferences(CATALOG, { query: 'INESSS' });
+  assert.ok(inesssHits.length >= 2);
+  assert.equal(inesssHits[0].title.toLowerCase().includes('inesss'), true);
 });
 
 test('validateReferencesCatalog rejects non-HTTPS URLs, storage mirrors, duplicate URLs, and PII', () => {
@@ -45,18 +52,42 @@ test('validateReferencesCatalog rejects non-HTTPS URLs, storage mirrors, duplica
   assert.ok(res.errors.some((e) => e.includes('email address')));
 });
 
-test('mergeLocalReferences appends pharmacy-local bookmarks without mutating public catalog', () => {
+test('mergeLocalReferences filters unsafe URLs/PII, namespaces IDs, and preserves accessType', () => {
   const originalLen = CATALOG.references.length;
+  assert.equal(validateLocalReferenceEntry({ title: 'Bad', url: 'javascript:alert(1)' }).ok, false);
+
   const merged = mergeLocalReferences(CATALOG, [
     {
+      id: CATALOG.references[0].id,
       title: 'Protocole interne anticoagulation',
       url: 'https://intranet.pharmacie.local/anticoag.pdf',
       category: 'populations-particulieres',
+      accessType: 'free-account-required',
+    },
+    {
+      title: 'XSS link',
+      url: 'javascript:alert(1)',
+    },
+    {
+      title: 'Insecure HTTP link',
+      url: 'http://intranet.pharmacie.local/a.pdf',
+    },
+    {
+      title: 'Mirror leak',
+      url: 'https://cdn.example.com/storage/v1/object/public/a.pdf',
+    },
+    {
+      title: 'Leak RAMQ TEST12345678 test@example.com',
+      url: 'https://intranet.pharmacie.local/b.pdf',
     },
   ]);
 
   assert.equal(CATALOG.references.length, originalLen);
   assert.equal(merged.length, originalLen + 1);
-  assert.equal(merged[merged.length - 1].sourceScope, 'local');
-  assert.equal(merged[merged.length - 1].isPdf, true);
+  const localItem = merged[merged.length - 1];
+  assert.equal(localItem.sourceScope, 'local');
+  assert.equal(localItem.id.startsWith('local-'), true);
+  assert.notEqual(localItem.id, CATALOG.references[0].id);
+  assert.equal(localItem.accessType, 'free-account-required');
+  assert.equal(localItem.isPdf, true);
 });

@@ -36,6 +36,24 @@ function foldText(str) {
     .trim();
 }
 
+function slugifyId(str) {
+  return foldText(str)
+    .replace(/^local-+/i, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 64) || 'item';
+}
+
+function isValidHttpsUrl(url) {
+  if (typeof url !== 'string' || !HTTPS_URL_RE.test(url.trim())) return false;
+  try {
+    const parsed = new URL(url.trim());
+    return parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
 function checkPii(value, path, errors) {
   if (typeof value === 'string') {
     if (RAMQ_PII_RE.test(value)) errors.push(`${path}: possible RAMQ identifier pattern detected`);
@@ -45,6 +63,42 @@ function checkPii(value, path, errors) {
   }
   if (Array.isArray(value)) value.forEach((v, i) => checkPii(v, `${path}[${i}]`, errors));
   else if (isObj(value)) Object.entries(value).forEach(([k, v]) => checkPii(v, `${path}.${k}`, errors));
+}
+
+/**
+ * Validate a pharmacy-local bookmark entry before rendering or merging.
+ * Enforces strict https:// URL (preventing javascript:/http: injection) and PII guards.
+ */
+export function validateLocalReferenceEntry(entry) {
+  const errors = [];
+  if (!isObj(entry)) return { ok: false, errors: ['local reference entry must be an object'] };
+
+  if (typeof entry.title !== 'string' || entry.title.trim().length < 2 || entry.title.trim().length > 260) {
+    errors.push('title: must be 2..260 chars');
+  }
+  if (!isValidHttpsUrl(entry.url)) {
+    errors.push('url: must be a valid https:// URL');
+  } else if (OBJECT_STORAGE_MIRROR_RE.test(entry.url)) {
+    errors.push('url: third-party object-storage mirror URLs are not allowed');
+  }
+  if (entry.accessType !== undefined && !ACCESS_TYPES.has(entry.accessType)) {
+    errors.push('accessType: invalid value');
+  }
+  if (entry.category !== undefined && !REFERENCE_CATEGORIES.has(entry.category)) {
+    errors.push('category: invalid value');
+  }
+
+  checkPii(
+    {
+      title: entry.title,
+      authority: entry.authority,
+      url: entry.url,
+      tags: entry.tags,
+    },
+    'localEntry',
+    errors,
+  );
+  return { ok: errors.length === 0, errors };
 }
 
 /**
@@ -102,7 +156,7 @@ export function validateReferencesCatalog(catalog) {
       if (!REFERENCE_CATEGORIES.has(ref.category)) errors.push(`${p}.category: invalid category`);
       if (typeof ref.authority !== 'string' || ref.authority.trim().length < 2) errors.push(`${p}.authority: required`);
 
-      if (typeof ref.url !== 'string' || !HTTPS_URL_RE.test(ref.url)) {
+      if (!isValidHttpsUrl(ref.url)) {
         errors.push(`${p}.url: must be a valid https:// URL`);
       } else if (OBJECT_STORAGE_MIRROR_RE.test(ref.url)) {
         errors.push(`${p}.url: third-party object-storage mirror URLs are not allowed for curated references`);
@@ -124,14 +178,15 @@ export function validateReferencesCatalog(catalog) {
 }
 
 /**
- * Search catalog references using accent-insensitive matching and optional filters.
+ * Search catalog references using accent-insensitive matching, optional filters,
+ * and title-first relevance ranking.
  */
 export function searchReferences(catalog, { query = '', category = null, tag = null, accessType = null } = {}) {
   const refs = Array.isArray(catalog?.references) ? catalog.references : [];
   const qFold = foldText(query);
   const tagFold = tag ? foldText(tag) : '';
 
-  return refs.filter((ref) => {
+  const filtered = refs.filter((ref) => {
     if (category && ref.category !== category) return false;
     if (accessType && ref.accessType !== accessType) return false;
     if (tagFold) {
@@ -142,27 +197,57 @@ export function searchReferences(catalog, { query = '', category = null, tag = n
     const haystack = foldText([ref.title, ref.authority, ref.category, ...(ref.tags || [])].join(' '));
     return haystack.includes(qFold);
   });
+
+  if (!qFold) return filtered;
+
+  return filtered
+    .map((ref, idx) => ({
+      ref,
+      idx,
+      rank: foldText(ref.title).includes(qFold) ? 0 : 1,
+    }))
+    .sort((a, b) => a.rank - b.rank || a.idx - b.idx)
+    .map((item) => item.ref);
 }
 
 /**
- * Merge pharmacy-local custom references/bookmarks without mutating the public catalog.
+ * Validate and merge pharmacy-local custom bookmarks without mutating the public catalog
+ * or permitting unsafe URLs, PII, or ID collisions.
  */
 export function mergeLocalReferences(publicCatalog, localEntries = []) {
   const baseRefs = Array.isArray(publicCatalog?.references) ? publicCatalog.references : [];
-  const cleanLocal = (Array.isArray(localEntries) ? localEntries : [])
-    .filter((entry) => isObj(entry) && typeof entry.title === 'string' && typeof entry.url === 'string')
-    .map((entry, idx) => ({
-      id: typeof entry.id === 'string' && entry.id.trim() ? entry.id.trim() : `local-ref-${idx + 1}`,
+  const usedLocalIds = new Set();
+  const cleanLocal = [];
+
+  for (const entry of Array.isArray(localEntries) ? localEntries : []) {
+    if (!validateLocalReferenceEntry(entry).ok) continue;
+
+    const cleanUrl = entry.url.trim();
+    const baseSlug = `local-${slugifyId(entry.id || entry.title)}`;
+    let localId = baseSlug;
+    let suffix = 2;
+    while (usedLocalIds.has(localId)) {
+      localId = `${baseSlug}-${suffix++}`;
+    }
+    usedLocalIds.add(localId);
+
+    const cleanTags = Array.isArray(entry.tags)
+      ? entry.tags.map((t) => String(t).trim()).filter(Boolean)
+      : [];
+
+    cleanLocal.push({
+      id: localId,
       title: entry.title.trim(),
       category: REFERENCE_CATEGORIES.has(entry.category) ? entry.category : 'references-rapides',
       authority: typeof entry.authority === 'string' && entry.authority.trim() ? entry.authority.trim() : 'Pharmacie locale',
-      url: entry.url.trim(),
-      isPdf: Boolean(entry.isPdf || /\.pdf($|\?)/i.test(entry.url)),
-      accessType: 'public',
-      tags: Array.isArray(entry.tags) && entry.tags.length ? entry.tags : ['local'],
+      url: cleanUrl,
+      isPdf: Boolean(entry.isPdf || /\.pdf($|\?)/i.test(cleanUrl)),
+      accessType: ACCESS_TYPES.has(entry.accessType) ? entry.accessType : 'public',
+      tags: cleanTags.length ? cleanTags : ['local'],
       language: LANGUAGES.has(entry.language) ? entry.language : 'fr',
       sourceScope: 'local',
-    }));
+    });
+  }
 
   return [
     ...baseRefs.map((r) => ({ ...r, sourceScope: 'public' })),
