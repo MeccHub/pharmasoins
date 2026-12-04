@@ -1,7 +1,6 @@
 {
   "mcpServers": {
     "pharmasoins": {
-      "type": "http",
       "url": "https://pharmasoins.ca/mcp"
     }
   }

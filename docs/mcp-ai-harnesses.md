@@ -6,9 +6,9 @@ The **PharmaSoins context graph** (`aipharmagent`) is exposed as a **public, fre
 
 ## Connection Contract
 
-- **Public endpoint:** `https://pharmasoins.ca/mcp` (or `http://127.0.0.1:<port>/mcp` for a local/forked instance of `server.mjs`)
+- **Public endpoint:** `https://pharmasoins.ca/mcp` (or `http://127.0.0.1:27133/mcp` for a local/forked instance with `AIPHARM_MCP_HOST=127.0.0.1`)
 - **Transport:** Streamable HTTP (`HTTP`)
-- **Authentication:** No token required for public read-only access (rate-limited per client). Optional `Authorization: Bearer` header for a dedicated reader token or owner `stage_source` writes. **Not OAuth.** Never commit tokens to Git or paste them in public chats.
+- **Authentication:** No token required for public read-only access (public limits apply: **60 reads/min per client, 8 concurrent**). Optional `Authorization: Bearer` header for a dedicated reader token (`AIPHARM_READER_TOKEN`) or owner `stage_source` writes (`AIPHARM_OWNER_TOKEN`). **Not OAuth.** Never commit tokens to Git or paste them in public chats.
 - **Expected graph ID:** Always call `graph_info` first and verify `contextGraphId === "aipharmagent"`.
 - **Authoritative setup file:** [site/llms.txt](../site/llms.txt)
 
@@ -46,8 +46,18 @@ Or via CLI:
 claude mcp add --transport http pharmasoins https://pharmasoins.ca/mcp
 ```
 
-### Claude Desktop (Streamable HTTP bridge or supported HTTP config)
-See [`docs/examples/mcp/claude-desktop.json`](examples/mcp/claude-desktop.json). Add a dedicated `Authorization: Bearer` header only inside private local settings if using a reader token.
+### Claude Desktop (Stock Stdio Bridge)
+Stock Claude Desktop `claude_desktop_config.json` launches local stdio commands (`command`/`args`) rather than native remote `url` entries. Use `mcp-remote` as shown in [`docs/examples/mcp/claude-desktop.json`](examples/mcp/claude-desktop.json):
+```json
+{
+  "mcpServers": {
+    "pharmasoins": {
+      "command": "npx",
+      "args": ["-y", "mcp-remote", "https://pharmasoins.ca/mcp"]
+    }
+  }
+}
+```
 
 ### OpenCode / OpenChamber
 See [`docs/examples/mcp/opencode.json`](examples/mcp/opencode.json):
@@ -63,8 +73,37 @@ See [`docs/examples/mcp/opencode.json`](examples/mcp/opencode.json):
 }
 ```
 
-### Cursor & Generic Streamable HTTP Clients (VS Code, local Ollama / LM Studio bridges)
-See [`docs/examples/mcp/cursor.json`](examples/mcp/cursor.json) and [`docs/examples/mcp/generic-streamable-http.json`](examples/mcp/generic-streamable-http.json).
+### Cursor
+See [`docs/examples/mcp/cursor.json`](examples/mcp/cursor.json) (standard Cursor remote entry using `url`, without a `type` field):
+```json
+{
+  "mcpServers": {
+    "pharmasoins": {
+      "url": "https://pharmasoins.ca/mcp"
+    }
+  }
+}
+```
+
+### Reference Contract (Pseudoconfig for Custom Streamable HTTP Clients)
+See [`docs/examples/mcp/generic-streamable-http.json`](examples/mcp/generic-streamable-http.json). **Note:** This file is a reference specification showing the expected endpoint, transport, and `expectedContextGraphId` check—it is **not** a drop-in client config file.
+
+---
+
+## Self-Hosting / Local Fork Startup
+
+By default, `server.mjs` binds `AIPHARM_MCP_HOST=172.18.0.1` and port `AIPHARM_MCP_PORT=27133`. When running a fork locally on loopback:
+
+```bash
+# Required env vars in private .env or process environment (never commit real tokens):
+#   DKG_API_TOKEN=<your-dkg-node-token>
+#   AIPHARM_MCP_HOST=127.0.0.1
+#   AIPHARM_MCP_PORT=27133
+#   AIPHARM_PUBLIC_READ=true        # optional (defaults to true; or set AIPHARM_READER_TOKEN)
+AIPHARM_MCP_HOST=127.0.0.1 AIPHARM_MCP_PORT=27133 node --env-file=.env server.mjs
+```
+
+Then point any client URL above from `https://pharmasoins.ca/mcp` to `http://127.0.0.1:27133/mcp`.
 
 ---
 
@@ -80,6 +119,5 @@ To analyze a consultation file or review an algorithm safely:
 
 The **PharmaSoins context graph** separates **public metadata discovery** from **third-party PDF hosting**:
 
-- Public tools (`search_catalog`, `get_document`) index **document titles, authorities, categories, topics, and official URLs** so any AI harness can immediately locate the exact official guideline or PDF needed for a clinical decision.
+- Public tools (`search_catalog`, `get_document`) index **document titles, authorities, categories, topics, and official URLs** so any AI harness can immediately locate the exact official source page or PDF needed for a clinical decision.
 - Third-party documents that require a member login or carry no-republication/no-modification restrictions are **indexed by title, authority, and official URL** only—full downloaded PDFs remain on the pharmacist's local work computer and are never redistributed publicly on PharmaSoins servers without explicit authorization from the publisher.
-- If you self-host a fork (`git clone` + `node server.mjs`), point any example JSON URL to `http://127.0.0.1:<port>/mcp`.

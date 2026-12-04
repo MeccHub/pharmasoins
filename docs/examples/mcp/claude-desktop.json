@@ -1,8 +1,12 @@
 {
   "mcpServers": {
     "pharmasoins": {
-      "url": "https://pharmasoins.ca/mcp",
-      "transport": "streamable-http"
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-remote",
+        "https://pharmasoins.ca/mcp"
+      ]
     }
   }
 }
