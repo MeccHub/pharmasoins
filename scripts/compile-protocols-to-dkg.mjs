@@ -977,6 +977,29 @@ export function compileBillingScheduleToTriples(schedule) {
   triples.push(triple(root, `${PS}jurisdiction`, lit(schedule.jurisdiction)));
   triples.push(triple(root, `${PS}periodFrom`, lit(schedule.period.from)));
   triples.push(triple(root, `${PS}periodTo`, lit(schedule.period.to)));
+  if (schedule.agreementPeriod) {
+    triples.push(triple(root, `${PS}agreementPeriodFrom`, lit(schedule.agreementPeriod.from)));
+    triples.push(triple(root, `${PS}agreementPeriodTo`, lit(schedule.agreementPeriod.to)));
+  }
+  if (schedule.retroactivePayment) {
+    triples.push(triple(root, `${PS}retroactiveFrom`, lit(schedule.retroactivePayment.from)));
+    triples.push(triple(root, `${PS}retroactiveTo`, lit(schedule.retroactivePayment.to)));
+    if (schedule.retroactivePayment.note) addLocalized(triples, root, `${PS}retroactiveNote`, schedule.retroactivePayment.note);
+  }
+  (schedule.indexation ?? []).forEach((row, idx) => {
+    const iIri = iri(`${base}#indexation/${idx}`);
+    triples.push(triple(root, `${PS}hasIndexation`, iIri));
+    triples.push(triple(iIri, RDF_TYPE, iri(`${PS}Indexation`)));
+    triples.push(triple(iIri, DCTERMS_DATE, lit(row.effectiveDate)));
+    triples.push(triple(iIri, `${PS}pilulierPct`, typedLit(row.pilulierPct, XSD_DECIMAL)));
+    triples.push(triple(iIri, `${PS}clinicalPct`, typedLit(row.clinicalPct, XSD_DECIMAL)));
+    triples.push(triple(iIri, `${PS}otherPct`, typedLit(row.otherPct, XSD_DECIMAL)));
+  });
+  (schedule.indexationExclusions ?? []).forEach((item, idx) => {
+    const eIri = iri(`${base}#indexationExclusion/${idx}`);
+    triples.push(triple(root, `${PS}indexationExclusion`, eIri));
+    addLocalized(triples, eIri, RDFS_LABEL, item);
+  });
   triples.push(triple(root, `${PS}verificationStatus`, lit(schedule.verificationStatus)));
   triples.push(triple(root, `${PS}curationLabel`, lit(schedule.provenance.curationMode)));
   triples.push(triple(root, `${PS}humanVerification`, lit(schedule.provenance.humanVerification)));
@@ -1034,6 +1057,27 @@ export function compileBillingScheduleToTriples(schedule) {
     if (act.legalInstrument !== 'none' && instMap.has(act.legalInstrument)) {
       triples.push(triple(aIri, `${PS}legalInstrument`, instMap.get(act.legalInstrument)));
     }
+    (act.serviceCodes ?? []).forEach((sc, scIdx) => {
+      const scIri = iri(`${base}#act/${encodeURIComponent(act.id)}/serviceCode/${scIdx}`);
+      triples.push(triple(aIri, `${PS}hasServiceCode`, scIri));
+      triples.push(triple(scIri, RDF_TYPE, iri(`${PS}ServiceCode`)));
+      triples.push(triple(scIri, DCTERMS_ID, lit(sc.code)));
+      addLocalized(triples, scIri, RDFS_LABEL, sc.label);
+      (sc.serviceTypes ?? []).forEach((st, stIdx) => {
+        const stIri = iri(`${base}#act/${encodeURIComponent(act.id)}/serviceCode/${scIdx}/serviceType/${stIdx}`);
+        triples.push(triple(scIri, `${PS}hasServiceType`, stIri));
+        triples.push(triple(stIri, RDF_TYPE, iri(`${PS}ServiceType`)));
+        triples.push(triple(stIri, DCTERMS_ID, lit(st.code)));
+        addLocalized(triples, stIri, RDFS_LABEL, st.label);
+      });
+      (sc.interventionCodes ?? []).forEach((ic, icIdx) => {
+        const icIri = iri(`${base}#act/${encodeURIComponent(act.id)}/serviceCode/${scIdx}/interventionCode/${icIdx}`);
+        triples.push(triple(scIri, `${PS}hasInterventionCode`, icIri));
+        triples.push(triple(icIri, RDF_TYPE, iri(`${PS}InterventionCode`)));
+        triples.push(triple(icIri, DCTERMS_ID, lit(ic.code)));
+        addLocalized(triples, icIri, RDFS_LABEL, ic.label);
+      });
+    });
     addLocalizedList(aIri, 'billableWhen', act.billableWhen, act.id);
     addLocalizedList(aIri, 'notBillableWhen', act.notBillableWhen, act.id);
     addLocalizedList(aIri, 'limit', act.limits, act.id);

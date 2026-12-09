@@ -1307,6 +1307,93 @@ WHERE {
   return result;
 }
 
+async function fetchBillingScheduleMeta({ graphId, request = dkgRequest } = {}) {
+  const targetGraph = graphId || pharmasoinsGraphId();
+  const cacheKey = `meta:${targetGraph}`;
+  if (request === dkgRequest) {
+    const hit = billingIndexCache.get(cacheKey);
+    if (hit && hit.expiresAt > Date.now()) return { ...hit.data };
+  }
+
+  const rootIri = `${BILLING_BASE_PREFIX}${BILLING_SCHEDULE_ID}`;
+  const safeRoot = escapeSparqlString(rootIri);
+  const [managerRows, indexationRows, exclusionRows] = await Promise.all([
+    runSwmQuery(
+      `SELECT ?p ?o WHERE { <${safeRoot}> ?p ?o } LIMIT 120`,
+      { graphId: targetGraph, request },
+    ).catch(() => []),
+    runSwmQuery(
+      `PREFIX ps: <${PHARMASOINS_ONTOLOGY}>
+SELECT ?s ?p ?o WHERE {
+  <${safeRoot}> ps:hasIndexation ?s .
+  ?s ?p ?o .
+} LIMIT 120`,
+      { graphId: targetGraph, request },
+    ).catch(() => []),
+    runSwmQuery(
+      `PREFIX ps: <${PHARMASOINS_ONTOLOGY}>
+SELECT ?s ?label WHERE {
+  <${safeRoot}> ps:indexationExclusion ?s .
+  ?s <http://www.w3.org/2000/01/rdf-schema#label> ?label .
+} LIMIT 60`,
+      { graphId: targetGraph, request },
+    ).catch(() => []),
+  ]);
+
+  const meta = { agreementPeriod: null, retroactivePayment: null, indexation: [], indexationExclusions: [] };
+  const localized = new Map();
+  for (const row of managerRows) {
+    const predicate = decodeBinding(row.p);
+    const object = decodeBinding(row.o);
+    if (!predicate) continue;
+    if (predicate.endsWith("agreementPeriodFrom")) meta.agreementPeriod = { ...(meta.agreementPeriod || {}), from: object };
+    else if (predicate.endsWith("agreementPeriodTo")) meta.agreementPeriod = { ...(meta.agreementPeriod || {}), to: object };
+    else if (predicate.endsWith("retroactiveFrom")) meta.retroactivePayment = { ...(meta.retroactivePayment || {}), from: object };
+    else if (predicate.endsWith("retroactiveTo")) meta.retroactivePayment = { ...(meta.retroactivePayment || {}), to: object };
+    else if (predicate.endsWith("retroactiveNote")) {
+      const lang = bindingLang(row.o) || "und";
+      if (!localized.has("note")) localized.set("note", {});
+      localized.get("note")[lang] = sanitizeSwmText(object, 300);
+    }
+  }
+  if (localized.has("note")) meta.retroactivePayment = { ...(meta.retroactivePayment || {}), note: localized.get("note") };
+
+  const indexation = new Map();
+  for (const row of indexationRows) {
+    const subject = decodeBinding(row.s);
+    const predicate = decodeBinding(row.p);
+    const object = decodeBinding(row.o);
+    if (!subject || !predicate) continue;
+    const idx = subject.split("#indexation/")[1];
+    if (!idx) continue;
+    if (!indexation.has(idx)) indexation.set(idx, {});
+    const rec = indexation.get(idx);
+    if (predicate === "http://purl.org/dc/terms/date") rec.effectiveDate = object;
+    else if (predicate.endsWith("pilulierPct")) rec.pilulierPct = Number(object);
+    else if (predicate.endsWith("clinicalPct")) rec.clinicalPct = Number(object);
+    else if (predicate.endsWith("otherPct")) rec.otherPct = Number(object);
+  }
+  meta.indexation = [...indexation.values()].sort((a, b) => String(a.effectiveDate).localeCompare(String(b.effectiveDate)));
+
+  const exclusions = new Map();
+  for (const row of exclusionRows) {
+    const subject = decodeBinding(row.s);
+    if (!subject) continue;
+    const idx = subject.split("#indexationExclusion/")[1];
+    if (idx === undefined) continue;
+    if (!exclusions.has(idx)) exclusions.set(idx, {});
+    const lang = bindingLang(row.label) || "und";
+    const value = sanitizeSwmText(decodeBinding(row.label), 300);
+    if (value && !exclusions.get(idx)[lang]) exclusions.get(idx)[lang] = value;
+  }
+  meta.indexationExclusions = [...exclusions.values()]
+    .map((v) => v.fr ?? v.en ?? Object.values(v)[0])
+    .filter(Boolean);
+
+  if (request === dkgRequest) billingIndexCache.set(cacheKey, { expiresAt: Date.now() + INDEX_CACHE_TTL_MS, data: meta });
+  return meta;
+}
+
 export async function listBillingActs({
   query = "",
   category = "",
@@ -1326,7 +1413,10 @@ export async function listBillingActs({
   const safeOffset = Math.max(0, Math.min(Number(offset) || 0, 5000));
   const targetGraph = graphId || pharmasoinsGraphId();
 
-  const index = await fetchBillingIndex({ graphId: targetGraph, language, request });
+  const [index, schedule] = await Promise.all([
+    fetchBillingIndex({ graphId: targetGraph, language, request }),
+    fetchBillingScheduleMeta({ graphId: targetGraph, request }).catch(() => null),
+  ]);
   const terms = expandClinicalTerms([cleanQuery, cleanCategory, cleanInstrument, cleanClaimability].filter(Boolean));
 
   let acts = index.map((act) => {
@@ -1348,6 +1438,7 @@ export async function listBillingActs({
     total: acts.length,
     limit: safeLimit,
     offset: safeOffset,
+    schedule,
     acts: acts.slice(safeOffset, safeOffset + safeLimit),
     warning: PHARMASOINS_CURATION_WARNING,
   };
@@ -1396,6 +1487,11 @@ SELECT ?act WHERE {
     citations: [],
   };
   const listNodes = { billableWhen: new Map(), notBillableWhen: new Map(), limit: new Map(), note: new Map() };
+  const serviceCodes = new Map();
+  const ensureServiceCode = (idx) => {
+    if (!serviceCodes.has(idx)) serviceCodes.set(idx, { code: "", label: {}, serviceTypes: new Map(), interventionCodes: new Map() });
+    return serviceCodes.get(idx);
+  };
   let found = false;
 
   const putListValue = (bucket, nodeUri, raw) => {
@@ -1427,9 +1523,35 @@ SELECT ?act WHERE {
         default: break;
       }
     } else if (subject.startsWith(`${baseUri}/`)) {
-      if (predicate !== "http://www.w3.org/2000/01/rdf-schema#label") continue;
       const suffix = subject.slice(baseUri.length + 1);
-      const bucket = suffix.split("/")[0];
+      const segments = suffix.split("/");
+      if (segments[0] === "serviceCode") {
+        const sc = ensureServiceCode(Number(segments[1]));
+        const isIdentifier = predicate === "http://purl.org/dc/terms/identifier";
+        const isLabel = predicate === "http://www.w3.org/2000/01/rdf-schema#label";
+        if (segments.length === 2) {
+          if (isIdentifier) sc.code = sanitizeSwmText(decodeBinding(row.o), 8) || sc.code;
+          else if (isLabel) {
+            const lang = bindingLang(row.o) || "und";
+            const val = sanitizeSwmText(decodeBinding(row.o), 300);
+            if (val && !sc.label[lang]) sc.label[lang] = val;
+          }
+        } else if (segments[2] === "serviceType" || segments[2] === "interventionCode") {
+          const target = segments[2] === "serviceType" ? sc.serviceTypes : sc.interventionCodes;
+          const idx = Number(segments[3]);
+          if (!target.has(idx)) target.set(idx, { code: "", label: {} });
+          const entry = target.get(idx);
+          if (isIdentifier) entry.code = sanitizeSwmText(decodeBinding(row.o), 8) || entry.code;
+          else if (isLabel) {
+            const lang = bindingLang(row.o) || "und";
+            const val = sanitizeSwmText(decodeBinding(row.o), 300);
+            if (val && !entry.label[lang]) entry.label[lang] = val;
+          }
+        }
+        continue;
+      }
+      if (predicate !== "http://www.w3.org/2000/01/rdf-schema#label") continue;
+      const bucket = segments[0];
       if (Object.prototype.hasOwnProperty.call(BILLING_LIST_PREDICATES, bucket)) putListValue(bucket, subject, row.o);
     }
   }
@@ -1440,6 +1562,21 @@ SELECT ?act WHERE {
     const key = BILLING_LIST_PREDICATES[bucket];
     act[key] = [...nodes.values()].map((v) => v[language] ?? v.fr ?? v.en ?? Object.values(v)[0]).filter(Boolean);
   }
+
+  act.serviceCodes = [...serviceCodes.entries()]
+    .sort((a, b) => a[0] - b[0])
+    .map(([, sc]) => ({
+      code: sc.code,
+      label: sc.label[language] ?? sc.label.fr ?? sc.label.en ?? "",
+      serviceTypes: [...sc.serviceTypes.entries()].sort((a, b) => a[0] - b[0]).map(([, st]) => ({
+        code: st.code,
+        label: st.label[language] ?? st.label.fr ?? st.label.en ?? "",
+      })),
+      interventionCodes: [...sc.interventionCodes.entries()].sort((a, b) => a[0] - b[0]).map(([, ic]) => ({
+        code: ic.code,
+        label: ic.label[language] ?? ic.label.fr ?? ic.label.en ?? "",
+      })),
+    }));
 
   try {
     const citeRows = await runSwmQuery(

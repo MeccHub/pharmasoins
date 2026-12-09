@@ -204,15 +204,19 @@ A second clean-room asset reconstructs the **fee facts** — amounts, units, leg
 | Item | Value |
 |---|---|
 | File | [`protocols/billing/quebec-pharmacy-fee-schedule.json`](protocols/billing/quebec-pharmacy-fee-schedule.json) |
-| Period | 2026-04-01 → 2027-03-31 |
-| Acts | 35 across 17 categories |
+| Period | 2026-04-01 → 2027-03-31 (agreement 2025-04-01 → 2030-03-31) |
+| Acts | 37 across 17 categories |
 | Amounts | $0.00 – $53.65 |
-| Claimability split | 24 `claimable`, 7 `verify-criteria`, 4 `non-claimable` |
+| Claimability split | 24 `claimable`, 9 `verify-criteria`, 4 `non-claimable` |
 | Legal instruments | `lam` (Loi sur l'assurance médicaments), `rgam` (Règlement sur l'assurance médicaments) |
-| Primary citations | LégisQuébec (LAM, RGAM), Entente 2025-2030, OPQ PL 67 + designated substances, RAMQ Liste des médicaments and Manuel des pharmaciens |
-| DKG triples | 1,240 (`billing-quebec-pharmacy-fee-schedule`) |
+| Billing codes | Service codes + intervention codes (rules 22, 27, 30, 31, 32, 36, 38, 44) |
+| Indexation | 5 annual rows (pilulier, clinical rules 30–41, other tariffs) with exclusions |
+| Primary citations | LégisQuébec (LAM, RGAM), Entente 2025-2030, OPQ PL 67 + designated substances, RAMQ Liste and Manuel, RAMQ news of 2026-11-25 |
+| DKG triples | 2,222 (`billing-quebec-pharmacy-fee-schedule`) |
 
-Coverage: prolongation (≤30 d / >30 d), therapeutic substitution and financial-reason substitution, administration (demonstration, treatment pen/non-pen, vaccination, emergency), laboratory tests (ordering vs PUC execution), common-condition assessment (base and zona/influenza/COVID higher rate), preventive prescribing, medication adjustment, chronic prescription, chronic disease management, anticoagulation management, deprescribing, palliative care, oncology, post-hospitalization, pharmacist opinion, naloxone teaching, and consultation requests.
+Coverage: prolongation (≤30 d / >30 d), therapeutic substitution and financial-reason substitution, administration (demonstration, treatment pen/non-pen, vaccination, emergency), laboratory tests (ordering vs PUC execution), common-condition assessment (base and zona/influenza/COVID higher rate), preventive prescribing, medication adjustment, chronic prescription, chronic disease management, anticoagulation management, deprescribing, palliative care, oncology, post-hospitalization, pharmacist opinion, naloxone teaching, consultation requests, syringe/spacer supply (rule 22), and catheter-irrigation syringe preparation (rule 27).
+
+The 2026-11-25 RAMQ bulletin adds the operational layer: retroactive payments for 2025-04-01 → 2026-12-08, annual indexation (2.75/2.50/2.50/2.25/2.25 % pilulier; 4.35/4.50/6.15/5.05/3.89 % clinical; 4.35/4.50/4.10/2.56/2.43 % other), the **V/A–V/B–V/C** service-code mapping for rules 30–31, **W2** with intervention codes KA–KN (now including generalized anxiety, major depression, and heart failure/coronary disease), **FT** administration (pen vs other; cognitive vs physical/sensory), **AD** adjustment (JQ/JR/JJ, 4-per-day cap abolished), **PC** chronic prescription, **ON** oncology, and **F/LG** + **Q/A** for rules 22–27.
 
 **Agent use:** `list_billing_acts` / `get_billing_act` (MCP), `GET /api/billing` (REST), and `semantic_clinical_search.matchedBillingActs` feed `dkgKnowledgeContext.billingActs` into the pharmacist analysis prompt, which is instructed to ground `claimability` in those acts while never asserting automatic billing eligibility.
 

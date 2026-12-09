@@ -81,6 +81,12 @@ function makeMinimalSchedule() {
         notes: [],
         citationRefs: ['rgam'],
         relatedRuleCodes: [],
+        serviceCodes: [{
+          code: 'V',
+          label: { fr: 'Code de service V', en: 'Service code V' },
+          serviceTypes: [{ code: 'A', label: { fr: 'Évaluation', en: 'Assessment' } }],
+          interventionCodes: [{ code: 'GO', label: { fr: 'Autres annexe I', en: 'Other Schedule I' } }],
+        }],
       },
     ],
   };
@@ -91,7 +97,9 @@ test('validateBillingSchedule accepts the committed schedule and rejects unsafe 
   assert.deepEqual(validateBillingSchedule(committed), { ok: true, errors: [] });
 
   const summary = summarizeBillingSchedule(committed);
-  assert.equal(summary.totalActs, 35);
+  assert.equal(summary.totalActs, 37);
+  assert.equal(committed.indexation.length, 5);
+  assert.ok(committed.acts.some((a) => a.id === 'fourniture-seringues-aiguilles'));
   assert.equal(summary.maxFeeCad, 53.65);
   assert.equal(summary.byClaimability['non-claimable'], 4);
 
@@ -131,6 +139,9 @@ test('compileBillingScheduleToTriples emits BillingAct, fee, instrument, and nes
   assert.match(text, new RegExp(`${base}#act/prolongation-plus-30-jours`));
   assert.match(text, /#instrument\/rgam/);
   assert.match(text, /#act\/prolongation-plus-30-jours\/billableWhen\/0/);
+  assert.match(text, /ServiceCode/);
+  assert.match(text, /InterventionCode/);
+  assert.match(text, /#act\/prolongation-plus-30-jours\/serviceCode\/0/);
 
   const tmp = fs.mkdtempSync(path.join(ROOT, '.tmp-billing-'));
   try {
@@ -250,6 +261,8 @@ test('pharmasoins-graph, server (/api/billing & /mcp), and dkg-rag expose fee-sc
   assert.deepEqual(detail.act.billableWhen, [act.billableWhen[0].fr]);
   assert.deepEqual(detail.act.limits, [act.limits[0].fr]);
   assert.equal(detail.act.citations[0].url, schedule.citations[0].url);
+  assert.equal(detail.act.serviceCodes[0].code, 'V');
+  assert.equal(detail.act.serviceCodes[0].interventionCodes[0].code, 'GO');
 
   const sem = await searchClinicalKnowledge({ query: 'prolongation ordonnance', includeCatalog: false, request: mockRequest });
   assert.equal(sem.matchedBillingActs.length, 1);

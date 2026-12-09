@@ -101,6 +101,13 @@
       "title": "Manuel des pharmaciens — honoraires, codes et modalités de réclamation",
       "url": "https://www.ramq.gouv.qc.ca/fr/professionnels/pharmaciens/manuel-pharmaciens",
       "publishedDate": "2026-12-08"
+    },
+    {
+      "id": "ramq-news-entente-2025-2030",
+      "authority": "RAMQ",
+      "title": "Renouvellement de l’Entente des pharmaciens 2025-2030 (actualité du 25 novembre 2026)",
+      "url": "https://www.ramq.gouv.qc.ca/fr/professionnels/actualites/2026-11-25/renouvellement-entente-pharmaciens-2025-2030",
+      "publishedDate": "2026-11-25"
     }
   ],
   "acts": [
@@ -456,7 +463,41 @@
         "ramq-liste-medicaments",
         "ramq-manuel-pharmaciens"
       ],
-      "relatedRuleCodes": []
+      "relatedRuleCodes": [],
+      "serviceCodes": [
+        {
+          "code": "FT",
+          "label": {
+            "fr": "Administration à des fins de traitement",
+            "en": "Administration for treatment purposes"
+          },
+          "serviceTypes": [
+            {
+              "code": "A",
+              "label": {
+                "fr": "Stylos injecteurs",
+                "en": "Injection pens"
+              }
+            }
+          ],
+          "interventionCodes": [
+            {
+              "code": "FG",
+              "label": {
+                "fr": "Présence de problèmes cognitifs",
+                "en": "Cognitive problems"
+              }
+            },
+            {
+              "code": "FH",
+              "label": {
+                "fr": "Présence de handicaps physiques ou sensoriels",
+                "en": "Physical or sensory disability"
+              }
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "administration-traitement-hors-stylo",
@@ -515,7 +556,41 @@
         "ramq-liste-medicaments",
         "ramq-manuel-pharmaciens"
       ],
-      "relatedRuleCodes": []
+      "relatedRuleCodes": [],
+      "serviceCodes": [
+        {
+          "code": "FT",
+          "label": {
+            "fr": "Administration à des fins de traitement",
+            "en": "Administration for treatment purposes"
+          },
+          "serviceTypes": [
+            {
+              "code": "B",
+              "label": {
+                "fr": "Autres que stylos injecteurs",
+                "en": "Other than injection pens"
+              }
+            }
+          ],
+          "interventionCodes": [
+            {
+              "code": "FG",
+              "label": {
+                "fr": "Présence de problèmes cognitifs",
+                "en": "Cognitive problems"
+              }
+            },
+            {
+              "code": "FH",
+              "label": {
+                "fr": "Présence de handicaps physiques ou sensoriels",
+                "en": "Physical or sensory disability"
+              }
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "administration-vaccination-pharmacien",
@@ -842,6 +917,145 @@
       ],
       "relatedRuleCodes": [
         "Règle 30"
+      ],
+      "serviceCodes": [
+        {
+          "code": "V",
+          "label": {
+            "fr": "Prescription d’un médicament pour un problème de santé courant ou amorce d’une thérapie préventive",
+            "en": "Prescribing for a common health problem or preventive therapy initiation"
+          },
+          "serviceTypes": [
+            {
+              "code": "A",
+              "label": {
+                "fr": "Évaluation du besoin de prescrire",
+                "en": "Prescribing-need assessment"
+              }
+            }
+          ],
+          "interventionCodes": [
+            {
+              "code": "GC",
+              "label": {
+                "fr": "Acné",
+                "en": "Acne"
+              }
+            },
+            {
+              "code": "GI",
+              "label": {
+                "fr": "Aphtes buccaux",
+                "en": "Mouth ulcers"
+              }
+            },
+            {
+              "code": "GM",
+              "label": {
+                "fr": "Candidose cutanée",
+                "en": "Cutaneous candidiasis"
+              }
+            },
+            {
+              "code": "GN",
+              "label": {
+                "fr": "Candidose orale",
+                "en": "Oral candidiasis"
+              }
+            },
+            {
+              "code": "GG",
+              "label": {
+                "fr": "Conjonctivite allergique",
+                "en": "Allergic conjunctivitis"
+              }
+            },
+            {
+              "code": "GF",
+              "label": {
+                "fr": "Dermatite atopique",
+                "en": "Atopic dermatitis"
+              }
+            },
+            {
+              "code": "HN",
+              "label": {
+                "fr": "Dermatite de contact allergique",
+                "en": "Allergic contact dermatitis"
+              }
+            },
+            {
+              "code": "GJ",
+              "label": {
+                "fr": "Dysménorrhée primaire",
+                "en": "Primary dysmenorrhea"
+              }
+            },
+            {
+              "code": "HO",
+              "label": {
+                "fr": "Dyspepsie et reflux gastro-œsophagien",
+                "en": "Dyspepsia and GERD"
+              }
+            },
+            {
+              "code": "GE",
+              "label": {
+                "fr": "Érythème fessier",
+                "en": "Diaper rash"
+              }
+            },
+            {
+              "code": "GK",
+              "label": {
+                "fr": "Hémorroïdes",
+                "en": "Hemorrhoids"
+              }
+            },
+            {
+              "code": "GB",
+              "label": {
+                "fr": "Herpès labial",
+                "en": "Cold sores"
+              }
+            },
+            {
+              "code": "HQ",
+              "label": {
+                "fr": "Nausées et vomissements excluant le mal des transports",
+                "en": "Nausea and vomiting excluding motion sickness"
+              }
+            },
+            {
+              "code": "HG",
+              "label": {
+                "fr": "Pédiculose",
+                "en": "Pediculosis"
+              }
+            },
+            {
+              "code": "GA",
+              "label": {
+                "fr": "Rhinite allergique",
+                "en": "Allergic rhinitis"
+              }
+            },
+            {
+              "code": "GD",
+              "label": {
+                "fr": "Vaginite à levure",
+                "en": "Yeast vaginitis"
+              }
+            },
+            {
+              "code": "GO",
+              "label": {
+                "fr": "Autres (médicament d’annexe I)",
+                "en": "Other (Schedule I drug)"
+              }
+            }
+          ]
+        }
       ]
     },
     {
@@ -902,6 +1116,47 @@
       ],
       "relatedRuleCodes": [
         "Règle 30"
+      ],
+      "serviceCodes": [
+        {
+          "code": "V",
+          "label": {
+            "fr": "Prescription d’un médicament pour un problème de santé courant",
+            "en": "Prescribing for a common health problem"
+          },
+          "serviceTypes": [
+            {
+              "code": "C",
+              "label": {
+                "fr": "Zona, influenza ou COVID-19",
+                "en": "Shingles, influenza, or COVID-19"
+              }
+            }
+          ],
+          "interventionCodes": [
+            {
+              "code": "GY",
+              "label": {
+                "fr": "Herpès zoster, sauf signes et symptômes à la tête",
+                "en": "Herpes zoster, except head signs and symptoms"
+              }
+            },
+            {
+              "code": "GZ",
+              "label": {
+                "fr": "Traitement antiviral contre l’influenza",
+                "en": "Antiviral treatment for influenza"
+              }
+            },
+            {
+              "code": "GX",
+              "label": {
+                "fr": "Traitement contre la maladie à coronavirus",
+                "en": "Treatment for COVID-19"
+              }
+            }
+          ]
+        }
       ]
     },
     {
@@ -964,6 +1219,82 @@
       ],
       "relatedRuleCodes": [
         "Règle 31"
+      ],
+      "serviceCodes": [
+        {
+          "code": "V",
+          "label": {
+            "fr": "Amorce d’une thérapie médicamenteuse à titre préventif",
+            "en": "Preventive medication therapy initiation"
+          },
+          "serviceTypes": [
+            {
+              "code": "B",
+              "label": {
+                "fr": "Amorce préventive",
+                "en": "Preventive initiation"
+              }
+            }
+          ],
+          "interventionCodes": [
+            {
+              "code": "HE",
+              "label": {
+                "fr": "Cessation tabagique (nicotine)",
+                "en": "Smoking cessation (nicotine)"
+              }
+            },
+            {
+              "code": "HT",
+              "label": {
+                "fr": "Cessation tabagique (bupropion)",
+                "en": "Smoking cessation (bupropion)"
+              }
+            },
+            {
+              "code": "HU",
+              "label": {
+                "fr": "Cessation tabagique (varénicline)",
+                "en": "Smoking cessation (varenicline)"
+              }
+            },
+            {
+              "code": "HA",
+              "label": {
+                "fr": "Diarrhée du voyageur",
+                "en": "Traveller’s diarrhea"
+              }
+            },
+            {
+              "code": "HC",
+              "label": {
+                "fr": "Supplémentation vitaminique en périnatalité",
+                "en": "Perinatal vitamin supplementation"
+              }
+            },
+            {
+              "code": "HR",
+              "label": {
+                "fr": "Prévention des nausées et vomissements excluant le mal des transports",
+                "en": "Prevention of nausea and vomiting excluding motion sickness"
+              }
+            },
+            {
+              "code": "HW",
+              "label": {
+                "fr": "Prophylaxie – risque de complications liées au coronavirus",
+                "en": "Prophylaxis – COVID-19 complication risk"
+              }
+            },
+            {
+              "code": "GP",
+              "label": {
+                "fr": "Autres (médicament d’annexe I)",
+                "en": "Other (Schedule I drug)"
+              }
+            }
+          ]
+        }
       ]
     },
     {
@@ -1088,6 +1419,39 @@
       ],
       "relatedRuleCodes": [
         "Règle 38"
+      ],
+      "serviceCodes": [
+        {
+          "code": "AD",
+          "label": {
+            "fr": "Modification d’une thérapie médicamenteuse",
+            "en": "Medication therapy modification"
+          },
+          "serviceTypes": [],
+          "interventionCodes": [
+            {
+              "code": "JQ",
+              "label": {
+                "fr": "Ajuster la thérapie médicamenteuse",
+                "en": "Adjust medication therapy"
+              }
+            },
+            {
+              "code": "JR",
+              "label": {
+                "fr": "Suspendre la thérapie médicamenteuse",
+                "en": "Suspend medication therapy"
+              }
+            },
+            {
+              "code": "JJ",
+              "label": {
+                "fr": "Cesser la thérapie médicamenteuse",
+                "en": "Discontinue medication therapy"
+              }
+            }
+          ]
+        }
       ]
     },
     {
@@ -1145,6 +1509,10 @@
         {
           "fr": "La facturation de l'ajustement demeure distincte de celle de la prescription.",
           "en": "Adjustment billing remains distinct from prescription billing."
+        },
+        {
+          "fr": "Depuis le 9 décembre 2026, la limite de 4 interventions facturables par jour pour la règle 38 est abolie.",
+          "en": "Since December 9, 2026, the cap of 4 billable rule-38 interventions per day was removed."
         }
       ],
       "citationRefs": [
@@ -1154,6 +1522,17 @@
       ],
       "relatedRuleCodes": [
         "Règle 38"
+      ],
+      "serviceCodes": [
+        {
+          "code": "PC",
+          "label": {
+            "fr": "Prescription maladie chronique diagnostiquée",
+            "en": "Prescription for a diagnosed chronic disease"
+          },
+          "serviceTypes": [],
+          "interventionCodes": []
+        }
       ]
     },
     {
@@ -1211,6 +1590,124 @@
       ],
       "relatedRuleCodes": [
         "Règle 32"
+      ],
+      "serviceCodes": [
+        {
+          "code": "W2",
+          "label": {
+            "fr": "Prise en charge maladie chronique diagnostiquée",
+            "en": "Diagnosed chronic disease management"
+          },
+          "serviceTypes": [
+            {
+              "code": "A",
+              "label": {
+                "fr": "Rencontre initiale",
+                "en": "Initial encounter"
+              }
+            },
+            {
+              "code": "B",
+              "label": {
+                "fr": "Rencontre de suivi",
+                "en": "Follow-up encounter"
+              }
+            },
+            {
+              "code": "Z",
+              "label": {
+                "fr": "Arrêt de la prise en charge",
+                "en": "Management discontinuation"
+              }
+            }
+          ],
+          "interventionCodes": [
+            {
+              "code": "KA",
+              "label": {
+                "fr": "Hypertension artérielle",
+                "en": "Hypertension"
+              }
+            },
+            {
+              "code": "KB",
+              "label": {
+                "fr": "Dyslipidémie",
+                "en": "Dyslipidemia"
+              }
+            },
+            {
+              "code": "KC",
+              "label": {
+                "fr": "Hypothyroïdie",
+                "en": "Hypothyroidism"
+              }
+            },
+            {
+              "code": "KD",
+              "label": {
+                "fr": "Diabète non traité avec de l’insuline",
+                "en": "Diabetes not treated with insulin"
+              }
+            },
+            {
+              "code": "KE",
+              "label": {
+                "fr": "Traitement prophylactique de la migraine",
+                "en": "Migraine prophylaxis"
+              }
+            },
+            {
+              "code": "KF",
+              "label": {
+                "fr": "Diabète traité avec de l’insuline",
+                "en": "Diabetes treated with insulin"
+              }
+            },
+            {
+              "code": "KH",
+              "label": {
+                "fr": "Douleur chronique",
+                "en": "Chronic pain"
+              }
+            },
+            {
+              "code": "KI",
+              "label": {
+                "fr": "Asthme",
+                "en": "Asthma"
+              }
+            },
+            {
+              "code": "KJ",
+              "label": {
+                "fr": "Maladie pulmonaire obstructive chronique",
+                "en": "COPD"
+              }
+            },
+            {
+              "code": "KL",
+              "label": {
+                "fr": "Trouble d’anxiété généralisé",
+                "en": "Generalized anxiety disorder"
+              }
+            },
+            {
+              "code": "KM",
+              "label": {
+                "fr": "Trouble dépressif majeur",
+                "en": "Major depressive disorder"
+              }
+            },
+            {
+              "code": "KN",
+              "label": {
+                "fr": "Insuffisance cardiaque et coronarienne sans suivi spécialisé",
+                "en": "Heart failure and coronary disease without specialized follow-up"
+              }
+            }
+          ]
+        }
       ]
     },
     {
@@ -1258,6 +1755,124 @@
       ],
       "relatedRuleCodes": [
         "Règle 32"
+      ],
+      "serviceCodes": [
+        {
+          "code": "W2",
+          "label": {
+            "fr": "Prise en charge maladie chronique diagnostiquée",
+            "en": "Diagnosed chronic disease management"
+          },
+          "serviceTypes": [
+            {
+              "code": "A",
+              "label": {
+                "fr": "Rencontre initiale",
+                "en": "Initial encounter"
+              }
+            },
+            {
+              "code": "B",
+              "label": {
+                "fr": "Rencontre de suivi",
+                "en": "Follow-up encounter"
+              }
+            },
+            {
+              "code": "Z",
+              "label": {
+                "fr": "Arrêt de la prise en charge",
+                "en": "Management discontinuation"
+              }
+            }
+          ],
+          "interventionCodes": [
+            {
+              "code": "KA",
+              "label": {
+                "fr": "Hypertension artérielle",
+                "en": "Hypertension"
+              }
+            },
+            {
+              "code": "KB",
+              "label": {
+                "fr": "Dyslipidémie",
+                "en": "Dyslipidemia"
+              }
+            },
+            {
+              "code": "KC",
+              "label": {
+                "fr": "Hypothyroïdie",
+                "en": "Hypothyroidism"
+              }
+            },
+            {
+              "code": "KD",
+              "label": {
+                "fr": "Diabète non traité avec de l’insuline",
+                "en": "Diabetes not treated with insulin"
+              }
+            },
+            {
+              "code": "KE",
+              "label": {
+                "fr": "Traitement prophylactique de la migraine",
+                "en": "Migraine prophylaxis"
+              }
+            },
+            {
+              "code": "KF",
+              "label": {
+                "fr": "Diabète traité avec de l’insuline",
+                "en": "Diabetes treated with insulin"
+              }
+            },
+            {
+              "code": "KH",
+              "label": {
+                "fr": "Douleur chronique",
+                "en": "Chronic pain"
+              }
+            },
+            {
+              "code": "KI",
+              "label": {
+                "fr": "Asthme",
+                "en": "Asthma"
+              }
+            },
+            {
+              "code": "KJ",
+              "label": {
+                "fr": "Maladie pulmonaire obstructive chronique",
+                "en": "COPD"
+              }
+            },
+            {
+              "code": "KL",
+              "label": {
+                "fr": "Trouble d’anxiété généralisé",
+                "en": "Generalized anxiety disorder"
+              }
+            },
+            {
+              "code": "KM",
+              "label": {
+                "fr": "Trouble dépressif majeur",
+                "en": "Major depressive disorder"
+              }
+            },
+            {
+              "code": "KN",
+              "label": {
+                "fr": "Insuffisance cardiaque et coronarienne sans suivi spécialisé",
+                "en": "Heart failure and coronary disease without specialized follow-up"
+              }
+            }
+          ]
+        }
       ]
     },
     {
@@ -1310,6 +1925,124 @@
       ],
       "relatedRuleCodes": [
         "Règle 32"
+      ],
+      "serviceCodes": [
+        {
+          "code": "W2",
+          "label": {
+            "fr": "Prise en charge maladie chronique diagnostiquée",
+            "en": "Diagnosed chronic disease management"
+          },
+          "serviceTypes": [
+            {
+              "code": "A",
+              "label": {
+                "fr": "Rencontre initiale",
+                "en": "Initial encounter"
+              }
+            },
+            {
+              "code": "B",
+              "label": {
+                "fr": "Rencontre de suivi",
+                "en": "Follow-up encounter"
+              }
+            },
+            {
+              "code": "Z",
+              "label": {
+                "fr": "Arrêt de la prise en charge",
+                "en": "Management discontinuation"
+              }
+            }
+          ],
+          "interventionCodes": [
+            {
+              "code": "KA",
+              "label": {
+                "fr": "Hypertension artérielle",
+                "en": "Hypertension"
+              }
+            },
+            {
+              "code": "KB",
+              "label": {
+                "fr": "Dyslipidémie",
+                "en": "Dyslipidemia"
+              }
+            },
+            {
+              "code": "KC",
+              "label": {
+                "fr": "Hypothyroïdie",
+                "en": "Hypothyroidism"
+              }
+            },
+            {
+              "code": "KD",
+              "label": {
+                "fr": "Diabète non traité avec de l’insuline",
+                "en": "Diabetes not treated with insulin"
+              }
+            },
+            {
+              "code": "KE",
+              "label": {
+                "fr": "Traitement prophylactique de la migraine",
+                "en": "Migraine prophylaxis"
+              }
+            },
+            {
+              "code": "KF",
+              "label": {
+                "fr": "Diabète traité avec de l’insuline",
+                "en": "Diabetes treated with insulin"
+              }
+            },
+            {
+              "code": "KH",
+              "label": {
+                "fr": "Douleur chronique",
+                "en": "Chronic pain"
+              }
+            },
+            {
+              "code": "KI",
+              "label": {
+                "fr": "Asthme",
+                "en": "Asthma"
+              }
+            },
+            {
+              "code": "KJ",
+              "label": {
+                "fr": "Maladie pulmonaire obstructive chronique",
+                "en": "COPD"
+              }
+            },
+            {
+              "code": "KL",
+              "label": {
+                "fr": "Trouble d’anxiété généralisé",
+                "en": "Generalized anxiety disorder"
+              }
+            },
+            {
+              "code": "KM",
+              "label": {
+                "fr": "Trouble dépressif majeur",
+                "en": "Major depressive disorder"
+              }
+            },
+            {
+              "code": "KN",
+              "label": {
+                "fr": "Insuffisance cardiaque et coronarienne sans suivi spécialisé",
+                "en": "Heart failure and coronary disease without specialized follow-up"
+              }
+            }
+          ]
+        }
       ]
     },
     {
@@ -1353,6 +2086,124 @@
       ],
       "relatedRuleCodes": [
         "Règle 32"
+      ],
+      "serviceCodes": [
+        {
+          "code": "W2",
+          "label": {
+            "fr": "Prise en charge maladie chronique diagnostiquée",
+            "en": "Diagnosed chronic disease management"
+          },
+          "serviceTypes": [
+            {
+              "code": "A",
+              "label": {
+                "fr": "Rencontre initiale",
+                "en": "Initial encounter"
+              }
+            },
+            {
+              "code": "B",
+              "label": {
+                "fr": "Rencontre de suivi",
+                "en": "Follow-up encounter"
+              }
+            },
+            {
+              "code": "Z",
+              "label": {
+                "fr": "Arrêt de la prise en charge",
+                "en": "Management discontinuation"
+              }
+            }
+          ],
+          "interventionCodes": [
+            {
+              "code": "KA",
+              "label": {
+                "fr": "Hypertension artérielle",
+                "en": "Hypertension"
+              }
+            },
+            {
+              "code": "KB",
+              "label": {
+                "fr": "Dyslipidémie",
+                "en": "Dyslipidemia"
+              }
+            },
+            {
+              "code": "KC",
+              "label": {
+                "fr": "Hypothyroïdie",
+                "en": "Hypothyroidism"
+              }
+            },
+            {
+              "code": "KD",
+              "label": {
+                "fr": "Diabète non traité avec de l’insuline",
+                "en": "Diabetes not treated with insulin"
+              }
+            },
+            {
+              "code": "KE",
+              "label": {
+                "fr": "Traitement prophylactique de la migraine",
+                "en": "Migraine prophylaxis"
+              }
+            },
+            {
+              "code": "KF",
+              "label": {
+                "fr": "Diabète traité avec de l’insuline",
+                "en": "Diabetes treated with insulin"
+              }
+            },
+            {
+              "code": "KH",
+              "label": {
+                "fr": "Douleur chronique",
+                "en": "Chronic pain"
+              }
+            },
+            {
+              "code": "KI",
+              "label": {
+                "fr": "Asthme",
+                "en": "Asthma"
+              }
+            },
+            {
+              "code": "KJ",
+              "label": {
+                "fr": "Maladie pulmonaire obstructive chronique",
+                "en": "COPD"
+              }
+            },
+            {
+              "code": "KL",
+              "label": {
+                "fr": "Trouble d’anxiété généralisé",
+                "en": "Generalized anxiety disorder"
+              }
+            },
+            {
+              "code": "KM",
+              "label": {
+                "fr": "Trouble dépressif majeur",
+                "en": "Major depressive disorder"
+              }
+            },
+            {
+              "code": "KN",
+              "label": {
+                "fr": "Insuffisance cardiaque et coronarienne sans suivi spécialisé",
+                "en": "Heart failure and coronary disease without specialized follow-up"
+              }
+            }
+          ]
+        }
       ]
     },
     {
@@ -1406,6 +2257,124 @@
       ],
       "relatedRuleCodes": [
         "Règle 32"
+      ],
+      "serviceCodes": [
+        {
+          "code": "W2",
+          "label": {
+            "fr": "Prise en charge maladie chronique diagnostiquée",
+            "en": "Diagnosed chronic disease management"
+          },
+          "serviceTypes": [
+            {
+              "code": "A",
+              "label": {
+                "fr": "Rencontre initiale",
+                "en": "Initial encounter"
+              }
+            },
+            {
+              "code": "B",
+              "label": {
+                "fr": "Rencontre de suivi",
+                "en": "Follow-up encounter"
+              }
+            },
+            {
+              "code": "Z",
+              "label": {
+                "fr": "Arrêt de la prise en charge",
+                "en": "Management discontinuation"
+              }
+            }
+          ],
+          "interventionCodes": [
+            {
+              "code": "KA",
+              "label": {
+                "fr": "Hypertension artérielle",
+                "en": "Hypertension"
+              }
+            },
+            {
+              "code": "KB",
+              "label": {
+                "fr": "Dyslipidémie",
+                "en": "Dyslipidemia"
+              }
+            },
+            {
+              "code": "KC",
+              "label": {
+                "fr": "Hypothyroïdie",
+                "en": "Hypothyroidism"
+              }
+            },
+            {
+              "code": "KD",
+              "label": {
+                "fr": "Diabète non traité avec de l’insuline",
+                "en": "Diabetes not treated with insulin"
+              }
+            },
+            {
+              "code": "KE",
+              "label": {
+                "fr": "Traitement prophylactique de la migraine",
+                "en": "Migraine prophylaxis"
+              }
+            },
+            {
+              "code": "KF",
+              "label": {
+                "fr": "Diabète traité avec de l’insuline",
+                "en": "Diabetes treated with insulin"
+              }
+            },
+            {
+              "code": "KH",
+              "label": {
+                "fr": "Douleur chronique",
+                "en": "Chronic pain"
+              }
+            },
+            {
+              "code": "KI",
+              "label": {
+                "fr": "Asthme",
+                "en": "Asthma"
+              }
+            },
+            {
+              "code": "KJ",
+              "label": {
+                "fr": "Maladie pulmonaire obstructive chronique",
+                "en": "COPD"
+              }
+            },
+            {
+              "code": "KL",
+              "label": {
+                "fr": "Trouble d’anxiété généralisé",
+                "en": "Generalized anxiety disorder"
+              }
+            },
+            {
+              "code": "KM",
+              "label": {
+                "fr": "Trouble dépressif majeur",
+                "en": "Major depressive disorder"
+              }
+            },
+            {
+              "code": "KN",
+              "label": {
+                "fr": "Insuffisance cardiaque et coronarienne sans suivi spécialisé",
+                "en": "Heart failure and coronary disease without specialized follow-up"
+              }
+            }
+          ]
+        }
       ]
     },
     {
@@ -1454,6 +2423,124 @@
       ],
       "relatedRuleCodes": [
         "Règle 32"
+      ],
+      "serviceCodes": [
+        {
+          "code": "W2",
+          "label": {
+            "fr": "Prise en charge maladie chronique diagnostiquée",
+            "en": "Diagnosed chronic disease management"
+          },
+          "serviceTypes": [
+            {
+              "code": "A",
+              "label": {
+                "fr": "Rencontre initiale",
+                "en": "Initial encounter"
+              }
+            },
+            {
+              "code": "B",
+              "label": {
+                "fr": "Rencontre de suivi",
+                "en": "Follow-up encounter"
+              }
+            },
+            {
+              "code": "Z",
+              "label": {
+                "fr": "Arrêt de la prise en charge",
+                "en": "Management discontinuation"
+              }
+            }
+          ],
+          "interventionCodes": [
+            {
+              "code": "KA",
+              "label": {
+                "fr": "Hypertension artérielle",
+                "en": "Hypertension"
+              }
+            },
+            {
+              "code": "KB",
+              "label": {
+                "fr": "Dyslipidémie",
+                "en": "Dyslipidemia"
+              }
+            },
+            {
+              "code": "KC",
+              "label": {
+                "fr": "Hypothyroïdie",
+                "en": "Hypothyroidism"
+              }
+            },
+            {
+              "code": "KD",
+              "label": {
+                "fr": "Diabète non traité avec de l’insuline",
+                "en": "Diabetes not treated with insulin"
+              }
+            },
+            {
+              "code": "KE",
+              "label": {
+                "fr": "Traitement prophylactique de la migraine",
+                "en": "Migraine prophylaxis"
+              }
+            },
+            {
+              "code": "KF",
+              "label": {
+                "fr": "Diabète traité avec de l’insuline",
+                "en": "Diabetes treated with insulin"
+              }
+            },
+            {
+              "code": "KH",
+              "label": {
+                "fr": "Douleur chronique",
+                "en": "Chronic pain"
+              }
+            },
+            {
+              "code": "KI",
+              "label": {
+                "fr": "Asthme",
+                "en": "Asthma"
+              }
+            },
+            {
+              "code": "KJ",
+              "label": {
+                "fr": "Maladie pulmonaire obstructive chronique",
+                "en": "COPD"
+              }
+            },
+            {
+              "code": "KL",
+              "label": {
+                "fr": "Trouble d’anxiété généralisé",
+                "en": "Generalized anxiety disorder"
+              }
+            },
+            {
+              "code": "KM",
+              "label": {
+                "fr": "Trouble dépressif majeur",
+                "en": "Major depressive disorder"
+              }
+            },
+            {
+              "code": "KN",
+              "label": {
+                "fr": "Insuffisance cardiaque et coronarienne sans suivi spécialisé",
+                "en": "Heart failure and coronary disease without specialized follow-up"
+              }
+            }
+          ]
+        }
       ]
     },
     {
@@ -1504,7 +2591,40 @@
         "entente-2025-2030",
         "ramq-manuel-pharmaciens"
       ],
-      "relatedRuleCodes": []
+      "relatedRuleCodes": [],
+      "serviceCodes": [
+        {
+          "code": "W1",
+          "label": {
+            "fr": "Prise en charge en soutien à la déprescription",
+            "en": "Deprescribing support management"
+          },
+          "serviceTypes": [
+            {
+              "code": "A",
+              "label": {
+                "fr": "Rencontre initiale",
+                "en": "Initial encounter"
+              }
+            },
+            {
+              "code": "B",
+              "label": {
+                "fr": "Rencontre de suivi",
+                "en": "Follow-up encounter"
+              }
+            },
+            {
+              "code": "Z",
+              "label": {
+                "fr": "Arrêt de la prise en charge",
+                "en": "Management discontinuation"
+              }
+            }
+          ],
+          "interventionCodes": []
+        }
+      ]
     },
     {
       "id": "deprescription-initiale-multi",
@@ -1545,7 +2665,40 @@
         "entente-2025-2030",
         "ramq-manuel-pharmaciens"
       ],
-      "relatedRuleCodes": []
+      "relatedRuleCodes": [],
+      "serviceCodes": [
+        {
+          "code": "W1",
+          "label": {
+            "fr": "Prise en charge en soutien à la déprescription",
+            "en": "Deprescribing support management"
+          },
+          "serviceTypes": [
+            {
+              "code": "A",
+              "label": {
+                "fr": "Rencontre initiale",
+                "en": "Initial encounter"
+              }
+            },
+            {
+              "code": "B",
+              "label": {
+                "fr": "Rencontre de suivi",
+                "en": "Follow-up encounter"
+              }
+            },
+            {
+              "code": "Z",
+              "label": {
+                "fr": "Arrêt de la prise en charge",
+                "en": "Management discontinuation"
+              }
+            }
+          ],
+          "interventionCodes": []
+        }
+      ]
     },
     {
       "id": "deprescription-suivi",
@@ -1595,7 +2748,40 @@
         "entente-2025-2030",
         "ramq-manuel-pharmaciens"
       ],
-      "relatedRuleCodes": []
+      "relatedRuleCodes": [],
+      "serviceCodes": [
+        {
+          "code": "W1",
+          "label": {
+            "fr": "Prise en charge en soutien à la déprescription",
+            "en": "Deprescribing support management"
+          },
+          "serviceTypes": [
+            {
+              "code": "A",
+              "label": {
+                "fr": "Rencontre initiale",
+                "en": "Initial encounter"
+              }
+            },
+            {
+              "code": "B",
+              "label": {
+                "fr": "Rencontre de suivi",
+                "en": "Follow-up encounter"
+              }
+            },
+            {
+              "code": "Z",
+              "label": {
+                "fr": "Arrêt de la prise en charge",
+                "en": "Management discontinuation"
+              }
+            }
+          ],
+          "interventionCodes": []
+        }
+      ]
     },
     {
       "id": "deprescription-medicament-additionnel",
@@ -1636,7 +2822,40 @@
         "entente-2025-2030",
         "ramq-manuel-pharmaciens"
       ],
-      "relatedRuleCodes": []
+      "relatedRuleCodes": [],
+      "serviceCodes": [
+        {
+          "code": "W1",
+          "label": {
+            "fr": "Prise en charge en soutien à la déprescription",
+            "en": "Deprescribing support management"
+          },
+          "serviceTypes": [
+            {
+              "code": "A",
+              "label": {
+                "fr": "Rencontre initiale",
+                "en": "Initial encounter"
+              }
+            },
+            {
+              "code": "B",
+              "label": {
+                "fr": "Rencontre de suivi",
+                "en": "Follow-up encounter"
+              }
+            },
+            {
+              "code": "Z",
+              "label": {
+                "fr": "Arrêt de la prise en charge",
+                "en": "Management discontinuation"
+              }
+            }
+          ],
+          "interventionCodes": []
+        }
+      ]
     },
     {
       "id": "soins-palliatifs-hebdomadaire",
@@ -1737,7 +2956,40 @@
         "ramq-liste-medicaments",
         "ramq-manuel-pharmaciens"
       ],
-      "relatedRuleCodes": []
+      "relatedRuleCodes": [],
+      "serviceCodes": [
+        {
+          "code": "ON",
+          "label": {
+            "fr": "Prise en charge oncologie",
+            "en": "Oncology management"
+          },
+          "serviceTypes": [
+            {
+              "code": "A",
+              "label": {
+                "fr": "Rencontre initiale en oncologie",
+                "en": "Initial oncology encounter"
+              }
+            },
+            {
+              "code": "B",
+              "label": {
+                "fr": "Rencontre de suivi en oncologie",
+                "en": "Oncology follow-up encounter"
+              }
+            },
+            {
+              "code": "Z",
+              "label": {
+                "fr": "Arrêt de la prise en charge",
+                "en": "Management discontinuation"
+              }
+            }
+          ],
+          "interventionCodes": []
+        }
+      ]
     },
     {
       "id": "oncologie-suivi",
@@ -1787,7 +3039,40 @@
         "entente-2025-2030",
         "ramq-manuel-pharmaciens"
       ],
-      "relatedRuleCodes": []
+      "relatedRuleCodes": [],
+      "serviceCodes": [
+        {
+          "code": "ON",
+          "label": {
+            "fr": "Prise en charge oncologie",
+            "en": "Oncology management"
+          },
+          "serviceTypes": [
+            {
+              "code": "A",
+              "label": {
+                "fr": "Rencontre initiale en oncologie",
+                "en": "Initial oncology encounter"
+              }
+            },
+            {
+              "code": "B",
+              "label": {
+                "fr": "Rencontre de suivi en oncologie",
+                "en": "Oncology follow-up encounter"
+              }
+            },
+            {
+              "code": "Z",
+              "label": {
+                "fr": "Arrêt de la prise en charge",
+                "en": "Management discontinuation"
+              }
+            }
+          ],
+          "interventionCodes": []
+        }
+      ]
     },
     {
       "id": "post-hospitalisation",
@@ -2008,6 +3293,217 @@
         "opq-substances-designees"
       ],
       "relatedRuleCodes": []
+    },
+    {
+      "id": "fourniture-seringues-aiguilles",
+      "category": "administration",
+      "title": {
+        "fr": "Fourniture de seringues-aiguilles, seringues, seringues préremplies ou chambre d’espacement",
+        "en": "Supply of needles-syringes, syringes, prefilled syringes, or spacer"
+      },
+      "description": {
+        "fr": "Service de fourniture (règle 22) : seringues-aiguilles jetables, seringues sans aiguille, seringues préremplies de chlorure de sodium ou d’héparine sodique, ou chambre d’espacement. La remise de seringues préremplies d’héparine pour irrigation de cathéter est payable lorsqu’elles accompagnent un médicament parentéral.",
+        "en": "Supply service (rule 22): disposable needles-syringes, syringes without needle, prefilled sodium chloride or heparin syringes, or spacer. Prefilled heparin syringes for catheter irrigation are payable when used with a parenteral drug."
+      },
+      "fee": {
+        "amountCad": 0,
+        "unit": "per-act",
+        "label": {
+          "fr": "Montant selon le Manuel des pharmaciens (non reconstruit ici)",
+          "en": "Amount per the Manuel des pharmaciens (not reconstructed here)"
+        }
+      },
+      "legalInstrument": "lam",
+      "claimability": "verify-criteria",
+      "billableWhen": [
+        {
+          "fr": "Le code de service correspond à F (fournitures – seringues).",
+          "en": "Service code must be F (supplies – syringes)."
+        },
+        {
+          "fr": "Pour l’héparine en irrigation de cathéter, le code d’intervention est LG.",
+          "en": "For heparin catheter irrigation, the intervention code is LG."
+        }
+      ],
+      "notBillableWhen": [],
+      "limits": [],
+      "notes": [
+        {
+          "fr": "Le titre de la règle 22 a été modifié; le montant doit être confirmé au Manuel.",
+          "en": "Rule 22 title changed; confirm the amount in the Manuel."
+        }
+      ],
+      "citationRefs": [
+        "ramq-news-entente-2025-2030",
+        "ramq-manuel-pharmaciens"
+      ],
+      "relatedRuleCodes": [],
+      "serviceCodes": [
+        {
+          "code": "F",
+          "label": {
+            "fr": "Fournitures – seringues",
+            "en": "Supplies – syringes"
+          },
+          "serviceTypes": [],
+          "interventionCodes": [
+            {
+              "code": "LG",
+              "label": {
+                "fr": "Héparine sodique par voie parentérale",
+                "en": "Parenteral heparin sodium"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mise-en-seringue-irrigation-catheter",
+      "category": "administration",
+      "title": {
+        "fr": "Mise en seringue pour irrigation de cathéter",
+        "en": "Syringe preparation for catheter irrigation"
+      },
+      "description": {
+        "fr": "Service de mise en seringue d’une solution injectable inscrite à la Liste des médicaments, lorsqu’elle est prescrite pour irrigation de cathéter et utilisée avec un médicament parentéral (règle 27).",
+        "en": "Syringe preparation of a listed injectable solution prescribed for catheter irrigation and used with a parenteral drug (rule 27)."
+      },
+      "fee": {
+        "amountCad": 0,
+        "unit": "per-act",
+        "label": {
+          "fr": "Montant selon le Manuel des pharmaciens (non reconstruit ici)",
+          "en": "Amount per the Manuel des pharmaciens (not reconstructed here)"
+        }
+      },
+      "legalInstrument": "lam",
+      "claimability": "verify-criteria",
+      "billableWhen": [
+        {
+          "fr": "Le code de service correspond à Q (mise en seringue pour irrigation de cathéter).",
+          "en": "Service code must be Q (syringe preparation for catheter irrigation)."
+        },
+        {
+          "fr": "Le type de service correspond à A (mise en seringue).",
+          "en": "Service type must be A (syringe preparation)."
+        },
+        {
+          "fr": "Les DIN de la solution injectable et des seringues utilisées sont inscrits.",
+          "en": "DINs of the injectable solution and syringes used are entered."
+        }
+      ],
+      "notBillableWhen": [
+        {
+          "fr": "Les produits déjà inscrits en seringue préremplie d’une solution de rinçage sont exclus.",
+          "en": "Products already listed as prefilled rinse syringes are excluded."
+        }
+      ],
+      "limits": [],
+      "notes": [
+        {
+          "fr": "D’autres changements à la règle 27 sont prévus le 1er avril 2027.",
+          "en": "Other rule 27 changes are planned for April 1, 2027."
+        }
+      ],
+      "citationRefs": [
+        "ramq-news-entente-2025-2030",
+        "ramq-manuel-pharmaciens"
+      ],
+      "relatedRuleCodes": [],
+      "serviceCodes": [
+        {
+          "code": "Q",
+          "label": {
+            "fr": "Mise en seringue pour irrigation de cathéter",
+            "en": "Syringe preparation for catheter irrigation"
+          },
+          "serviceTypes": [
+            {
+              "code": "A",
+              "label": {
+                "fr": "Mise en seringue",
+                "en": "Syringe preparation"
+              }
+            }
+          ],
+          "interventionCodes": []
+        }
+      ]
+    }
+  ],
+  "agreementPeriod": {
+    "from": "2025-04-01",
+    "to": "2030-03-31"
+  },
+  "retroactivePayment": {
+    "from": "2025-04-01",
+    "to": "2026-12-08",
+    "note": {
+      "fr": "Des versements rétroactifs couvrent la période du 1er avril 2025 au 8 décembre 2026; les modalités seront précisées par infolettre.",
+      "en": "Retroactive payments cover April 1, 2025 to December 8, 2026; details will follow in a newsletter."
+    }
+  },
+  "indexation": [
+    {
+      "effectiveDate": "2025-04-01",
+      "pilulierPct": 2.75,
+      "clinicalPct": 4.35,
+      "otherPct": 4.35
+    },
+    {
+      "effectiveDate": "2026-04-01",
+      "pilulierPct": 2.5,
+      "clinicalPct": 4.5,
+      "otherPct": 4.5
+    },
+    {
+      "effectiveDate": "2027-04-01",
+      "pilulierPct": 2.5,
+      "clinicalPct": 6.15,
+      "otherPct": 4.1
+    },
+    {
+      "effectiveDate": "2028-04-01",
+      "pilulierPct": 2.25,
+      "clinicalPct": 5.05,
+      "otherPct": 2.56
+    },
+    {
+      "effectiveDate": "2029-04-01",
+      "pilulierPct": 2.25,
+      "clinicalPct": 3.89,
+      "otherPct": 2.43
+    }
+  ],
+  "indexationExclusions": [
+    {
+      "fr": "Service de vaccination",
+      "en": "Vaccination service"
+    },
+    {
+      "fr": "Préparation d’une solution ophtalmique",
+      "en": "Ophthalmic solution preparation"
+    },
+    {
+      "fr": "Traitement du trouble lié à l’utilisation d’opioïdes",
+      "en": "Opioid use disorder treatment"
+    },
+    {
+      "fr": "Consultation pharmaceutique du Programme de gratuité en pharmacie à l’interruption volontaire de grossesse médicamenteuse",
+      "en": "Pharmacist consultation under the free medication-abortion pharmacy program"
+    },
+    {
+      "fr": "Enseignement de la naloxone dans le cadre du Programme de gratuité du médicament naloxone",
+      "en": "Naloxone teaching under the free naloxone program"
+    },
+    {
+      "fr": "Thérapies parentérales et solutions ophtalmiques préparées à partir d’un médicament dangereux",
+      "en": "Parenteral therapies and ophthalmic solutions prepared from a hazardous drug"
+    },
+    {
+      "fr": "Service sur appel",
+      "en": "On-call service"
     }
   ]
 }

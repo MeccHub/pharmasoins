@@ -136,6 +136,50 @@ export function validateBillingSchedule(schedule) {
 
   if (!BILLING_STATUSES.includes(schedule.verificationStatus)) errors.push('verificationStatus: invalid value');
 
+  if (schedule.agreementPeriod !== undefined) {
+    const ap = schedule.agreementPeriod;
+    if (!isObj(ap) || typeof ap.from !== 'string' || !DATE_RE.test(ap.from) || typeof ap.to !== 'string' || !DATE_RE.test(ap.to)) {
+      errors.push('agreementPeriod: must contain valid from/to dates');
+    } else if (ap.from >= ap.to) {
+      errors.push('agreementPeriod: from must be before to');
+    }
+  }
+
+  if (schedule.retroactivePayment !== undefined) {
+    const rp = schedule.retroactivePayment;
+    if (!isObj(rp) || typeof rp.from !== 'string' || !DATE_RE.test(rp.from) || typeof rp.to !== 'string' || !DATE_RE.test(rp.to)) {
+      errors.push('retroactivePayment: must contain valid from/to dates');
+    } else if (rp.from >= rp.to) {
+      errors.push('retroactivePayment: from must be before to');
+    }
+    if (rp.note !== undefined) validateLocalized(rp.note, 'retroactivePayment.note', errors);
+  }
+
+  if (schedule.indexation !== undefined) {
+    if (!Array.isArray(schedule.indexation) || schedule.indexation.length === 0) {
+      errors.push('indexation: non-empty array required');
+    } else {
+      schedule.indexation.forEach((row, idx) => {
+        const p = `indexation[${idx}]`;
+        if (!isObj(row)) {
+          errors.push(`${p}: must be an object`);
+          return;
+        }
+        if (typeof row.effectiveDate !== 'string' || !DATE_RE.test(row.effectiveDate)) {
+          errors.push(`${p}.effectiveDate: must match YYYY-MM-DD`);
+        }
+        for (const key of ['pilulierPct', 'clinicalPct', 'otherPct']) {
+          const value = row[key];
+          if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > 20) {
+            errors.push(`${p}.${key}: must be a number between 0 and 20`);
+          }
+        }
+      });
+    }
+  }
+
+  validateLocalizedArray(schedule.indexationExclusions, 'indexationExclusions', errors);
+
   const prov = schedule.provenance;
   if (!isObj(prov)) {
     errors.push('provenance: object required');
@@ -254,6 +298,48 @@ export function validateBillingSchedule(schedule) {
       const inst = act.legalInstrument;
       if (inst !== 'none' && !instrumentIds.has(inst)) {
         errors.push(`${p}.legalInstrument: unknown legal instrument "${inst}"`);
+      }
+
+      if (act.serviceCodes !== undefined) {
+        if (!Array.isArray(act.serviceCodes) || act.serviceCodes.length < 1 || act.serviceCodes.length > 5) {
+          errors.push(`${p}.serviceCodes: must be an array of 1..5 entries`);
+        } else {
+          act.serviceCodes.forEach((sc, scIdx) => {
+            const sp = `${p}.serviceCodes[${scIdx}]`;
+            if (!isObj(sc)) {
+              errors.push(`${sp}: must be an object`);
+              return;
+            }
+            if (typeof sc.code !== 'string' || !/^[A-Z0-9]{1,4}$/u.test(sc.code)) {
+              errors.push(`${sp}.code: must be 1..4 uppercase alphanumeric characters`);
+            }
+            validateLocalized(sc.label, `${sp}.label`, errors, 300);
+            for (const listKey of ['serviceTypes', 'interventionCodes']) {
+              const list = sc[listKey];
+              if (list === undefined) continue;
+              if (!Array.isArray(list) || list.length > 30) {
+                errors.push(`${sp}.${listKey}: must be an array of up to 30 entries`);
+                continue;
+              }
+              const seenCodes = new Set();
+              list.forEach((entry, entryIdx) => {
+                const ep = `${sp}.${listKey}[${entryIdx}]`;
+                if (!isObj(entry)) {
+                  errors.push(`${ep}: must be an object`);
+                  return;
+                }
+                if (typeof entry.code !== 'string' || !/^[A-Z0-9]{1,4}$/u.test(entry.code)) {
+                  errors.push(`${ep}.code: must be 1..4 uppercase alphanumeric characters`);
+                } else if (seenCodes.has(entry.code)) {
+                  errors.push(`${ep}.code: duplicate code "${entry.code}"`);
+                } else {
+                  seenCodes.add(entry.code);
+                }
+                validateLocalized(entry.label, `${ep}.label`, errors, 300);
+              });
+            }
+          });
+        }
       }
 
       validateLocalizedArray(act.billableWhen, `${p}.billableWhen`, errors);
