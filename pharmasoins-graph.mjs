@@ -1599,6 +1599,52 @@ SELECT ?act WHERE {
     act.citations = [];
   }
 
+  try {
+    const itemRows = await runSwmQuery(
+      `PREFIX ps: <${PHARMASOINS_ONTOLOGY}>
+PREFIX dcterms: <http://purl.org/dc/terms/>
+SELECT ?item ?pseudo ?label ?rule ?code ?type ?amount ?coverage WHERE {
+  ?item ps:relatesToAct <${escaped}> ;
+    ps:pseudoDin ?pseudo .
+  OPTIONAL { ?item <http://www.w3.org/2000/01/rdf-schema#label> ?label }
+  OPTIONAL { ?item ps:rule ?rule }
+  OPTIONAL { ?item ps:serviceCode ?code }
+  OPTIONAL { ?item ps:serviceType ?type }
+  OPTIONAL { ?item ps:feeAmountCad ?amount }
+  OPTIONAL { ?item ps:coverage ?coverage }
+} LIMIT 200`,
+      { graphId: targetGraph, request },
+    );
+    const byUri = new Map();
+    for (const row of itemRows) {
+      const uri = decodeBinding(row.item);
+      if (!uri) continue;
+      if (!byUri.has(uri)) {
+        byUri.set(uri, {
+          pseudoDin: sanitizeSwmText(decodeBinding(row.pseudo), 12) || "",
+          rule: sanitizeSwmText(decodeBinding(row.rule), 8) || "",
+          serviceCode: sanitizeSwmText(decodeBinding(row.code), 8) || "",
+          serviceType: sanitizeSwmText(decodeBinding(row.type), 12) || "",
+          amountCad: Number(decodeBinding(row.amount)) || 0,
+          coverage: sanitizeSwmText(decodeBinding(row.coverage), 10) || "",
+          label: {},
+        });
+      }
+      const rec = byUri.get(uri);
+      if (row.label) {
+        const lang = bindingLang(row.label) || "und";
+        const val = sanitizeSwmText(decodeBinding(row.label), 300);
+        if (val && !rec.label[lang]) rec.label[lang] = val;
+      }
+    }
+    act.billingItems = [...byUri.values()].map((item) => ({
+      ...item,
+      label: item.label[language] ?? item.label.fr ?? item.label.en ?? "",
+    }));
+  } catch {
+    act.billingItems = [];
+  }
+
   return {
     contextGraphId: targetGraph,
     view: "shared-working-memory",
@@ -2002,6 +2048,108 @@ SELECT ?q WHERE {
     contextGraphId: targetGraph,
     view: "shared-working-memory",
     question: stripLoc(question),
+    warning: PHARMASOINS_CURATION_WARNING,
+  };
+}
+
+async function fetchAllBillingItems({ graphId, language = "fr", request = dkgRequest } = {}) {
+  const targetGraph = graphId || pharmasoinsGraphId();
+  const cacheKey = `items:${targetGraph}:${language}`;
+  if (request === dkgRequest) {
+    const hit = billingIndexCache.get(cacheKey);
+    if (hit && hit.expiresAt > Date.now()) return hit.data.map((entry) => ({ ...entry }));
+  }
+  const rows = await runSwmQuery(
+    `PREFIX ps: <${PHARMASOINS_ONTOLOGY}>
+SELECT ?item ?pseudo ?label ?rule ?code ?type ?amount ?coverage ?act WHERE {
+  ?item a ps:BillingItem ;
+    ps:pseudoDin ?pseudo .
+  OPTIONAL { ?item <http://www.w3.org/2000/01/rdf-schema#label> ?label }
+  OPTIONAL { ?item ps:rule ?rule }
+  OPTIONAL { ?item ps:serviceCode ?code }
+  OPTIONAL { ?item ps:serviceType ?type }
+  OPTIONAL { ?item ps:feeAmountCad ?amount }
+  OPTIONAL { ?item ps:coverage ?coverage }
+  OPTIONAL { ?item ps:relatesToAct ?act }
+} LIMIT 500`,
+    { graphId: targetGraph, request },
+  );
+  const byUri = new Map();
+  for (const row of rows) {
+    const uri = decodeBinding(row.item);
+    if (!uri) continue;
+    if (!byUri.has(uri)) {
+      byUri.set(uri, {
+        pseudoDin: sanitizeSwmText(decodeBinding(row.pseudo), 12) || "",
+        rule: sanitizeSwmText(decodeBinding(row.rule), 8) || "",
+        serviceCode: sanitizeSwmText(decodeBinding(row.code), 8) || "",
+        serviceType: sanitizeSwmText(decodeBinding(row.type), 12) || "",
+        amountCad: Number(decodeBinding(row.amount)) || 0,
+        coverage: sanitizeSwmText(decodeBinding(row.coverage), 10) || "",
+        relatedActId: "",
+        label: {},
+      });
+    }
+    const rec = byUri.get(uri);
+    const actUri = decodeBinding(row.act);
+    if (actUri) {
+      const marker = "#act/";
+      const idx = actUri.indexOf(marker);
+      if (idx >= 0) rec.relatedActId = decodeURIComponent(actUri.slice(idx + marker.length));
+    }
+    if (row.label) {
+      const lang = bindingLang(row.label) || "und";
+      const val = sanitizeSwmText(decodeBinding(row.label), 300);
+      if (val && !rec.label[lang]) rec.label[lang] = val;
+    }
+  }
+  const result = [...byUri.values()].map((item) => ({
+    ...item,
+    label: item.label[language] ?? item.label.fr ?? item.label.en ?? "",
+  }));
+  if (request === dkgRequest && result.length > 0) {
+    billingIndexCache.set(cacheKey, { expiresAt: Date.now() + INDEX_CACHE_TTL_MS, data: result });
+  }
+  return result;
+}
+
+export async function lookupBillingCode({
+  pseudoDin = "",
+  query = "",
+  limit = 25,
+  language = "fr",
+  graphId,
+  request = dkgRequest,
+} = {}) {
+  const cleanPseudo = assertNoPhi(String(pseudoDin || "").trim(), "pseudoDin");
+  const cleanQuery = assertNoPhi(String(query || "").trim(), "query");
+  if (cleanPseudo && !/^\d{5,10}$/u.test(cleanPseudo)) throw new Error("Invalid pseudo-DIN");
+  const safeLimit = Math.max(1, Math.min(Number(limit) || 25, 100));
+  const targetGraph = graphId || pharmasoinsGraphId();
+
+  const items = await fetchAllBillingItems({ graphId: targetGraph, language, request });
+  let matches = items;
+  if (cleanPseudo) {
+    const normalized = cleanPseudo.padStart(8, "0");
+    matches = items.filter((item) => item.pseudoDin === normalized || item.pseudoDin === cleanPseudo);
+  } else if (cleanQuery) {
+    const terms = normalizeClinicalText(cleanQuery).split(/\s+/u).filter((w) => w.length >= 2);
+    matches = items
+      .map((item) => {
+        const haystack = normalizeClinicalText([item.pseudoDin, item.label, item.rule, item.serviceCode, item.serviceType, item.relatedActId].join(" "));
+        const hits = terms.filter((term) => haystack.includes(term)).length;
+        return { item, hits };
+      })
+      .filter((entry) => entry.hits > 0)
+      .sort((a, b) => b.hits - a.hits || a.item.pseudoDin.localeCompare(b.item.pseudoDin))
+      .map((entry) => entry.item);
+  }
+
+  return {
+    contextGraphId: targetGraph,
+    view: "shared-working-memory",
+    total: matches.length,
+    items: matches.slice(0, safeLimit),
     warning: PHARMASOINS_CURATION_WARNING,
   };
 }
@@ -2576,6 +2724,7 @@ LIMIT 50`,
     totalProtocols: protocols.length,
     totalGuidelines: guidelines.length,
     totalBillingActs: billingActs.length,
+    totalBillingItems: (await fetchAllBillingItems({ graphId: targetGraph, language, request }).catch(() => [])).length,
     totalProfessionalActivities: professionalActivities.length,
     totalPracticeQuestions: practiceQuestions.length,
     entityCounts,

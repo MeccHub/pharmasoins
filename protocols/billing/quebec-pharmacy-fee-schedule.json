@@ -21,9 +21,9 @@
   "verificationStatus": "community-proposed",
   "provenance": {
     "curationMode": "automatically curated; not human verified",
-    "cleanRoomBasis": "Facts (amounts, legal instrument, conditions, frequency limits) reconstructed in original bilingual prose from the public fee framework: Loi sur l'assurance médicaments, Règlement sur l'assurance médicaments, Entente MSSS–pharmaciens 2025–2030, OPQ Bill 67 practice guide and designated-substances guide, RAMQ Manuel des pharmaciens and Liste des médicaments. A third-party union summary table was used only as a coverage map; no sentence, table layout, or branding from it was reproduced.",
+    "cleanRoomBasis": "Facts (amounts, legal instrument, conditions, frequency limits, pseudo-DINs, service codes, coverage programs and tariffs) reconstructed in original bilingual prose from the public fee framework: Loi sur l'assurance médicaments, Règlement sur l'assurance médicaments, Entente MSSS–pharmaciens 2025–2030, the RAMQ 2026-11-25 agreement bulletin, OPQ Bill 67 and designated-substances guides, RAMQ Liste des médicaments and Manuel des pharmaciens, and the payer pseudo-DIN billing reference. A restricted third-party accompaniment toolkit was deliberately not ingested; no sentence, table layout or branding from any third-party document was reproduced.",
     "humanVerification": "unverified",
-    "lastReviewedAt": "2026-12-08",
+    "lastReviewedAt": "2026-12-09",
     "reconstructedFromPrimarySources": true
   },
   "legalInstruments": [
@@ -69,7 +69,7 @@
     },
     {
       "id": "entente-2025-2030",
-      "authority": "MSSS et AQPP",
+      "authority": "MSSS — Entente 2025-2030",
       "title": "Entente sur les conditions de rémunération des pharmaciens propriétaires 2025-2030",
       "url": "https://static.monpharmacien.ca/app/uploads/2026/09/24103006/2025-2030_entente_assurance-maladie.pdf",
       "publishedDate": "2025-04-01"
@@ -192,11 +192,11 @@
       ],
       "limits": [
         {
-          "fr": "Payable au maximum 3 fois par période de 12 mois.",
-          "en": "Payable at most 3 times per 12-month period."
+          "fr": "Payable au maximum 3 fois par assuré par période de 365 jours, peu importe le nombre de médicaments visés.",
+          "en": "Payable at most 3 times per insured person per 365-day period, regardless of the number of drugs involved."
         },
         {
-          "fr": "Substance désignée : prolongation possible jusqu'à 2 ans après la réception de l'ordonnance initiale.",
+          "fr": "Substance désignée : prolongation possible jusqu’à 2 ans après la réception de l’ordonnance initiale.",
           "en": "Designated substance: prolongation possible up to 2 years after receipt of the initial prescription."
         }
       ],
@@ -211,7 +211,18 @@
         "ramq-manuel-pharmaciens",
         "opq-substances-designees"
       ],
-      "relatedRuleCodes": []
+      "relatedRuleCodes": [],
+      "serviceCodes": [
+        {
+          "code": "Z",
+          "label": {
+            "fr": "Service d’évaluation aux fins de prolonger une ordonnance et sa prolongation",
+            "en": "Prolongation assessment and prolongation"
+          },
+          "serviceTypes": [],
+          "interventionCodes": []
+        }
+      ]
     },
     {
       "id": "substitution-therapeutique",
@@ -291,7 +302,18 @@
         "opq-substances-designees",
         "ramq-manuel-pharmaciens"
       ],
-      "relatedRuleCodes": []
+      "relatedRuleCodes": [],
+      "serviceCodes": [
+        {
+          "code": "RA",
+          "label": {
+            "fr": "Substitution thérapeutique d’un médicament",
+            "en": "Therapeutic substitution"
+          },
+          "serviceTypes": [],
+          "interventionCodes": []
+        }
+      ]
     },
     {
       "id": "substitution-motif-financier",
@@ -400,7 +422,18 @@
         "ramq-manuel-pharmaciens",
         "opq-substances-designees"
       ],
-      "relatedRuleCodes": []
+      "relatedRuleCodes": [],
+      "serviceCodes": [
+        {
+          "code": "FE",
+          "label": {
+            "fr": "Administration pour démontrer l’usage approprié",
+            "en": "Administration to demonstrate appropriate use"
+          },
+          "serviceTypes": [],
+          "interventionCodes": []
+        }
+      ]
     },
     {
       "id": "administration-traitement-stylo",
@@ -756,6 +789,32 @@
       ],
       "relatedRuleCodes": [
         "Règle 36"
+      ],
+      "serviceCodes": [
+        {
+          "code": "IU",
+          "label": {
+            "fr": "Prescription et administration en situation d’urgence",
+            "en": "Emergency prescribing and administration"
+          },
+          "serviceTypes": [
+            {
+              "code": "A",
+              "label": {
+                "fr": "Type A",
+                "en": "Type A"
+              }
+            },
+            {
+              "code": "B",
+              "label": {
+                "fr": "Type B",
+                "en": "Type B"
+              }
+            }
+          ],
+          "interventionCodes": []
+        }
       ]
     },
     {
@@ -1390,6 +1449,10 @@
         {
           "fr": "Cessation effectuée à des fins de tenue de dossier, sauf l'exception applicable à un antibiotique jamais servi après un test négatif (7 jours) ou à une substance désignée jamais servie (90 jours).",
           "en": "Discontinuation for record-keeping purposes, except an antibiotic never dispensed after a negative test (7 days) or a designated substance never dispensed (90 days)."
+        },
+        {
+          "fr": "La cessation n’est pas admissible après une prescription facturée sous les règles 30, 31, 37 ou 38.",
+          "en": "Discontinuation is not billable after a prescription billed under rules 30, 31, 37, or 38."
         }
       ],
       "limits": [
@@ -2260,120 +2323,21 @@
       ],
       "serviceCodes": [
         {
-          "code": "W2",
+          "code": "W",
           "label": {
-            "fr": "Prise en charge maladie chronique diagnostiquée",
-            "en": "Diagnosed chronic disease management"
+            "fr": "Prise en charge de l’anticoagulothérapie",
+            "en": "Anticoagulation management"
           },
           "serviceTypes": [
             {
-              "code": "A",
+              "code": "D",
               "label": {
                 "fr": "Rencontre initiale",
                 "en": "Initial encounter"
               }
-            },
-            {
-              "code": "B",
-              "label": {
-                "fr": "Rencontre de suivi",
-                "en": "Follow-up encounter"
-              }
-            },
-            {
-              "code": "Z",
-              "label": {
-                "fr": "Arrêt de la prise en charge",
-                "en": "Management discontinuation"
-              }
             }
           ],
-          "interventionCodes": [
-            {
-              "code": "KA",
-              "label": {
-                "fr": "Hypertension artérielle",
-                "en": "Hypertension"
-              }
-            },
-            {
-              "code": "KB",
-              "label": {
-                "fr": "Dyslipidémie",
-                "en": "Dyslipidemia"
-              }
-            },
-            {
-              "code": "KC",
-              "label": {
-                "fr": "Hypothyroïdie",
-                "en": "Hypothyroidism"
-              }
-            },
-            {
-              "code": "KD",
-              "label": {
-                "fr": "Diabète non traité avec de l’insuline",
-                "en": "Diabetes not treated with insulin"
-              }
-            },
-            {
-              "code": "KE",
-              "label": {
-                "fr": "Traitement prophylactique de la migraine",
-                "en": "Migraine prophylaxis"
-              }
-            },
-            {
-              "code": "KF",
-              "label": {
-                "fr": "Diabète traité avec de l’insuline",
-                "en": "Diabetes treated with insulin"
-              }
-            },
-            {
-              "code": "KH",
-              "label": {
-                "fr": "Douleur chronique",
-                "en": "Chronic pain"
-              }
-            },
-            {
-              "code": "KI",
-              "label": {
-                "fr": "Asthme",
-                "en": "Asthma"
-              }
-            },
-            {
-              "code": "KJ",
-              "label": {
-                "fr": "Maladie pulmonaire obstructive chronique",
-                "en": "COPD"
-              }
-            },
-            {
-              "code": "KL",
-              "label": {
-                "fr": "Trouble d’anxiété généralisé",
-                "en": "Generalized anxiety disorder"
-              }
-            },
-            {
-              "code": "KM",
-              "label": {
-                "fr": "Trouble dépressif majeur",
-                "en": "Major depressive disorder"
-              }
-            },
-            {
-              "code": "KN",
-              "label": {
-                "fr": "Insuffisance cardiaque et coronarienne sans suivi spécialisé",
-                "en": "Heart failure and coronary disease without specialized follow-up"
-              }
-            }
-          ]
+          "interventionCodes": []
         }
       ]
     },
@@ -2426,120 +2390,21 @@
       ],
       "serviceCodes": [
         {
-          "code": "W2",
+          "code": "W",
           "label": {
-            "fr": "Prise en charge maladie chronique diagnostiquée",
-            "en": "Diagnosed chronic disease management"
+            "fr": "Prise en charge de l’anticoagulothérapie",
+            "en": "Anticoagulation management"
           },
           "serviceTypes": [
             {
-              "code": "A",
+              "code": "E",
               "label": {
-                "fr": "Rencontre initiale",
-                "en": "Initial encounter"
-              }
-            },
-            {
-              "code": "B",
-              "label": {
-                "fr": "Rencontre de suivi",
-                "en": "Follow-up encounter"
-              }
-            },
-            {
-              "code": "Z",
-              "label": {
-                "fr": "Arrêt de la prise en charge",
-                "en": "Management discontinuation"
+                "fr": "Forfait mensuel",
+                "en": "Monthly flat amount"
               }
             }
           ],
-          "interventionCodes": [
-            {
-              "code": "KA",
-              "label": {
-                "fr": "Hypertension artérielle",
-                "en": "Hypertension"
-              }
-            },
-            {
-              "code": "KB",
-              "label": {
-                "fr": "Dyslipidémie",
-                "en": "Dyslipidemia"
-              }
-            },
-            {
-              "code": "KC",
-              "label": {
-                "fr": "Hypothyroïdie",
-                "en": "Hypothyroidism"
-              }
-            },
-            {
-              "code": "KD",
-              "label": {
-                "fr": "Diabète non traité avec de l’insuline",
-                "en": "Diabetes not treated with insulin"
-              }
-            },
-            {
-              "code": "KE",
-              "label": {
-                "fr": "Traitement prophylactique de la migraine",
-                "en": "Migraine prophylaxis"
-              }
-            },
-            {
-              "code": "KF",
-              "label": {
-                "fr": "Diabète traité avec de l’insuline",
-                "en": "Diabetes treated with insulin"
-              }
-            },
-            {
-              "code": "KH",
-              "label": {
-                "fr": "Douleur chronique",
-                "en": "Chronic pain"
-              }
-            },
-            {
-              "code": "KI",
-              "label": {
-                "fr": "Asthme",
-                "en": "Asthma"
-              }
-            },
-            {
-              "code": "KJ",
-              "label": {
-                "fr": "Maladie pulmonaire obstructive chronique",
-                "en": "COPD"
-              }
-            },
-            {
-              "code": "KL",
-              "label": {
-                "fr": "Trouble d’anxiété généralisé",
-                "en": "Generalized anxiety disorder"
-              }
-            },
-            {
-              "code": "KM",
-              "label": {
-                "fr": "Trouble dépressif majeur",
-                "en": "Major depressive disorder"
-              }
-            },
-            {
-              "code": "KN",
-              "label": {
-                "fr": "Insuffisance cardiaque et coronarienne sans suivi spécialisé",
-                "en": "Heart failure and coronary disease without specialized follow-up"
-              }
-            }
-          ]
+          "interventionCodes": []
         }
       ]
     },
@@ -2901,7 +2766,18 @@
         "entente-2025-2030",
         "ramq-manuel-pharmaciens"
       ],
-      "relatedRuleCodes": []
+      "relatedRuleCodes": [],
+      "serviceCodes": [
+        {
+          "code": "SP",
+          "label": {
+            "fr": "Prise en charge en soins palliatifs",
+            "en": "Palliative care management"
+          },
+          "serviceTypes": [],
+          "interventionCodes": []
+        }
+      ]
     },
     {
       "id": "oncologie-initiale",
@@ -3126,7 +3002,18 @@
         "entente-2025-2030",
         "ramq-manuel-pharmaciens"
       ],
-      "relatedRuleCodes": []
+      "relatedRuleCodes": [],
+      "serviceCodes": [
+        {
+          "code": "PH",
+          "label": {
+            "fr": "Prise en charge après une hospitalisation",
+            "en": "Post-hospitalization management"
+          },
+          "serviceTypes": [],
+          "interventionCodes": []
+        }
+      ]
     },
     {
       "id": "opinion-pharmaceutique",
@@ -3179,6 +3066,10 @@
         {
           "fr": "Une opinion transmise au GAP est facturable.",
           "en": "An opinion sent to the GAP is billable."
+        },
+        {
+          "fr": "Un aide-mémoire de facturation indique 26,73 $ pour le code 3 alors que la grille indique 26,83 $; confirmer le tarif au Manuel des pharmaciens.",
+          "en": "A billing reference lists $26.73 for code 3 while the schedule lists $26.83; confirm the tariff in the Manuel des pharmaciens."
         }
       ],
       "citationRefs": [
@@ -3188,6 +3079,17 @@
       ],
       "relatedRuleCodes": [
         "Règle 10"
+      ],
+      "serviceCodes": [
+        {
+          "code": "3",
+          "label": {
+            "fr": "Opinion pharmaceutique sur l’amorce d’un traitement",
+            "en": "Pharmacist opinion on treatment initiation"
+          },
+          "serviceTypes": [],
+          "interventionCodes": []
+        }
       ]
     },
     {
@@ -3224,7 +3126,18 @@
         "entente-2025-2030",
         "ramq-manuel-pharmaciens"
       ],
-      "relatedRuleCodes": []
+      "relatedRuleCodes": [],
+      "serviceCodes": [
+        {
+          "code": "EN",
+          "label": {
+            "fr": "Enseignement de la naloxone",
+            "en": "Naloxone teaching"
+          },
+          "serviceTypes": [],
+          "interventionCodes": []
+        }
+      ]
     },
     {
       "id": "demande-consultation",
@@ -3292,7 +3205,18 @@
         "ramq-manuel-pharmaciens",
         "opq-substances-designees"
       ],
-      "relatedRuleCodes": []
+      "relatedRuleCodes": [],
+      "serviceCodes": [
+        {
+          "code": "DC",
+          "label": {
+            "fr": "Demande de consultation à un pharmacien",
+            "en": "Consultation request to a pharmacist"
+          },
+          "serviceTypes": [],
+          "interventionCodes": []
+        }
+      ]
     },
     {
       "id": "fourniture-seringues-aiguilles",
@@ -3430,6 +3354,169 @@
           "interventionCodes": []
         }
       ]
+    },
+    {
+      "id": "transmission-profil",
+      "category": "pharmacist-opinion",
+      "title": {
+        "fr": "Transmission d’un profil",
+        "en": "Profile transmission"
+      },
+      "description": {
+        "fr": "Transmission d’un profil médicamenteux à la demande d’un professionnel de la santé pour une situation urgente (règle 12).",
+        "en": "Transmission of a medication profile at a health professional’s request for an urgent situation (rule 12)."
+      },
+      "fee": {
+        "amountCad": 11.32,
+        "unit": "per-act",
+        "label": {
+          "fr": "11,32 $",
+          "en": "$11.32"
+        }
+      },
+      "legalInstrument": "lam",
+      "claimability": "verify-criteria",
+      "billableWhen": [
+        {
+          "fr": "La demande provient d’un professionnel de la santé.",
+          "en": "The request comes from a health professional."
+        },
+        {
+          "fr": "La situation est urgente.",
+          "en": "The situation is urgent."
+        }
+      ],
+      "notBillableWhen": [],
+      "limits": [],
+      "notes": [],
+      "citationRefs": [
+        "ramq-news-entente-2025-2030",
+        "ramq-manuel-pharmaciens"
+      ],
+      "relatedRuleCodes": [],
+      "serviceCodes": [
+        {
+          "code": "2",
+          "label": {
+            "fr": "Transmission d’un profil",
+            "en": "Profile transmission"
+          },
+          "serviceTypes": [],
+          "interventionCodes": []
+        }
+      ]
+    },
+    {
+      "id": "service-sur-appel",
+      "category": "administration",
+      "title": {
+        "fr": "Service sur appel",
+        "en": "On-call service"
+      },
+      "description": {
+        "fr": "Supplément de service sur appel (règle 43), payable au pharmacien dont l’officine est fermée au public, lors d’un déplacement la nuit (22 h à 8 h), le dimanche ou un jour férié prévu.",
+        "en": "On-call supplement (rule 43), payable to the pharmacist whose pharmacy is closed to the public, for a call-out at night (10 p.m. to 8 a.m.), on Sunday, or on a listed holiday."
+      },
+      "fee": {
+        "amountCad": 36.35,
+        "unit": "per-act",
+        "label": {
+          "fr": "36,35 $",
+          "en": "$36.35"
+        }
+      },
+      "legalInstrument": "lam",
+      "claimability": "verify-criteria",
+      "billableWhen": [
+        {
+          "fr": "L’officine est fermée au public pendant la période visée.",
+          "en": "The pharmacy is closed to the public during the period."
+        },
+        {
+          "fr": "Le déplacement a lieu entre 22 h et 8 h, un dimanche ou un jour férié prévu.",
+          "en": "The call-out occurs between 10 p.m. and 8 a.m., on a Sunday, or on a listed holiday."
+        }
+      ],
+      "notBillableWhen": [
+        {
+          "fr": "Le tarif n’est pas indexé.",
+          "en": "The fee is not indexed."
+        }
+      ],
+      "limits": [],
+      "notes": [
+        {
+          "fr": "Jours fériés visés : jour de l’An, 2 janvier, Vendredi saint, lundi de Pâques, Journée nationale des patriotes, Fête nationale, jour de la Confédération, fête du Travail, Action de grâce, Noël et 26 décembre.",
+          "en": "Listed holidays: New Year’s Day, January 2, Good Friday, Easter Monday, National Patriots’ Day, Saint-Jean-Baptiste Day, Canada Day, Labour Day, Thanksgiving, Christmas, and December 26."
+        }
+      ],
+      "citationRefs": [
+        "ramq-news-entente-2025-2030",
+        "ramq-manuel-pharmaciens"
+      ],
+      "relatedRuleCodes": [],
+      "serviceCodes": [
+        {
+          "code": "A",
+          "label": {
+            "fr": "Service sur appel",
+            "en": "On-call service"
+          },
+          "serviceTypes": [],
+          "interventionCodes": []
+        }
+      ]
+    },
+    {
+      "id": "enseignement-pilule-abortive",
+      "category": "naloxone-teaching",
+      "title": {
+        "fr": "Enseignement de la pilule abortive (IVG)",
+        "en": "Medication abortion teaching"
+      },
+      "description": {
+        "fr": "Enseignement lié à l’interruption volontaire de grossesse médicamenteuse dans le cadre du programme d’accès gratuit (grossesse de 9 semaines ou moins).",
+        "en": "Teaching for medication abortion under the free access program (pregnancy of 9 weeks or less)."
+      },
+      "fee": {
+        "amountCad": 24.8,
+        "unit": "per-act",
+        "label": {
+          "fr": "24,80 $",
+          "en": "$24.80"
+        }
+      },
+      "legalInstrument": "lam",
+      "claimability": "verify-criteria",
+      "billableWhen": [
+        {
+          "fr": "La patiente est admissible au programme (grossesse de 9 semaines ou moins).",
+          "en": "The patient is eligible for the program (pregnancy of 9 weeks or less)."
+        }
+      ],
+      "notBillableWhen": [],
+      "limits": [],
+      "notes": [
+        {
+          "fr": "Le tarif n’est pas indexé.",
+          "en": "The fee is not indexed."
+        }
+      ],
+      "citationRefs": [
+        "ramq-manuel-pharmaciens"
+      ],
+      "relatedRuleCodes": [],
+      "serviceCodes": [
+        {
+          "code": "CP",
+          "label": {
+            "fr": "Enseignement pilule abortive (IVG)",
+            "en": "Medication abortion teaching"
+          },
+          "serviceTypes": [],
+          "interventionCodes": []
+        }
+      ]
     }
   ],
   "agreementPeriod": {
@@ -3504,6 +3591,1791 @@
     {
       "fr": "Service sur appel",
       "en": "On-call service"
+    }
+  ],
+  "billingItems": [
+    {
+      "pseudoDin": "00969818",
+      "label": {
+        "fr": "Prescription d'un médicament - acné",
+        "en": "Prescribing - acne"
+      },
+      "rule": "30",
+      "serviceCode": "V",
+      "serviceType": "A",
+      "amountCad": 21.69,
+      "coverage": "LAM",
+      "relatedActId": "probleme-sante-courant-evaluation"
+    },
+    {
+      "pseudoDin": "00969524",
+      "label": {
+        "fr": "Prescription d'un médicament - aphtes buccaux",
+        "en": "Prescribing - mouth ulcers"
+      },
+      "rule": "30",
+      "serviceCode": "V",
+      "serviceType": "A",
+      "amountCad": 21.69,
+      "coverage": "LAM",
+      "relatedActId": "probleme-sante-courant-evaluation"
+    },
+    {
+      "pseudoDin": "01111349",
+      "label": {
+        "fr": "Prescription d'un médicament - autre problème de santé courant",
+        "en": "Prescribing - other common condition"
+      },
+      "rule": "30",
+      "serviceCode": "V",
+      "serviceType": "A",
+      "amountCad": 21.69,
+      "coverage": "LAM",
+      "relatedActId": "probleme-sante-courant-evaluation"
+    },
+    {
+      "pseudoDin": "00901106",
+      "label": {
+        "fr": "Prescription d'un médicament - candidose cutanée",
+        "en": "Prescribing - cutaneous candidiasis"
+      },
+      "rule": "30",
+      "serviceCode": "V",
+      "serviceType": "A",
+      "amountCad": 21.69,
+      "coverage": "LAM",
+      "relatedActId": "probleme-sante-courant-evaluation"
+    },
+    {
+      "pseudoDin": "00901107",
+      "label": {
+        "fr": "Prescription d'un médicament - candidose orale",
+        "en": "Prescribing - oral candidiasis"
+      },
+      "rule": "30",
+      "serviceCode": "V",
+      "serviceType": "A",
+      "amountCad": 21.69,
+      "coverage": "LAM",
+      "relatedActId": "probleme-sante-courant-evaluation"
+    },
+    {
+      "pseudoDin": "00969907",
+      "label": {
+        "fr": "Prescription d'un médicament - conjonctivite allergique",
+        "en": "Prescribing - allergic conjunctivitis"
+      },
+      "rule": "30",
+      "serviceCode": "V",
+      "serviceType": "A",
+      "amountCad": 21.69,
+      "coverage": "LAM",
+      "relatedActId": "probleme-sante-courant-evaluation"
+    },
+    {
+      "pseudoDin": "00969974",
+      "label": {
+        "fr": "Prescription d'un médicament - dermatite atopique",
+        "en": "Prescribing - atopic dermatitis"
+      },
+      "rule": "30",
+      "serviceCode": "V",
+      "serviceType": "A",
+      "amountCad": 21.69,
+      "coverage": "LAM",
+      "relatedActId": "probleme-sante-courant-evaluation"
+    },
+    {
+      "pseudoDin": "00901113",
+      "label": {
+        "fr": "Prescription d’un médicament - dermatite de contact allergique",
+        "en": "Prescribing - allergic contact dermatitis"
+      },
+      "rule": "30",
+      "serviceCode": "V",
+      "serviceType": "A",
+      "amountCad": 21.69,
+      "coverage": "LAM",
+      "relatedActId": "probleme-sante-courant-evaluation"
+    },
+    {
+      "pseudoDin": "00901114",
+      "label": {
+        "fr": "Prescription d’un médicament - dyspepsie et reflux gastro-œsophagien",
+        "en": "Prescribing - dyspepsia and GERD"
+      },
+      "rule": "30",
+      "serviceCode": "V",
+      "serviceType": "A",
+      "amountCad": 21.69,
+      "coverage": "LAM",
+      "relatedActId": "probleme-sante-courant-evaluation"
+    },
+    {
+      "pseudoDin": "00969648",
+      "label": {
+        "fr": "Prescription d'un médicament - dysménorrhée primaire",
+        "en": "Prescribing - primary dysmenorrhea"
+      },
+      "rule": "30",
+      "serviceCode": "V",
+      "serviceType": "A",
+      "amountCad": 21.69,
+      "coverage": "LAM",
+      "relatedActId": "probleme-sante-courant-evaluation"
+    },
+    {
+      "pseudoDin": "00969869",
+      "label": {
+        "fr": "Prescription d'un médicament - érythème fessier",
+        "en": "Prescribing - diaper rash"
+      },
+      "rule": "30",
+      "serviceCode": "V",
+      "serviceType": "A",
+      "amountCad": 21.69,
+      "coverage": "LAM",
+      "relatedActId": "probleme-sante-courant-evaluation"
+    },
+    {
+      "pseudoDin": "00969745",
+      "label": {
+        "fr": "Prescription d'un médicament - hémorroïdes",
+        "en": "Prescribing - hemorrhoids"
+      },
+      "rule": "30",
+      "serviceCode": "V",
+      "serviceType": "A",
+      "amountCad": 21.69,
+      "coverage": "LAM",
+      "relatedActId": "probleme-sante-courant-evaluation"
+    },
+    {
+      "pseudoDin": "00969621",
+      "label": {
+        "fr": "Prescription d'un médicament - herpès labial",
+        "en": "Prescribing - cold sores"
+      },
+      "rule": "30",
+      "serviceCode": "V",
+      "serviceType": "A",
+      "amountCad": 21.69,
+      "coverage": "LAM",
+      "relatedActId": "probleme-sante-courant-evaluation"
+    },
+    {
+      "pseudoDin": "00901117",
+      "label": {
+        "fr": "Prescription d'un médicament - nausées et vomissements (excluant le mal des transports)",
+        "en": "Prescribing - nausea and vomiting (excluding motion sickness)"
+      },
+      "rule": "30",
+      "serviceCode": "V",
+      "serviceType": "A",
+      "amountCad": 21.69,
+      "coverage": "LAM",
+      "relatedActId": "probleme-sante-courant-evaluation"
+    },
+    {
+      "pseudoDin": "00970123",
+      "label": {
+        "fr": "Prescription d’un médicament - pédiculose",
+        "en": "Prescribing - pediculosis"
+      },
+      "rule": "30",
+      "serviceCode": "V",
+      "serviceType": "A",
+      "amountCad": 21.69,
+      "coverage": "LAM",
+      "relatedActId": "probleme-sante-courant-evaluation"
+    },
+    {
+      "pseudoDin": "00969680",
+      "label": {
+        "fr": "Prescription d'un médicament - rhinite allergique",
+        "en": "Prescribing - allergic rhinitis"
+      },
+      "rule": "30",
+      "serviceCode": "V",
+      "serviceType": "A",
+      "amountCad": 21.69,
+      "coverage": "LAM",
+      "relatedActId": "probleme-sante-courant-evaluation"
+    },
+    {
+      "pseudoDin": "00969699",
+      "label": {
+        "fr": "Prescription d'un médicament - vaginite à levures",
+        "en": "Prescribing - yeast vaginitis"
+      },
+      "rule": "30",
+      "serviceCode": "V",
+      "serviceType": "A",
+      "amountCad": 21.69,
+      "coverage": "LAM",
+      "relatedActId": "probleme-sante-courant-evaluation"
+    },
+    {
+      "pseudoDin": "00901108",
+      "label": {
+        "fr": "Prescription d'un traitement antiviral - herpès zoster",
+        "en": "Antiviral prescribing - herpès zoster"
+      },
+      "rule": "30",
+      "serviceCode": "V",
+      "serviceType": "C",
+      "amountCad": 26.83,
+      "coverage": "LAM",
+      "relatedActId": "probleme-sante-courant-evaluation-majoree"
+    },
+    {
+      "pseudoDin": "00901109",
+      "label": {
+        "fr": "Prescription d'un traitement antiviral - influenza",
+        "en": "Antiviral prescribing - influenza"
+      },
+      "rule": "30",
+      "serviceCode": "V",
+      "serviceType": "C",
+      "amountCad": 26.83,
+      "coverage": "LAM",
+      "relatedActId": "probleme-sante-courant-evaluation-majoree"
+    },
+    {
+      "pseudoDin": "00901152",
+      "label": {
+        "fr": "Prescription d'un traitement antiviral - maladie à coronavirus",
+        "en": "Antiviral prescribing - maladie à coronavirus"
+      },
+      "rule": "30",
+      "serviceCode": "V",
+      "serviceType": "C",
+      "amountCad": 26.83,
+      "coverage": "LAM",
+      "relatedActId": "probleme-sante-courant-evaluation-majoree"
+    },
+    {
+      "pseudoDin": "00901126",
+      "label": {
+        "fr": "Amorce d'un traitement - cessation tabagique (bupropion)",
+        "en": "Therapy initiation - smoking cessation (bupropion)"
+      },
+      "rule": "31",
+      "serviceCode": "V",
+      "serviceType": "B",
+      "amountCad": 21.69,
+      "coverage": "LAM",
+      "relatedActId": "prescription-preventive"
+    },
+    {
+      "pseudoDin": "00970077",
+      "label": {
+        "fr": "Amorce d'un traitement - cessation tabagique (nicotine)",
+        "en": "Therapy initiation - smoking cessation (nicotine)"
+      },
+      "rule": "31",
+      "serviceCode": "V",
+      "serviceType": "B",
+      "amountCad": 21.69,
+      "coverage": "LAM",
+      "relatedActId": "prescription-preventive"
+    },
+    {
+      "pseudoDin": "00901127",
+      "label": {
+        "fr": "Amorce d'un traitement - cessation tabagique (varenicline)",
+        "en": "Therapy initiation - smoking cessation (varenicline)"
+      },
+      "rule": "31",
+      "serviceCode": "V",
+      "serviceType": "B",
+      "amountCad": 21.69,
+      "coverage": "LAM",
+      "relatedActId": "prescription-preventive"
+    },
+    {
+      "pseudoDin": "00970034",
+      "label": {
+        "fr": "Amorce d'un traitement - diarrhée voyageur",
+        "en": "Therapy initiation - traveller's diarrhea"
+      },
+      "rule": "31",
+      "serviceCode": "V",
+      "serviceType": "B",
+      "amountCad": 21.69,
+      "coverage": "LAM",
+      "relatedActId": "prescription-preventive"
+    },
+    {
+      "pseudoDin": "00970190",
+      "label": {
+        "fr": "Amorce d'un traitement - supplément périnatalité",
+        "en": "Therapy initiation - perinatal supplementation"
+      },
+      "rule": "31",
+      "serviceCode": "V",
+      "serviceType": "B",
+      "amountCad": 21.69,
+      "coverage": "LAM",
+      "relatedActId": "prescription-preventive"
+    },
+    {
+      "pseudoDin": "00901116",
+      "label": {
+        "fr": "Amorce de la prévention des nausées et vomissements excluant le mal des transports",
+        "en": "Amorce de la prévention des nausées et vomissements excluant le mal des transports"
+      },
+      "rule": "31",
+      "serviceCode": "V",
+      "serviceType": "B",
+      "amountCad": 21.69,
+      "coverage": "LAM",
+      "relatedActId": "prescription-preventive"
+    },
+    {
+      "pseudoDin": "01111363",
+      "label": {
+        "fr": "Amorce d'un traitement préventif - autre situation",
+        "en": "Preventive therapy initiation - other situation"
+      },
+      "rule": "31",
+      "serviceCode": "V",
+      "serviceType": "B",
+      "amountCad": 21.69,
+      "coverage": "LAM",
+      "relatedActId": "prescription-preventive"
+    },
+    {
+      "pseudoDin": "00901153",
+      "label": {
+        "fr": "Amorce d'une thérapie médicamenteuse - prophylaxie pour un patient à risque de complications liées à la maladie à coronavirus",
+        "en": "Therapy initiation - prophylaxie pour un patient à risque de complications liées à la maladie à coronavirus"
+      },
+      "rule": "31",
+      "serviceCode": "V",
+      "serviceType": "B",
+      "amountCad": 21.69,
+      "coverage": "LAM",
+      "relatedActId": "prescription-preventive"
+    },
+    {
+      "pseudoDin": "01111044",
+      "label": {
+        "fr": "Rencontre initiale - asthme",
+        "en": "Initial encounter - asthma"
+      },
+      "rule": "32",
+      "serviceCode": "W2",
+      "serviceType": "A",
+      "amountCad": 21,
+      "coverage": "LAM",
+      "relatedActId": "prise-en-charge-chronique-initiale"
+    },
+    {
+      "pseudoDin": "01111036",
+      "label": {
+        "fr": "Rencontre initiale - diabète non traité avec de l'insuline",
+        "en": "Initial encounter - diabetes not treated with insulin"
+      },
+      "rule": "32",
+      "serviceCode": "W2",
+      "serviceType": "A",
+      "amountCad": 21,
+      "coverage": "LAM",
+      "relatedActId": "prise-en-charge-chronique-initiale"
+    },
+    {
+      "pseudoDin": "01111040",
+      "label": {
+        "fr": "Rencontre initiale - diabète traité avec de l'insuline",
+        "en": "Initial encounter - diabetes treated with insulin"
+      },
+      "rule": "32",
+      "serviceCode": "W2",
+      "serviceType": "A",
+      "amountCad": 21,
+      "coverage": "LAM",
+      "relatedActId": "prise-en-charge-chronique-initiale"
+    },
+    {
+      "pseudoDin": "01111042",
+      "label": {
+        "fr": "Rencontre initiale - douleur chronique",
+        "en": "Initial encounter - chronic pain"
+      },
+      "rule": "32",
+      "serviceCode": "W2",
+      "serviceType": "A",
+      "amountCad": 21,
+      "coverage": "LAM",
+      "relatedActId": "prise-en-charge-chronique-initiale"
+    },
+    {
+      "pseudoDin": "01111032",
+      "label": {
+        "fr": "Rencontre initiale - dyslipidémie",
+        "en": "Initial encounter - dyslipidemia"
+      },
+      "rule": "32",
+      "serviceCode": "W2",
+      "serviceType": "A",
+      "amountCad": 21,
+      "coverage": "LAM",
+      "relatedActId": "prise-en-charge-chronique-initiale"
+    },
+    {
+      "pseudoDin": "01111030",
+      "label": {
+        "fr": "Rencontre initiale - hypertension",
+        "en": "Initial encounter - hypertension"
+      },
+      "rule": "32",
+      "serviceCode": "W2",
+      "serviceType": "A",
+      "amountCad": 21,
+      "coverage": "LAM",
+      "relatedActId": "prise-en-charge-chronique-initiale"
+    },
+    {
+      "pseudoDin": "01111034",
+      "label": {
+        "fr": "Rencontre initiale - hypothyroïdie",
+        "en": "Initial encounter - hypothyroidism"
+      },
+      "rule": "32",
+      "serviceCode": "W2",
+      "serviceType": "A",
+      "amountCad": 21,
+      "coverage": "LAM",
+      "relatedActId": "prise-en-charge-chronique-initiale"
+    },
+    {
+      "pseudoDin": "01111046",
+      "label": {
+        "fr": "Rencontre initiale - maladie pulmonaire obstructive chronique (MPOC)",
+        "en": "Initial encounter - COPD"
+      },
+      "rule": "32",
+      "serviceCode": "W2",
+      "serviceType": "A",
+      "amountCad": 21,
+      "coverage": "LAM",
+      "relatedActId": "prise-en-charge-chronique-initiale"
+    },
+    {
+      "pseudoDin": "01111038",
+      "label": {
+        "fr": "Rencontre initiale - traitement prophylactique de la migraine",
+        "en": "Initial encounter - migraine prophylaxis"
+      },
+      "rule": "32",
+      "serviceCode": "W2",
+      "serviceType": "A",
+      "amountCad": 21,
+      "coverage": "LAM",
+      "relatedActId": "prise-en-charge-chronique-initiale"
+    },
+    {
+      "pseudoDin": "01111359",
+      "label": {
+        "fr": "Rencontre initiale - insuffisance cardiaque et insuffisance coronarienne",
+        "en": "Rencontre initiale - heart failure and coronary disease"
+      },
+      "rule": "32",
+      "serviceCode": "W2",
+      "serviceType": "A",
+      "amountCad": 21,
+      "coverage": "LAM",
+      "relatedActId": "prise-en-charge-chronique-initiale"
+    },
+    {
+      "pseudoDin": "01111355",
+      "label": {
+        "fr": "Rencontre initiale - trouble dépressif majeur",
+        "en": "Rencontre initiale - major depressive disorder"
+      },
+      "rule": "32",
+      "serviceCode": "W2",
+      "serviceType": "A",
+      "amountCad": 21,
+      "coverage": "LAM",
+      "relatedActId": "prise-en-charge-chronique-initiale"
+    },
+    {
+      "pseudoDin": "01111351",
+      "label": {
+        "fr": "Rencontre initiale - trouble d’anxiété généralisé",
+        "en": "Rencontre initiale - trouble d’anxiété généralisé"
+      },
+      "rule": "32",
+      "serviceCode": "W2",
+      "serviceType": "A",
+      "amountCad": 21,
+      "coverage": "LAM",
+      "relatedActId": "prise-en-charge-chronique-initiale"
+    },
+    {
+      "pseudoDin": "01111001",
+      "label": {
+        "fr": "Rencontre initiale prise en charge - plusieurs champs",
+        "en": "Rencontre initiale prise en charge - multiple fields"
+      },
+      "rule": "32",
+      "serviceCode": "W2",
+      "serviceType": "A",
+      "amountCad": 26.43,
+      "coverage": "LAM",
+      "relatedActId": "prise-en-charge-chronique-initiale-multi"
+    },
+    {
+      "pseudoDin": "01111016",
+      "label": {
+        "fr": "Entrevue de suivi - asthme",
+        "en": "Follow-up interview - asthma"
+      },
+      "rule": "32",
+      "serviceCode": "W2",
+      "serviceType": "B",
+      "amountCad": 27.1,
+      "coverage": "LAM",
+      "relatedActId": "prise-en-charge-chronique-suivi"
+    },
+    {
+      "pseudoDin": "01111008",
+      "label": {
+        "fr": "Entrevue de suivi - diabète non traité avec de l'insuline",
+        "en": "Follow-up interview - diabetes not treated with insulin"
+      },
+      "rule": "32",
+      "serviceCode": "W2",
+      "serviceType": "B",
+      "amountCad": 27.1,
+      "coverage": "LAM",
+      "relatedActId": "prise-en-charge-chronique-suivi"
+    },
+    {
+      "pseudoDin": "01111012",
+      "label": {
+        "fr": "Entrevue de suivi - diabète traité avec de l'insuline",
+        "en": "Follow-up interview - diabetes treated with insulin"
+      },
+      "rule": "32",
+      "serviceCode": "W2",
+      "serviceType": "B",
+      "amountCad": 27.1,
+      "coverage": "LAM",
+      "relatedActId": "prise-en-charge-chronique-suivi"
+    },
+    {
+      "pseudoDin": "01111014",
+      "label": {
+        "fr": "Entrevue de suivi - douleur chronique",
+        "en": "Follow-up interview - chronic pain"
+      },
+      "rule": "32",
+      "serviceCode": "W2",
+      "serviceType": "B",
+      "amountCad": 27.1,
+      "coverage": "LAM",
+      "relatedActId": "prise-en-charge-chronique-suivi"
+    },
+    {
+      "pseudoDin": "01111004",
+      "label": {
+        "fr": "Entrevue de suivi - dyslipidémie",
+        "en": "Follow-up interview - dyslipidemia"
+      },
+      "rule": "32",
+      "serviceCode": "W2",
+      "serviceType": "B",
+      "amountCad": 27.1,
+      "coverage": "LAM",
+      "relatedActId": "prise-en-charge-chronique-suivi"
+    },
+    {
+      "pseudoDin": "01111002",
+      "label": {
+        "fr": "Entrevue de suivi - hypertension artérielle",
+        "en": "Follow-up interview - hypertension"
+      },
+      "rule": "32",
+      "serviceCode": "W2",
+      "serviceType": "B",
+      "amountCad": 27.1,
+      "coverage": "LAM",
+      "relatedActId": "prise-en-charge-chronique-suivi"
+    },
+    {
+      "pseudoDin": "01111006",
+      "label": {
+        "fr": "Entrevue de suivi - hypothyroïdie",
+        "en": "Follow-up interview - hypothyroidism"
+      },
+      "rule": "32",
+      "serviceCode": "W2",
+      "serviceType": "B",
+      "amountCad": 27.1,
+      "coverage": "LAM",
+      "relatedActId": "prise-en-charge-chronique-suivi"
+    },
+    {
+      "pseudoDin": "01111360",
+      "label": {
+        "fr": "Entrevue de suivi - insuffisance cardiaque et insuffisance coronarienne",
+        "en": "Entrevue de suivi - heart failure and coronary disease"
+      },
+      "rule": "32",
+      "serviceCode": "W2",
+      "serviceType": "B",
+      "amountCad": 27.1,
+      "coverage": "LAM",
+      "relatedActId": "prise-en-charge-chronique-suivi"
+    },
+    {
+      "pseudoDin": "01111018",
+      "label": {
+        "fr": "Entrevue de suivi - maladie pulmonaire obstructive chronique (MPOC)",
+        "en": "Follow-up interview - COPD"
+      },
+      "rule": "32",
+      "serviceCode": "W2",
+      "serviceType": "B",
+      "amountCad": 27.1,
+      "coverage": "LAM",
+      "relatedActId": "prise-en-charge-chronique-suivi"
+    },
+    {
+      "pseudoDin": "01111010",
+      "label": {
+        "fr": "Entrevue de suivi - traitement prophylactique de la migraine",
+        "en": "Follow-up interview - migraine prophylaxis"
+      },
+      "rule": "32",
+      "serviceCode": "W2",
+      "serviceType": "B",
+      "amountCad": 27.1,
+      "coverage": "LAM",
+      "relatedActId": "prise-en-charge-chronique-suivi"
+    },
+    {
+      "pseudoDin": "01111356",
+      "label": {
+        "fr": "Entrevue de suivi - trouble dépressif majeur",
+        "en": "Entrevue de suivi - major depressive disorder"
+      },
+      "rule": "32",
+      "serviceCode": "W2",
+      "serviceType": "B",
+      "amountCad": 27.1,
+      "coverage": "LAM",
+      "relatedActId": "prise-en-charge-chronique-suivi"
+    },
+    {
+      "pseudoDin": "01111352",
+      "label": {
+        "fr": "Entrevue de suivi - trouble d’anxiété généralisé",
+        "en": "Entrevue de suivi - trouble d’anxiété généralisé"
+      },
+      "rule": "32",
+      "serviceCode": "W2",
+      "serviceType": "B",
+      "amountCad": 27.1,
+      "coverage": "LAM",
+      "relatedActId": "prise-en-charge-chronique-suivi"
+    },
+    {
+      "pseudoDin": "01111017",
+      "label": {
+        "fr": "Entrevue de suivi 2e champ ou plus - asthme",
+        "en": "Follow-up interview (2nd+ field) - asthma"
+      },
+      "rule": "32",
+      "serviceCode": "W2",
+      "serviceType": "B",
+      "amountCad": 13.55,
+      "coverage": "LAM",
+      "relatedActId": "prise-en-charge-chronique-champ-additionnel"
+    },
+    {
+      "pseudoDin": "01111009",
+      "label": {
+        "fr": "Entrevue de suivi 2e champ ou plus - diabète non traité avec de l'insuline",
+        "en": "Follow-up interview (2nd+ field) - diabetes not treated with insulin"
+      },
+      "rule": "32",
+      "serviceCode": "W2",
+      "serviceType": "B",
+      "amountCad": 13.55,
+      "coverage": "LAM",
+      "relatedActId": "prise-en-charge-chronique-champ-additionnel"
+    },
+    {
+      "pseudoDin": "01111013",
+      "label": {
+        "fr": "Entrevue de suivi 2e champ ou plus - diabète traité avec de l'insuline",
+        "en": "Follow-up interview (2nd+ field) - diabetes treated with insulin"
+      },
+      "rule": "32",
+      "serviceCode": "W2",
+      "serviceType": "B",
+      "amountCad": 13.55,
+      "coverage": "LAM",
+      "relatedActId": "prise-en-charge-chronique-champ-additionnel"
+    },
+    {
+      "pseudoDin": "01111015",
+      "label": {
+        "fr": "Entrevue de suivi 2e champ ou plus - douleur chronique",
+        "en": "Follow-up interview (2nd+ field) - chronic pain"
+      },
+      "rule": "32",
+      "serviceCode": "W2",
+      "serviceType": "B",
+      "amountCad": 13.55,
+      "coverage": "LAM",
+      "relatedActId": "prise-en-charge-chronique-champ-additionnel"
+    },
+    {
+      "pseudoDin": "01111005",
+      "label": {
+        "fr": "Entrevue de suivi 2e champ ou plus - dyslipidémie",
+        "en": "Follow-up interview (2nd+ field) - dyslipidemia"
+      },
+      "rule": "32",
+      "serviceCode": "W2",
+      "serviceType": "B",
+      "amountCad": 13.55,
+      "coverage": "LAM",
+      "relatedActId": "prise-en-charge-chronique-champ-additionnel"
+    },
+    {
+      "pseudoDin": "01111003",
+      "label": {
+        "fr": "Entrevue de suivi 2e champ ou plus - hypertension artérielle",
+        "en": "Follow-up interview (2nd+ field) - hypertension"
+      },
+      "rule": "32",
+      "serviceCode": "W2",
+      "serviceType": "B",
+      "amountCad": 13.55,
+      "coverage": "LAM",
+      "relatedActId": "prise-en-charge-chronique-champ-additionnel"
+    },
+    {
+      "pseudoDin": "01111007",
+      "label": {
+        "fr": "Entrevue de suivi 2e champ ou plus - hypothyroïdie",
+        "en": "Follow-up interview (2nd+ field) - hypothyroidism"
+      },
+      "rule": "32",
+      "serviceCode": "W2",
+      "serviceType": "B",
+      "amountCad": 13.55,
+      "coverage": "LAM",
+      "relatedActId": "prise-en-charge-chronique-champ-additionnel"
+    },
+    {
+      "pseudoDin": "01111361",
+      "label": {
+        "fr": "Entrevue de suivi 2e champ ou plus - insuffisance cardiaque et insuffisance coronarienne",
+        "en": "Entrevue de suivi 2e champ ou plus - heart failure and coronary disease"
+      },
+      "rule": "32",
+      "serviceCode": "W2",
+      "serviceType": "B",
+      "amountCad": 13.55,
+      "coverage": "LAM",
+      "relatedActId": "prise-en-charge-chronique-champ-additionnel"
+    },
+    {
+      "pseudoDin": "01111019",
+      "label": {
+        "fr": "Entrevue de suivi 2e champ ou plus - maladie pulmonaire obstructive chronique (MPOC)",
+        "en": "Follow-up interview (2nd+ field) - COPD"
+      },
+      "rule": "32",
+      "serviceCode": "W2",
+      "serviceType": "B",
+      "amountCad": 13.55,
+      "coverage": "LAM",
+      "relatedActId": "prise-en-charge-chronique-champ-additionnel"
+    },
+    {
+      "pseudoDin": "01111011",
+      "label": {
+        "fr": "Entrevue de suivi 2e champ ou plus - traitement prophylactique de la migraine",
+        "en": "Follow-up interview (2nd+ field) - migraine prophylaxis"
+      },
+      "rule": "32",
+      "serviceCode": "W2",
+      "serviceType": "B",
+      "amountCad": 13.55,
+      "coverage": "LAM",
+      "relatedActId": "prise-en-charge-chronique-champ-additionnel"
+    },
+    {
+      "pseudoDin": "01111357",
+      "label": {
+        "fr": "Entrevue de suivi 2e champ ou plus - trouble dépressif majeur",
+        "en": "Entrevue de suivi 2e champ ou plus - major depressive disorder"
+      },
+      "rule": "32",
+      "serviceCode": "W2",
+      "serviceType": "B",
+      "amountCad": 13.55,
+      "coverage": "LAM",
+      "relatedActId": "prise-en-charge-chronique-champ-additionnel"
+    },
+    {
+      "pseudoDin": "01111353",
+      "label": {
+        "fr": "Entrevue de suivi 2e champ ou plus - trouble d’anxiété généralisé",
+        "en": "Entrevue de suivi 2e champ ou plus - trouble d’anxiété généralisé"
+      },
+      "rule": "32",
+      "serviceCode": "W2",
+      "serviceType": "B",
+      "amountCad": 13.55,
+      "coverage": "LAM",
+      "relatedActId": "prise-en-charge-chronique-champ-additionnel"
+    },
+    {
+      "pseudoDin": "01111045",
+      "label": {
+        "fr": "Fin de prise en charge - asthme",
+        "en": "Management discontinuation - asthma"
+      },
+      "rule": "32",
+      "serviceCode": "W2",
+      "serviceType": "Z",
+      "amountCad": 0,
+      "coverage": "LAM",
+      "relatedActId": "prise-en-charge-chronique-suivi"
+    },
+    {
+      "pseudoDin": "01111037",
+      "label": {
+        "fr": "Fin de prise en charge - diabète non traité avec de l'insuline",
+        "en": "Management discontinuation - diabetes not treated with insulin"
+      },
+      "rule": "32",
+      "serviceCode": "W2",
+      "serviceType": "Z",
+      "amountCad": 0,
+      "coverage": "LAM",
+      "relatedActId": "prise-en-charge-chronique-suivi"
+    },
+    {
+      "pseudoDin": "01111041",
+      "label": {
+        "fr": "Fin de prise en charge - diabète traité avec de l'insuline",
+        "en": "Management discontinuation - diabetes treated with insulin"
+      },
+      "rule": "32",
+      "serviceCode": "W2",
+      "serviceType": "Z",
+      "amountCad": 0,
+      "coverage": "LAM",
+      "relatedActId": "prise-en-charge-chronique-suivi"
+    },
+    {
+      "pseudoDin": "01111043",
+      "label": {
+        "fr": "Fin de prise en charge - douleur chronique",
+        "en": "Management discontinuation - chronic pain"
+      },
+      "rule": "32",
+      "serviceCode": "W2",
+      "serviceType": "Z",
+      "amountCad": 0,
+      "coverage": "LAM",
+      "relatedActId": "prise-en-charge-chronique-suivi"
+    },
+    {
+      "pseudoDin": "01111033",
+      "label": {
+        "fr": "Fin de prise en charge - dyslipidémie",
+        "en": "Management discontinuation - dyslipidemia"
+      },
+      "rule": "32",
+      "serviceCode": "W2",
+      "serviceType": "Z",
+      "amountCad": 0,
+      "coverage": "LAM",
+      "relatedActId": "prise-en-charge-chronique-suivi"
+    },
+    {
+      "pseudoDin": "01111031",
+      "label": {
+        "fr": "Fin de prise en charge - hypertension",
+        "en": "Management discontinuation - hypertension"
+      },
+      "rule": "32",
+      "serviceCode": "W2",
+      "serviceType": "Z",
+      "amountCad": 0,
+      "coverage": "LAM",
+      "relatedActId": "prise-en-charge-chronique-suivi"
+    },
+    {
+      "pseudoDin": "01111035",
+      "label": {
+        "fr": "Fin de prise en charge - hypothyroïdie",
+        "en": "Management discontinuation - hypothyroidism"
+      },
+      "rule": "32",
+      "serviceCode": "W2",
+      "serviceType": "Z",
+      "amountCad": 0,
+      "coverage": "LAM",
+      "relatedActId": "prise-en-charge-chronique-suivi"
+    },
+    {
+      "pseudoDin": "01111362",
+      "label": {
+        "fr": "Fin de prise en charge - insuffisance cardiaque et insuffisance coronarienne",
+        "en": "Fin de prise en charge - heart failure and coronary disease"
+      },
+      "rule": "32",
+      "serviceCode": "W2",
+      "serviceType": "Z",
+      "amountCad": 0,
+      "coverage": "LAM",
+      "relatedActId": "prise-en-charge-chronique-suivi"
+    },
+    {
+      "pseudoDin": "01111047",
+      "label": {
+        "fr": "Fin de prise en charge - maladie pulmonaire obstructive chronique (MPOC)",
+        "en": "Management discontinuation - COPD"
+      },
+      "rule": "32",
+      "serviceCode": "W2",
+      "serviceType": "Z",
+      "amountCad": 0,
+      "coverage": "LAM",
+      "relatedActId": "prise-en-charge-chronique-suivi"
+    },
+    {
+      "pseudoDin": "01111039",
+      "label": {
+        "fr": "Fin de prise en charge - traitement prophylactique de la migraine",
+        "en": "Management discontinuation - migraine prophylaxis"
+      },
+      "rule": "32",
+      "serviceCode": "W2",
+      "serviceType": "Z",
+      "amountCad": 0,
+      "coverage": "LAM",
+      "relatedActId": "prise-en-charge-chronique-suivi"
+    },
+    {
+      "pseudoDin": "01111358",
+      "label": {
+        "fr": "Fin de prise en charge - trouble dépressif majeur",
+        "en": "Fin de prise en charge - major depressive disorder"
+      },
+      "rule": "32",
+      "serviceCode": "W2",
+      "serviceType": "Z",
+      "amountCad": 0,
+      "coverage": "LAM",
+      "relatedActId": "prise-en-charge-chronique-suivi"
+    },
+    {
+      "pseudoDin": "01111354",
+      "label": {
+        "fr": "Fin de prise en charge - trouble d’anxiété généralisé",
+        "en": "Fin de prise en charge - trouble d’anxiété généralisé"
+      },
+      "rule": "32",
+      "serviceCode": "W2",
+      "serviceType": "Z",
+      "amountCad": 0,
+      "coverage": "LAM",
+      "relatedActId": "prise-en-charge-chronique-suivi"
+    },
+    {
+      "pseudoDin": "01111020",
+      "label": {
+        "fr": "Rencontre initiale - soutien déprescription - une DC",
+        "en": "Initial encounter - soutien déprescription - one drug"
+      },
+      "rule": "33",
+      "serviceCode": "W1",
+      "serviceType": "A",
+      "amountCad": 21,
+      "coverage": "LAM",
+      "relatedActId": "deprescription-initiale"
+    },
+    {
+      "pseudoDin": "01111022",
+      "label": {
+        "fr": "Rencontre initiale - soutien déprescription - plusieurs DC",
+        "en": "Initial encounter - soutien déprescription - plusieurs DC"
+      },
+      "rule": "33",
+      "serviceCode": "W1",
+      "serviceType": "A",
+      "amountCad": 26.43,
+      "coverage": "LAM",
+      "relatedActId": "deprescription-initiale-multi"
+    },
+    {
+      "pseudoDin": "01111021",
+      "label": {
+        "fr": "Entrevue de suivi - soutien déprescription - une DC",
+        "en": "Follow-up interview - soutien déprescription - one drug"
+      },
+      "rule": "33",
+      "serviceCode": "W1",
+      "serviceType": "B",
+      "amountCad": 27.1,
+      "coverage": "LAM",
+      "relatedActId": "deprescription-suivi"
+    },
+    {
+      "pseudoDin": "01111023",
+      "label": {
+        "fr": "Entrevue de suivi - soutien déprescription - DC subséquente",
+        "en": "Follow-up interview - soutien déprescription - subsequent drug"
+      },
+      "rule": "33",
+      "serviceCode": "W1",
+      "serviceType": "B",
+      "amountCad": 13.55,
+      "coverage": "LAM",
+      "relatedActId": "deprescription-medicament-additionnel"
+    },
+    {
+      "pseudoDin": "01111026",
+      "label": {
+        "fr": "Arrêt de la prise en charge soutien déprescription toute catégorie",
+        "en": "Arrêt de la prise en charge soutien déprescription toute catégorie"
+      },
+      "rule": "33",
+      "serviceCode": "W1",
+      "serviceType": "Z",
+      "amountCad": 0,
+      "coverage": "LAM",
+      "relatedActId": "deprescription-suivi"
+    },
+    {
+      "pseudoDin": "01111027",
+      "label": {
+        "fr": "Rencontre initiale - anticoagulothérapie",
+        "en": "Initial encounter - anticoagulation"
+      },
+      "rule": "34",
+      "serviceCode": "W",
+      "serviceType": "D",
+      "amountCad": 25.06,
+      "coverage": "LAM",
+      "relatedActId": "prise-en-charge-anticoagulotherapie-initiale"
+    },
+    {
+      "pseudoDin": "01111028",
+      "label": {
+        "fr": "Forfait mensuel - anticoagulothérapie",
+        "en": "Forfait mensuel - anticoagulation"
+      },
+      "rule": "34",
+      "serviceCode": "W",
+      "serviceType": "E",
+      "amountCad": 21.69,
+      "coverage": "LAM",
+      "relatedActId": "prise-en-charge-anticoagulotherapie-mensuelle"
+    },
+    {
+      "pseudoDin": "01111029",
+      "label": {
+        "fr": "Arrêt de prise en charge - anticoagulothérapie",
+        "en": "Arrêt de prise en charge - anticoagulation"
+      },
+      "rule": "34",
+      "serviceCode": "W",
+      "serviceType": "Z",
+      "amountCad": 0,
+      "coverage": "LAM",
+      "relatedActId": "prise-en-charge-anticoagulotherapie-mensuelle"
+    },
+    {
+      "pseudoDin": "01111367",
+      "label": {
+        "fr": "Service d'administration d'un médicament à des fins de traitement - stylos injecteurs - code FG problèmes cognitifs",
+        "en": "Administration for treatment - stylos injecteurs - code FG problèmes cognitifs"
+      },
+      "rule": "36",
+      "serviceCode": "FT",
+      "serviceType": "A",
+      "amountCad": 16.28,
+      "coverage": "LAM",
+      "relatedActId": "administration-traitement-stylo"
+    },
+    {
+      "pseudoDin": "01111378",
+      "label": {
+        "fr": "Service d'administration d'un médicament à des fins de traitement - stylos injecteurs - code FH handicaps physiques ou sensoriels",
+        "en": "Administration for treatment - stylos injecteurs - code FH handicaps physiques ou sensoriels"
+      },
+      "rule": "36",
+      "serviceCode": "FT",
+      "serviceType": "A",
+      "amountCad": 16.28,
+      "coverage": "LAM",
+      "relatedActId": "administration-traitement-stylo"
+    },
+    {
+      "pseudoDin": "01111346",
+      "label": {
+        "fr": "Service d'administration d'un médicament à des fins de traitement - excluant stylos injecteurs - code FG problèmes cognitifs",
+        "en": "Administration for treatment - excluant stylos injecteurs - code FG problèmes cognitifs"
+      },
+      "rule": "36",
+      "serviceCode": "FT",
+      "serviceType": "B",
+      "amountCad": 24.42,
+      "coverage": "LAM",
+      "relatedActId": "administration-traitement-hors-stylo"
+    },
+    {
+      "pseudoDin": "01111377",
+      "label": {
+        "fr": "Service d'administration d'un médicament à des fins de traitement - excluant stylos injecteurs - code FH handicaps physiques ou sensoriels",
+        "en": "Administration for treatment - excluant stylos injecteurs - code FH handicaps physiques ou sensoriels"
+      },
+      "rule": "36",
+      "serviceCode": "FT",
+      "serviceType": "B",
+      "amountCad": 24.42,
+      "coverage": "LAM",
+      "relatedActId": "administration-traitement-hors-stylo"
+    },
+    {
+      "pseudoDin": "00901096",
+      "label": {
+        "fr": "Service de prescription et d’administration d’un médicament en situation d’urgence",
+        "en": "Service de prescription et d’administration d’un médicament en situation d’urgence"
+      },
+      "rule": "36",
+      "serviceCode": "IU",
+      "serviceType": "A ET B",
+      "amountCad": 24.42,
+      "coverage": "LAM",
+      "relatedActId": "administration-urgence"
+    },
+    {
+      "pseudoDin": "01111364",
+      "label": {
+        "fr": "Prescription d'un médicament pour une maladie chronique diagnostiquée",
+        "en": "Prescription d'un médicament pour une maladie chronique diagnostiquée"
+      },
+      "rule": "38",
+      "serviceCode": "PC",
+      "serviceType": "",
+      "amountCad": 26.83,
+      "coverage": "LAM",
+      "relatedActId": "prescription-maladie-chronique"
+    },
+    {
+      "pseudoDin": "00901091",
+      "label": {
+        "fr": "Service de prise en charge en soins palliatifs",
+        "en": "Service de prise en charge en soins palliatifs"
+      },
+      "rule": "39",
+      "serviceCode": "SP",
+      "serviceType": "",
+      "amountCad": 40.04,
+      "coverage": "LAM",
+      "relatedActId": "soins-palliatifs-hebdomadaire"
+    },
+    {
+      "pseudoDin": "00901105",
+      "label": {
+        "fr": "Demande de consultation à un pharmacien",
+        "en": "Demande de consultation à un pharmacien"
+      },
+      "rule": "41",
+      "serviceCode": "DC",
+      "serviceType": "",
+      "amountCad": 53.65,
+      "coverage": "LAM",
+      "relatedActId": "demande-consultation"
+    },
+    {
+      "pseudoDin": "01111347",
+      "label": {
+        "fr": "Rencontre initiale - MAVO",
+        "en": "Rencontre initiale - oral anticancer"
+      },
+      "rule": "44",
+      "serviceCode": "ON",
+      "serviceType": "A",
+      "amountCad": 30,
+      "coverage": "LAM",
+      "relatedActId": "oncologie-initiale"
+    },
+    {
+      "pseudoDin": "01111348",
+      "label": {
+        "fr": "Entrevue de suivi - MAVO",
+        "en": "Entrevue de suivi - oral anticancer"
+      },
+      "rule": "44",
+      "serviceCode": "ON",
+      "serviceType": "B",
+      "amountCad": 25,
+      "coverage": "LAM",
+      "relatedActId": "oncologie-suivi"
+    },
+    {
+      "pseudoDin": "01111350",
+      "label": {
+        "fr": "Fin de prise en charge - MAVO",
+        "en": "Fin de prise en charge - oral anticancer"
+      },
+      "rule": "44",
+      "serviceCode": "ON",
+      "serviceType": "Z",
+      "amountCad": 0,
+      "coverage": "LAM",
+      "relatedActId": "oncologie-suivi"
+    },
+    {
+      "pseudoDin": "00901013",
+      "label": {
+        "fr": "Enseignement naloxone",
+        "en": "Enseignement naloxone"
+      },
+      "rule": "-",
+      "serviceCode": "EN",
+      "serviceType": "",
+      "amountCad": 24.42,
+      "coverage": "LAM",
+      "relatedActId": "enseignement-naloxone"
+    },
+    {
+      "pseudoDin": "00901014",
+      "label": {
+        "fr": "Enseignement pilule abortive (IVG)",
+        "en": "Enseignement pilule abortive (IVG)"
+      },
+      "rule": "-",
+      "serviceCode": "CP",
+      "serviceType": "",
+      "amountCad": 24.8,
+      "coverage": "LAM",
+      "relatedActId": "enseignement-pilule-abortive"
+    },
+    {
+      "pseudoDin": "00969435",
+      "label": {
+        "fr": "Service d’évaluation aux fins de prolonger une ordonnance et sa prolongation",
+        "en": "Service d’évaluation aux fins de prolonger une ordonnance et sa prolongation"
+      },
+      "rule": "35",
+      "serviceCode": "Z",
+      "serviceType": "",
+      "amountCad": 16.94,
+      "coverage": "RGAM",
+      "relatedActId": "prolongation-plus-30-jours"
+    },
+    {
+      "pseudoDin": "00969427",
+      "label": {
+        "fr": "Service d’administration d’un médicament pour en démontrer l’usage approprié",
+        "en": "Service d’administration d’un médicament pour en démontrer l’usage approprié"
+      },
+      "rule": "36",
+      "serviceCode": "FE",
+      "serviceType": "",
+      "amountCad": 24.42,
+      "coverage": "RGAM",
+      "relatedActId": "administration-demonstration-usage"
+    },
+    {
+      "pseudoDin": "00901125",
+      "label": {
+        "fr": "Substitution thérapeutique d’un médicament - problème relatif à son administration",
+        "en": "Therapeutic substitution - problème relatif à son administration"
+      },
+      "rule": "37",
+      "serviceCode": "RA",
+      "serviceType": "",
+      "amountCad": 21.69,
+      "coverage": "RGAM",
+      "relatedActId": "substitution-therapeutique"
+    },
+    {
+      "pseudoDin": "00901124",
+      "label": {
+        "fr": "Substitution thérapeutique d’un médicament - retiré du marché",
+        "en": "Therapeutic substitution - retiré du marché"
+      },
+      "rule": "37",
+      "serviceCode": "RA",
+      "serviceType": "",
+      "amountCad": 21.69,
+      "coverage": "RGAM",
+      "relatedActId": "substitution-therapeutique"
+    },
+    {
+      "pseudoDin": "00969486",
+      "label": {
+        "fr": "Substitution thérapeutique d’un médicament - rupture d’approvisionnement",
+        "en": "Therapeutic substitution - rupture d’approvisionnement"
+      },
+      "rule": "37",
+      "serviceCode": "RA",
+      "serviceType": "",
+      "amountCad": 21.69,
+      "coverage": "RGAM",
+      "relatedActId": "substitution-therapeutique"
+    },
+    {
+      "pseudoDin": "00901120",
+      "label": {
+        "fr": "Substitution thérapeutique d’un médicament - sécurité",
+        "en": "Therapeutic substitution - sécurité"
+      },
+      "rule": "37",
+      "serviceCode": "RA",
+      "serviceType": "",
+      "amountCad": 21.69,
+      "coverage": "RGAM",
+      "relatedActId": "substitution-therapeutique"
+    },
+    {
+      "pseudoDin": "00901119",
+      "label": {
+        "fr": "Modification d’une thérapie médicamenteuse - cesser",
+        "en": "Medication adjustment - cesser"
+      },
+      "rule": "38",
+      "serviceCode": "AD",
+      "serviceType": "",
+      "amountCad": 26.83,
+      "coverage": "RGAM",
+      "relatedActId": "ajustement-therapie"
+    },
+    {
+      "pseudoDin": "01111366",
+      "label": {
+        "fr": "Modification d'une thérapie médicamenteuse - ajuster",
+        "en": "Medication adjustment - ajuster"
+      },
+      "rule": "38",
+      "serviceCode": "AD",
+      "serviceType": "",
+      "amountCad": 26.83,
+      "coverage": "RGAM",
+      "relatedActId": "ajustement-therapie"
+    },
+    {
+      "pseudoDin": "01111365",
+      "label": {
+        "fr": "Modification d'une thérapie médicamenteuse - suspendre",
+        "en": "Medication adjustment - suspendre"
+      },
+      "rule": "38",
+      "serviceCode": "AD",
+      "serviceType": "",
+      "amountCad": 26.83,
+      "coverage": "RGAM",
+      "relatedActId": "ajustement-therapie"
+    },
+    {
+      "pseudoDin": "00901092",
+      "label": {
+        "fr": "Service de prise en charge après une hospitalisation",
+        "en": "Service de prise en charge après une hospitalisation"
+      },
+      "rule": "40",
+      "serviceCode": "PH",
+      "serviceType": "",
+      "amountCad": 33.36,
+      "coverage": "RGAM",
+      "relatedActId": "post-hospitalisation"
+    },
+    {
+      "pseudoDin": "00969478",
+      "label": {
+        "fr": "Prescription analyse laboratoire",
+        "en": "Prescription analyse laboratoire"
+      },
+      "rule": "-",
+      "serviceCode": "",
+      "serviceType": "",
+      "amountCad": 0,
+      "coverage": "RGAM",
+      "relatedActId": "laboratoire-prescription-analyse"
+    },
+    {
+      "pseudoDin": "00969397",
+      "label": {
+        "fr": "Prolongation Rx de 0 à 30 jours",
+        "en": "Prolongation Rx de 0 à 30 jours"
+      },
+      "rule": "-",
+      "serviceCode": "",
+      "serviceType": "",
+      "amountCad": 0,
+      "coverage": "RGAM",
+      "relatedActId": "prolongation-30-jours-ou-moins"
+    },
+    {
+      "pseudoDin": "01111024",
+      "label": {
+        "fr": "Opinion pharmaceutique sur l’amorce d’un traitement médicamenteux",
+        "en": "Opinion pharmaceutique sur l’amorce d’un traitement médicamenteux"
+      },
+      "rule": "10",
+      "serviceCode": "3",
+      "serviceType": "",
+      "amountCad": 26.73,
+      "coverage": "RAMQ",
+      "relatedActId": "opinion-pharmaceutique"
+    },
+    {
+      "pseudoDin": "00901090",
+      "label": {
+        "fr": "Transmission d’un profil",
+        "en": "Transmission d’un profil"
+      },
+      "rule": "12",
+      "serviceCode": "2",
+      "serviceType": "",
+      "amountCad": 11.32,
+      "coverage": "RAMQ",
+      "relatedActId": "transmission-profil"
+    },
+    {
+      "pseudoDin": "00901100",
+      "label": {
+        "fr": "Service sur appel",
+        "en": "Service sur appel"
+      },
+      "rule": "43",
+      "serviceCode": "A",
+      "serviceType": "",
+      "amountCad": 36.35,
+      "coverage": "RAMQ",
+      "relatedActId": "service-sur-appel"
+    },
+    {
+      "pseudoDin": "00970239",
+      "label": {
+        "fr": "PFSS - Amorce d'un traitement - Antibiotique valve",
+        "en": "PFSS - Therapy initiation - Antibiotique valve"
+      },
+      "rule": "21.69",
+      "serviceCode": "",
+      "serviceType": "",
+      "amountCad": 21.69,
+      "coverage": "PFSS",
+      "relatedActId": "prescription-preventive"
+    },
+    {
+      "pseudoDin": "00970182",
+      "label": {
+        "fr": "PFSS - Amorce d'un traitement - Cytoprotection",
+        "en": "PFSS - Therapy initiation - Cytoprotection"
+      },
+      "rule": "21.69",
+      "serviceCode": "",
+      "serviceType": "",
+      "amountCad": 21.69,
+      "coverage": "PFSS",
+      "relatedActId": "prescription-preventive"
+    },
+    {
+      "pseudoDin": "00970131",
+      "label": {
+        "fr": "PFSS - Amorce d'un traitement - Mal des montagnes",
+        "en": "PFSS - Therapy initiation - Mal des montagnes"
+      },
+      "rule": "21.69",
+      "serviceCode": "",
+      "serviceType": "",
+      "amountCad": 21.69,
+      "coverage": "PFSS",
+      "relatedActId": "prescription-preventive"
+    },
+    {
+      "pseudoDin": "00970085",
+      "label": {
+        "fr": "PFSS - Amorce d'un traitement - Paludisme",
+        "en": "PFSS - Therapy initiation - Paludisme"
+      },
+      "rule": "21.69",
+      "serviceCode": "",
+      "serviceType": "",
+      "amountCad": 21.69,
+      "coverage": "PFSS",
+      "relatedActId": "prescription-preventive"
+    },
+    {
+      "pseudoDin": "00999988",
+      "label": {
+        "fr": "PFSS - Amorce de la contraception orale d'urgence",
+        "en": "PFSS - Amorce de la contraception orale d'urgence"
+      },
+      "rule": "21.69",
+      "serviceCode": "",
+      "serviceType": "",
+      "amountCad": 21.69,
+      "coverage": "PFSS",
+      "relatedActId": "prescription-preventive"
+    },
+    {
+      "pseudoDin": "00901110",
+      "label": {
+        "fr": "PFSS - Amorce de la prophylaxie antibiotique - Maladie de Lyme",
+        "en": "PFSS - Amorce de la prophylaxie antibiotique - Maladie de Lyme"
+      },
+      "rule": "21.69",
+      "serviceCode": "",
+      "serviceType": "",
+      "amountCad": 21.69,
+      "coverage": "PFSS",
+      "relatedActId": "prescription-preventive"
+    },
+    {
+      "pseudoDin": "00901111",
+      "label": {
+        "fr": "PFSS - Amorce de la prophylaxie antivirale - personne à risque des complications liées à Influenza",
+        "en": "PFSS - Amorce de la prophylaxie antivirale - personne à risque des complications liées à Influenza"
+      },
+      "rule": "21.69",
+      "serviceCode": "",
+      "serviceType": "",
+      "amountCad": 21.69,
+      "coverage": "PFSS",
+      "relatedActId": "prescription-preventive"
+    },
+    {
+      "pseudoDin": "00901112",
+      "label": {
+        "fr": "PFSS - Amorce de la prophylaxie post exposition accidentelle au VIH",
+        "en": "PFSS - Amorce de la prophylaxie post exposition accidentelle au VIH"
+      },
+      "rule": "21.69",
+      "serviceCode": "",
+      "serviceType": "",
+      "amountCad": 21.69,
+      "coverage": "PFSS",
+      "relatedActId": "prescription-preventive"
+    },
+    {
+      "pseudoDin": "00901115",
+      "label": {
+        "fr": "PFSS - Amorce du traitement de la gonorrhée et de la chlamydia (partenaires)",
+        "en": "PFSS - Amorce du traitement de la gonorrhée et de la chlamydia (partenaires)"
+      },
+      "rule": "21.69",
+      "serviceCode": "",
+      "serviceType": "",
+      "amountCad": 21.69,
+      "coverage": "PFSS",
+      "relatedActId": "prescription-preventive"
+    },
+    {
+      "pseudoDin": "00901026",
+      "label": {
+        "fr": "PFSS - Modification d'une thérapie médicamenteuse - Autres situations",
+        "en": "PFSS - Medication adjustment - Autres situations"
+      },
+      "rule": "26.83",
+      "serviceCode": "",
+      "serviceType": "",
+      "amountCad": 26.83,
+      "coverage": "PFSS",
+      "relatedActId": "ajustement-therapie"
+    },
+    {
+      "pseudoDin": "00901118",
+      "label": {
+        "fr": "PFSS - Modification d'une thérapie médicamenteuse - Efficacité ou sécurité",
+        "en": "PFSS - Medication adjustment - Efficacité ou sécurité"
+      },
+      "rule": "26.83",
+      "serviceCode": "",
+      "serviceType": "",
+      "amountCad": 26.83,
+      "coverage": "PFSS",
+      "relatedActId": "ajustement-therapie"
+    },
+    {
+      "pseudoDin": "00970026",
+      "label": {
+        "fr": "PFSS - Prescription d'un médicament - contraception hormonale",
+        "en": "PFSS - Prescribing - contraception hormonale"
+      },
+      "rule": "21.69",
+      "serviceCode": "",
+      "serviceType": "",
+      "amountCad": 21.69,
+      "coverage": "PFSS",
+      "relatedActId": "prescription-preventive"
+    },
+    {
+      "pseudoDin": "00969532",
+      "label": {
+        "fr": "PFSS - Prescription d'un médicament - Infection urinaire",
+        "en": "PFSS - Prescribing - Infection urinaire"
+      },
+      "rule": "21.69",
+      "serviceCode": "",
+      "serviceType": "",
+      "amountCad": 21.69,
+      "coverage": "PFSS",
+      "relatedActId": "probleme-sante-courant-evaluation"
+    },
+    {
+      "pseudoDin": "00901137",
+      "label": {
+        "fr": "Vaccination par un pharmacien - ACC - GRC - MDN",
+        "en": "Vaccination par un pharmacien - ACC - GRC - MDN"
+      },
+      "rule": "17.5",
+      "serviceCode": "",
+      "serviceType": "",
+      "amountCad": 17.5,
+      "coverage": "PFSS",
+      "relatedActId": "administration-vaccination-pharmacien"
+    },
+    {
+      "pseudoDin": "01111061",
+      "label": {
+        "fr": "Vaccination par un pharmacien - Shingrix - SSNA",
+        "en": "Vaccination par un pharmacien - Shingrix - SSNA"
+      },
+      "rule": "17.5",
+      "serviceCode": "",
+      "serviceType": "",
+      "amountCad": 17.5,
+      "coverage": "PFSS",
+      "relatedActId": "administration-vaccination-pharmacien"
+    },
+    {
+      "pseudoDin": "00901138",
+      "label": {
+        "fr": "Vaccination par une personne autorisée à l'emploi du pharmacien - ACC - GRC - MDN",
+        "en": "Vaccination par une personne autorisée à l'emploi du pharmacien - ACC - GRC - MDN"
+      },
+      "rule": "15.53",
+      "serviceCode": "",
+      "serviceType": "",
+      "amountCad": 15.53,
+      "coverage": "PFSS",
+      "relatedActId": "administration-vaccination-autre-employe"
+    },
+    {
+      "pseudoDin": "01111062",
+      "label": {
+        "fr": "Vaccination par une personne autorisée à l'emploi du pharmacien - Shingrix - SSNA",
+        "en": "Vaccination par une personne autorisée à l'emploi du pharmacien - Shingrix - SSNA"
+      },
+      "rule": "15.53",
+      "serviceCode": "",
+      "serviceType": "",
+      "amountCad": 15.53,
+      "coverage": "PFSS",
+      "relatedActId": "administration-vaccination-autre-employe"
+    }
+  ],
+  "coveragePrograms": [
+    {
+      "id": "itss",
+      "title": {
+        "fr": "Programme de gratuité des médicaments pour le traitement des ITSS",
+        "en": "Free medication program for STI treatment"
+      },
+      "eligibility": {
+        "fr": "Personne atteinte d’une ITSS ou son partenaire admissible au traitement accéléré des partenaires (chlamydiose ou gonorrhée).",
+        "en": "Person with an STI or their partner eligible for expedited partner therapy (chlamydia or gonorrhea)."
+      },
+      "covers": {
+        "fr": "Médicaments du programme et conditions visées : atteinte inflammatoire pelvienne, salpingite, cervicite, urétrite, rectite, proctite, épididymite, chlamydiose, gonorrhée, syphilis, chancre mou, lymphogranulome vénérien, granulome inguinal et Mycoplasma genitalium.",
+        "en": "Program drugs and covered conditions: pelvic inflammatory disease, salpingitis, cervicitis, urethritis, rectitis, proctitis, epididymitis, chlamydia, gonorrhea, syphilis, chancroid, lymphogranuloma venereum, inguinal granuloma, and Mycoplasma genitalium."
+      },
+      "citationRefs": [
+        "ramq-manuel-pharmaciens",
+        "ramq-liste-medicaments"
+      ]
+    },
+    {
+      "id": "abortion",
+      "title": {
+        "fr": "Programme d’accès gratuit à l’interruption volontaire de grossesse médicamenteuse",
+        "en": "Free access program for medication abortion"
+      },
+      "eligibility": {
+        "fr": "Patiente souhaitant mettre fin à une grossesse de 9 semaines ou moins.",
+        "en": "Patient seeking to end a pregnancy of 9 weeks or less."
+      },
+      "covers": {
+        "fr": "Médicaments du programme et consultation pharmaceutique liée au programme.",
+        "en": "Program drugs and the pharmacist consultation tied to the program."
+      },
+      "citationRefs": [
+        "ramq-manuel-pharmaciens"
+      ]
+    },
+    {
+      "id": "naloxone",
+      "title": {
+        "fr": "Programme de gratuité de la naloxone et de certaines fournitures",
+        "en": "Free naloxone and supplies program"
+      },
+      "eligibility": {
+        "fr": "Personne de 14 ans ou plus.",
+        "en": "Person aged 14 or older."
+      },
+      "covers": {
+        "fr": "Médicaments et fournitures du programme, ainsi que l’enseignement de la naloxone à l’utilisateur ou à une tierce personne.",
+        "en": "Program drugs and supplies, plus naloxone teaching for the user or a third party."
+      },
+      "citationRefs": [
+        "ramq-manuel-pharmaciens"
+      ]
+    },
+    {
+      "id": "tuberculosis",
+      "title": {
+        "fr": "Programme de gratuité des médicaments pour la tuberculose",
+        "en": "Free tuberculosis medication program"
+      },
+      "eligibility": {
+        "fr": "Personne atteinte de tuberculose ou personne ayant été en contact avec une personne atteinte.",
+        "en": "Person with tuberculosis or a contact of an infected person."
+      },
+      "covers": {
+        "fr": "Médicaments visés par le programme.",
+        "en": "Drugs covered by the program."
+      },
+      "citationRefs": [
+        "ramq-manuel-pharmaciens"
+      ]
+    },
+    {
+      "id": "pfss",
+      "title": {
+        "fr": "Entente PFSS (Partenariat fédéral pour les soins de santé)",
+        "en": "Federal health care partnership agreement"
+      },
+      "eligibility": {
+        "fr": "Personnes couvertes par l’entente PFSS, selon les conditions qui y sont prévues.",
+        "en": "People covered by the PFSS agreement under its conditions."
+      },
+      "covers": {
+        "fr": "Activités cliniques prévues à l’entente, notamment la prophylaxie et certaines amorces de traitement.",
+        "en": "Clinical activities listed in the agreement, including prophylaxis and selected treatment initiations."
+      },
+      "citationRefs": [
+        "ramq-manuel-pharmaciens"
+      ]
     }
   ]
 }

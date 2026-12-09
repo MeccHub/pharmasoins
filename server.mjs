@@ -34,6 +34,7 @@ import {
   getBillingAct,
   listProfessionalActivities,
   getProfessionalActivity,
+  lookupBillingCode,
   listPracticeQuestions,
   getPracticeQuestion,
   searchClinicalKnowledge,
@@ -189,6 +190,7 @@ const READ_TOOLS = [
   "get_guideline",
   "list_billing_acts",
   "get_billing_act",
+  "lookup_billing_code",
   "list_professional_activities",
   "get_professional_activity",
   "list_practice_questions",
@@ -371,6 +373,16 @@ function mountTools(server, { owner = false, access = owner ? "owner-staging" : 
       language: z.enum(["fr", "en"]).optional(),
     },
   }, async (input) => readCatalog(async () => (await getProfessionalActivity(input.id, input)) || { error: "Professional activity not found", id: input.id }));
+
+  server.registerTool("lookup_billing_code", {
+    description: "Look up a Quebec billing item by pseudo-DIN or by label/rule/service code: returns the pseudo-DIN, activity label, rule, service code, service type, tariff, coverage (LAM, RGAM, RAMQ, PFSS), and the related fee-schedule act. Automatically curated; not human verified — confirm the tariff and conditions in the current Manuel des pharmaciens before billing.",
+    inputSchema: {
+      pseudoDin: z.string().regex(/^\d{5,10}$/).optional(),
+      query: z.string().max(200).optional(),
+      limit: z.number().int().min(1).max(100).optional(),
+      language: z.enum(["fr", "en"]).optional(),
+    },
+  }, async (input) => readCatalog(() => lookupBillingCode(input)));
 
   server.registerTool("list_practice_questions", {
     description: "List or search the Order's practice questions (competency self-assessment, pre-prescription clinical evaluation, common health problems, erectile dysfunction, ear pain referral, obesity, health promotion and screening) with answers, key points, related activities, and citations. Automatically curated; not human verified.",

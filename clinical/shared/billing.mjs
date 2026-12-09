@@ -371,13 +371,83 @@ export function validateBillingSchedule(schedule) {
     });
   }
 
+  const actIds = new Set((schedule.acts ?? []).map((a) => a?.id).filter(Boolean));
+  if (schedule.billingItems !== undefined) {
+    if (!Array.isArray(schedule.billingItems) || schedule.billingItems.length === 0) {
+      errors.push('billingItems: non-empty array required');
+    } else {
+      const seenPseudo = new Set();
+      schedule.billingItems.forEach((item, idx) => {
+        const p = `billingItems[${idx}]`;
+        if (!isObj(item)) {
+          errors.push(`${p}: must be an object`);
+          return;
+        }
+        if (typeof item.pseudoDin !== 'string' || !/^\d{5,10}$/u.test(item.pseudoDin)) {
+          errors.push(`${p}.pseudoDin: must be a 5..10 digit string`);
+        } else if (seenPseudo.has(item.pseudoDin)) {
+          errors.push(`${p}.pseudoDin: duplicate pseudo-DIN "${item.pseudoDin}"`);
+        } else {
+          seenPseudo.add(item.pseudoDin);
+        }
+        validateLocalized(item.label, `${p}.label`, errors, 300);
+        if (item.rule !== undefined) validateStringArray([item.rule], `${p}.rule`, errors, { minItems: 1, maxItems: 1, minLen: 0, maxLen: 8 });
+        if (item.serviceCode !== undefined && (typeof item.serviceCode !== 'string' || !/^[A-Z0-9]{0,4}$/u.test(item.serviceCode))) {
+          errors.push(`${p}.serviceCode: must be up to 4 uppercase alphanumeric characters`);
+        }
+        if (item.serviceType !== undefined && (typeof item.serviceType !== 'string' || !/^[A-Z0-9 ET]{0,10}$/u.test(item.serviceType))) {
+          errors.push(`${p}.serviceType: invalid service type`);
+        }
+        if (typeof item.amountCad !== 'number' || !Number.isFinite(item.amountCad) || item.amountCad < 0 || item.amountCad > 1000) {
+          errors.push(`${p}.amountCad: must be a number between 0 and 1000`);
+        } else if (round2(item.amountCad) !== item.amountCad) {
+          errors.push(`${p}.amountCad: must have at most 2 decimals`);
+        }
+        if (!['LAM', 'RGAM', 'RAMQ', 'PFSS'].includes(item.coverage)) {
+          errors.push(`${p}.coverage: invalid value`);
+        }
+        if (item.relatedActId !== undefined && !actIds.has(item.relatedActId)) {
+          errors.push(`${p}.relatedActId: unknown act id "${item.relatedActId}"`);
+        }
+      });
+    }
+  }
+
+  if (schedule.coveragePrograms !== undefined) {
+    if (!Array.isArray(schedule.coveragePrograms)) {
+      errors.push('coveragePrograms: must be an array');
+    } else {
+      const seenProgram = new Set();
+      schedule.coveragePrograms.forEach((prog, idx) => {
+        const p = `coveragePrograms[${idx}]`;
+        if (!isObj(prog)) {
+          errors.push(`${p}: must be an object`);
+          return;
+        }
+        if (typeof prog.id !== 'string' || !ID_RE.test(prog.id)) {
+          errors.push(`${p}.id: valid identifier required`);
+        } else if (seenProgram.has(prog.id)) {
+          errors.push(`${p}.id: duplicate program id "${prog.id}"`);
+        } else {
+          seenProgram.add(prog.id);
+        }
+        validateLocalized(prog.title, `${p}.title`, errors, 200);
+        validateLocalized(prog.eligibility, `${p}.eligibility`, errors);
+        validateLocalized(prog.covers, `${p}.covers`, errors);
+        if (!Array.isArray(prog.citationRefs) || prog.citationRefs.length === 0) {
+          errors.push(`${p}.citationRefs: at least one citation required`);
+        } else {
+          prog.citationRefs.forEach((ref, i) => {
+            if (typeof ref !== 'string' || !citationIds.has(ref)) errors.push(`${p}.citationRefs[${i}]: unknown citation id`);
+          });
+        }
+      });
+    }
+  }
+
   scanStringsForPii(schedule, 'billingSchedule', errors);
   return { ok: errors.length === 0, errors };
 }
-
-/**
- * Counts and ranges used by list tools, docs and tests.
- */
 export function summarizeBillingSchedule(schedule) {
   const acts = Array.isArray(schedule?.acts) ? schedule.acts : [];
   const byCategory = {};
@@ -392,6 +462,12 @@ export function summarizeBillingSchedule(schedule) {
     period: schedule?.period ?? null,
     verificationStatus: schedule?.verificationStatus ?? null,
     totalActs: acts.length,
+    totalBillingItems: Array.isArray(schedule?.billingItems) ? schedule.billingItems.length : 0,
+    totalCoveragePrograms: Array.isArray(schedule?.coveragePrograms) ? schedule.coveragePrograms.length : 0,
+    byCoverage: (schedule?.billingItems ?? []).reduce((acc, item) => {
+      acc[item.coverage] = (acc[item.coverage] ?? 0) + 1;
+      return acc;
+    }, {}),
     byCategory,
     byClaimability,
     minFeeCad: amounts.length ? Math.min(...amounts) : 0,

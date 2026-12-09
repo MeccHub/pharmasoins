@@ -34,7 +34,8 @@ The **Pharmasoins context graph** (`pharmasoins`, with read-only legacy archive 
 18. `get_practice_question` — Retrieve one practice question with its answer, key points, related activities, and citations.
 19. `list_decision_trees` — List structured Bill 67 / RAMQ billing decision trees in `pharmasoins`.
 20. `get_decision_tree` — Retrieve one full Bill 67 / RAMQ billing decision tree (`regle-30`, `regle-31`, `chronique-38-32-10`, `regle-38-cessation`) with nodes, outcomes, non-cumulation rules, and citations.
-21. `semantic_clinical_search` — Semantic clinical search across `pharmasoins` protocols, clinical practice guidelines (`matchedGuidelines`), fee-schedule acts (`matchedBillingActs`), professional activities (`matchedProfessionalActivities`), practice questions (`matchedPracticeQuestions`), Bill 67 / RAMQ decision trees (`matchedDecisionTrees`), and catalog references (no patient PII; `automatically curated; not human verified`).
+21. `lookup_billing_code` — Look up a billing item by pseudo-DIN or label/rule/code: pseudo-DIN, activity label, rule, service code, service type, tariff, coverage (LAM, RGAM, RAMQ, PFSS), and related fee-schedule act.
+22. `semantic_clinical_search` — Semantic clinical search across `pharmasoins` protocols, clinical practice guidelines (`matchedGuidelines`), fee-schedule acts (`matchedBillingActs`), professional activities (`matchedProfessionalActivities`), practice questions (`matchedPracticeQuestions`), Bill 67 / RAMQ decision trees (`matchedDecisionTrees`), and catalog references (no patient PII; `automatically curated; not human verified`).
 
 ---
 

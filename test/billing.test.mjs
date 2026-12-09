@@ -10,6 +10,7 @@ import { compileBillingScheduleToTriples, compileAll } from '../scripts/compile-
 import {
   listBillingActs,
   getBillingAct,
+  lookupBillingCode,
   searchClinicalKnowledge,
   listPharmasoinsTopics,
   clearPharmasoinsGraphCache,
@@ -89,6 +90,23 @@ function makeMinimalSchedule() {
         }],
       },
     ],
+    billingItems: [{
+      pseudoDin: '00969818',
+      label: { fr: 'Prescription – acné', en: 'Prescribing – acne' },
+      rule: '30',
+      serviceCode: 'V',
+      serviceType: 'A',
+      amountCad: 21.69,
+      coverage: 'LAM',
+      relatedActId: 'prolongation-plus-30-jours',
+    }],
+    coveragePrograms: [{
+      id: 'itss',
+      title: { fr: 'Programme ITSS', en: 'STI program' },
+      eligibility: { fr: 'Personne atteinte ou partenaire.', en: 'Person with an STI or partner.' },
+      covers: { fr: 'Médicaments du programme.', en: 'Program drugs.' },
+      citationRefs: ['rgam'],
+    }],
   };
 }
 
@@ -97,7 +115,9 @@ test('validateBillingSchedule accepts the committed schedule and rejects unsafe 
   assert.deepEqual(validateBillingSchedule(committed), { ok: true, errors: [] });
 
   const summary = summarizeBillingSchedule(committed);
-  assert.equal(summary.totalActs, 37);
+  assert.equal(summary.totalActs, 40);
+  assert.equal(summary.totalBillingItems, 130);
+  assert.equal(summary.totalCoveragePrograms, 5);
   assert.equal(committed.indexation.length, 5);
   assert.ok(committed.acts.some((a) => a.id === 'fourniture-seringues-aiguilles'));
   assert.equal(summary.maxFeeCad, 53.65);
@@ -142,6 +162,9 @@ test('compileBillingScheduleToTriples emits BillingAct, fee, instrument, and nes
   assert.match(text, /ServiceCode/);
   assert.match(text, /InterventionCode/);
   assert.match(text, /#act\/prolongation-plus-30-jours\/serviceCode\/0/);
+  assert.match(text, /BillingItem/);
+  assert.match(text, /CoverageProgram/);
+  assert.match(text, /pseudoDin> "00969818"/);
 
   const tmp = fs.mkdtempSync(path.join(ROOT, '.tmp-billing-'));
   try {
@@ -219,6 +242,23 @@ test('pharmasoins-graph, server (/api/billing & /mcp), and dkg-rag expose fee-sc
         },
       };
     }
+    if (sparql.includes('ps:pseudoDin') && (sparql.includes('ps:BillingItem') || sparql.includes('ps:relatesToAct'))) {
+      return {
+        result: {
+          bindings: [{
+            item: { value: `${baseUri}#item/00969818` },
+            pseudo: { value: '00969818' },
+            label: { value: 'Prescription – acné', 'xml:lang': 'fr' },
+            rule: { value: '30' },
+            code: { value: 'V' },
+            type: { value: 'A' },
+            amount: { value: '21.69' },
+            coverage: { value: 'LAM' },
+            act: { value: `${baseUri}#act/prolongation-plus-30-jours` },
+          }],
+        },
+      };
+    }
     if (sparql.includes('STRSTARTS(STR(?s), "')) {
       return { result: { bindings: triples } };
     }
@@ -263,6 +303,15 @@ test('pharmasoins-graph, server (/api/billing & /mcp), and dkg-rag expose fee-sc
   assert.equal(detail.act.citations[0].url, schedule.citations[0].url);
   assert.equal(detail.act.serviceCodes[0].code, 'V');
   assert.equal(detail.act.serviceCodes[0].interventionCodes[0].code, 'GO');
+  assert.equal(detail.act.billingItems[0].pseudoDin, '00969818');
+  assert.equal(detail.act.billingItems[0].amountCad, 21.69);
+
+  const byPseudo = await lookupBillingCode({ pseudoDin: '969818', request: mockRequest });
+  assert.equal(byPseudo.total, 1);
+  assert.equal(byPseudo.items[0].pseudoDin, '00969818');
+
+  const byQuery = await lookupBillingCode({ query: 'acné', request: mockRequest });
+  assert.equal(byQuery.total, 1);
 
   const sem = await searchClinicalKnowledge({ query: 'prolongation ordonnance', includeCatalog: false, request: mockRequest });
   assert.equal(sem.matchedBillingActs.length, 1);

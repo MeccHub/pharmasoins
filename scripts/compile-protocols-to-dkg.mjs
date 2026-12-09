@@ -1041,8 +1041,11 @@ export function compileBillingScheduleToTriples(schedule) {
     });
   };
 
+  const actIriById = new Map();
+
   for (const act of schedule.acts ?? []) {
     const aIri = iri(`${base}#act/${encodeURIComponent(act.id)}`);
+    actIriById.set(act.id, aIri);
     triples.push(triple(root, `${PS}hasBillingAct`, aIri));
     triples.push(triple(aIri, RDF_TYPE, iri(`${PS}BillingAct`)));
     triples.push(triple(aIri, DCTERMS_ID, lit(act.id)));
@@ -1087,6 +1090,38 @@ export function compileBillingScheduleToTriples(schedule) {
     }
     for (const ref of act.citationRefs ?? []) {
       if (citMap.has(ref)) triples.push(triple(aIri, `${PS}hasCitation`, citMap.get(ref)));
+    }
+  }
+
+  for (const item of schedule.billingItems ?? []) {
+    const iIri = iri(`${base}#item/${encodeURIComponent(item.pseudoDin)}`);
+    triples.push(triple(root, `${PS}hasBillingItem`, iIri));
+    triples.push(triple(iIri, RDF_TYPE, iri(`${PS}BillingItem`)));
+    triples.push(triple(iIri, DCTERMS_ID, lit(item.pseudoDin)));
+    triples.push(triple(iIri, `${PS}pseudoDin`, lit(item.pseudoDin)));
+    addLocalized(triples, iIri, RDFS_LABEL, item.label);
+    addLocalized(triples, iIri, DCTERMS_TITLE, item.label);
+    if (item.rule) triples.push(triple(iIri, `${PS}rule`, lit(item.rule)));
+    if (item.serviceCode) triples.push(triple(iIri, `${PS}serviceCode`, lit(item.serviceCode)));
+    if (item.serviceType) triples.push(triple(iIri, `${PS}serviceType`, lit(item.serviceType)));
+    triples.push(triple(iIri, `${PS}feeAmountCad`, typedLit(item.amountCad, XSD_DECIMAL)));
+    triples.push(triple(iIri, `${PS}coverage`, lit(item.coverage)));
+    if (item.relatedActId && actIriById.has(item.relatedActId)) {
+      triples.push(triple(iIri, `${PS}relatesToAct`, actIriById.get(item.relatedActId)));
+    }
+  }
+
+  for (const prog of schedule.coveragePrograms ?? []) {
+    const pIri = iri(`${base}#program/${encodeURIComponent(prog.id)}`);
+    triples.push(triple(root, `${PS}hasCoverageProgram`, pIri));
+    triples.push(triple(pIri, RDF_TYPE, iri(`${PS}CoverageProgram`)));
+    triples.push(triple(pIri, DCTERMS_ID, lit(prog.id)));
+    addLocalized(triples, pIri, RDFS_LABEL, prog.title);
+    addLocalized(triples, pIri, DCTERMS_TITLE, prog.title);
+    addLocalized(triples, pIri, `${PS}eligibility`, prog.eligibility);
+    addLocalized(triples, pIri, `${PS}covers`, prog.covers);
+    for (const ref of prog.citationRefs ?? []) {
+      if (citMap.has(ref)) triples.push(triple(pIri, `${PS}hasCitation`, citMap.get(ref)));
     }
   }
 
