@@ -240,7 +240,7 @@ export const SITE_PAGE_EN = Object.freeze({
     scheduleEyebrow: 'Appointments · Consultations',
     scheduleTitle: 'Schedule',
     claimHeading: 'Add a consultation request',
-    qrPrintOpen: 'Patient QR code',
+    qrPrintOpen: 'QR code / Send link',
     assistedOpen: 'Assisted mode',
     today: 'Today',
     searchLabel: 'Search',

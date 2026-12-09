@@ -1035,11 +1035,12 @@ test('sendDirectLinkSms auto-resolves and caches profile sender when TELNYX_FROM
   resetSmsSenderCacheForTests();
   try {
     const calls = [];
+    let failStatus = 409;
     const fakeFetch = async (url, init) => {
       const body = init?.body ? JSON.parse(init.body) : null;
       calls.push({ url, method: init?.method || 'GET', body });
       if (url === 'https://api.telnyx.com/v2/messages' && !body?.from) {
-        return new Response(JSON.stringify({ errors: [{ code: '40321', title: 'No usable numbers on messaging profile' }] }), { status: 422 });
+        return new Response(JSON.stringify({ errors: [{ code: '40321', title: 'No usable numbers on messaging profile' }] }), { status: failStatus });
       }
       if (url.startsWith('https://api.telnyx.com/v2/messaging_profiles/prof-pool-off/phone_numbers')) {
         return new Response(JSON.stringify({
@@ -1066,7 +1067,7 @@ test('sendDirectLinkSms auto-resolves and caches profile sender when TELNYX_FROM
     }, fakeFetch);
     assert.equal(first.ok, true);
     assert.equal(first.id, 'telnyx-resolved-1');
-    assert.equal(calls.length, 3, 'initial POST without from -> profile number lookup -> retry POST with resolved from');
+    assert.equal(calls.length, 3, 'initial 409 POST without from -> profile number lookup -> retry POST with resolved from');
     assert.equal(calls[2].body.from, '+14389541868');
     assert.equal(calls[2].body.messaging_profile_id, 'prof-pool-off');
 
@@ -1081,6 +1082,21 @@ test('sendDirectLinkSms auto-resolves and caches profile sender when TELNYX_FROM
     assert.equal(second.ok, true);
     assert.equal(calls.length, 1);
     assert.equal(calls[0].body.from, '+14389541868');
+
+    // Also verify 400 and 422 trigger profile resolution after clearing cache.
+    for (const st of [400, 422]) {
+      resetSmsSenderCacheForTests();
+      calls.length = 0;
+      failStatus = st;
+      const res = await sendDirectLinkSms(env, {
+        to: '514-555-0177',
+        url: 'https://pharmasoins.ca/p/ph-demo',
+        pharmacyName: 'Pharmacie Cache Test',
+        locale: 'fr',
+      }, fakeFetch);
+      assert.equal(res.ok, true, `status ${st} should auto-resolve sender`);
+      assert.equal(calls.length, 3);
+    }
 
     // JSON error returns sanitized alphanumeric detailCode without leaking provider details.
     const errRes = await onDirectLink({

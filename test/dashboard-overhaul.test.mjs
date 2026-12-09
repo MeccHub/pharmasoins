@@ -459,6 +459,8 @@ test('dashboard surface exposes the six-step workflow, modal dialogs, patients/s
   }
   assert.doesNotMatch(tableauHtml, /schedule-import-suivis-btn/);
   assert.doesNotMatch(tableauHtml, /Indiquez au moins un numéro Rx #/);
+  assert.doesNotMatch(tableauHtml, /id="direct-link-open"/);
+  assert.match(tableauHtml, /id="qr-print-open"/);
   inside(settingsPanel, byId('settings-posters-card'), '#settings-posters-card inside #settings-panel');
   inside(settingsPanel, byId('settings-qr-open'), '#settings-qr-open inside #settings-panel');
   const statsSection = byId('settings-stats-section');

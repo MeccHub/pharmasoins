@@ -262,8 +262,8 @@ export async function sendDirectLinkSms(env, {
 
     let res = await postSms(sender);
     // When TELNYX_FROM is omitted and Number Pool is off on the messaging profile, Telnyx rejects
-    // `POST /v2/messages` (400/422) until an explicit `from` number assigned to that profile is sent.
-    if (!res?.ok && !sender && profileId && (res?.status === 400 || res?.status === 422)) {
+    // `POST /v2/messages` (409 40321 / 400 / 422) until an explicit `from` number assigned to that profile is sent.
+    if (!res?.ok && !sender && profileId && res?.status >= 400 && res?.status < 500) {
       const resolved = await resolveProfileSenderNumber(env, profileId, fetchImpl);
       if (resolved) {
         sender = resolved;

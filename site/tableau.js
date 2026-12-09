@@ -7949,9 +7949,6 @@ function bindDashboardOnce() {
 
   // Code QR patient imprimable + envoi direct SMS / Courriel
   $('qr-print-open')?.addEventListener('click', () => {
-    void openPatientQrDialog();
-  });
-  $('direct-link-open')?.addEventListener('click', () => {
     void openPatientQrDialog({ focusDirectLink: true });
   });
   $('direct-link-tab-sms')?.addEventListener('click', () => {

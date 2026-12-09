@@ -109,9 +109,11 @@ try {
   await staffPage.waitForURL((u) => u.pathname === '/tableau');
   await staffPage.locator('#dashboard').waitFor({ state: 'visible' });
 
-  // 2. Patient QR dialog (?pharmacy=<id>) + direct-link SMS & Email (no vendor names, no bottom duplicate buttons).
+  // 2. Unified Patient QR / Direct-link dialog (?pharmacy=<id>) focuses #direct-link-dest and dispatches SMS + Email.
+  assert.equal(await staffPage.locator('#direct-link-open').count(), 0);
   await staffPage.locator('#qr-print-open').click();
   await staffPage.locator('#patient-qr-dialog[open]').waitFor();
+  assert.equal(await staffPage.evaluate(() => document.activeElement?.id), 'direct-link-dest');
   const qrHref = await staffPage.locator('#patient-qr-link').getAttribute('href');
   assert.match(qrHref, /\?pharmacy=ph-[a-f0-9]+/);
   assert.equal(await staffPage.locator('#patient-qr-email').count(), 0);
@@ -119,13 +121,6 @@ try {
   assert.equal((await staffPage.locator('#direct-link-tab-sms').innerText()).trim(), 'SMS');
   assert.equal((await staffPage.locator('#direct-link-tab-email').innerText()).trim(), 'Courriel');
   assert.doesNotMatch(await staffPage.locator('#patient-qr-dialog').innerText(), /Telnyx|Resend|Zebra/i);
-  await staffPage.locator('#patient-qr-close').click();
-  await staffPage.locator('#patient-qr-dialog[open]').waitFor({ state: 'detached' });
-
-  // Direct-link button opens the same dialog focused on #direct-link-dest and dispatches SMS + Email.
-  await staffPage.locator('#direct-link-open').click();
-  await staffPage.locator('#patient-qr-dialog[open]').waitFor();
-  assert.equal(await staffPage.evaluate(() => document.activeElement?.id), 'direct-link-dest');
   await staffPage.waitForFunction(() => /Mode simulation local|^Prêt$/i.test(document.getElementById('direct-link-channel-status')?.textContent ?? ''));
   assert.doesNotMatch(await staffPage.locator('#direct-link-channel-status').innerText(), /Telnyx|Resend/i);
   await staffPage.locator('#direct-link-dest').fill('5145550199');

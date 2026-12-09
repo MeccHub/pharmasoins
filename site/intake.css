@@ -4771,35 +4771,6 @@ button.btn-qr-standout:focus-visible {
   background: linear-gradient(135deg, #0b6e5f, #084b42);
   color: #ffffff;
 }
-.btn-direct-link-standout.secondary,
-button.btn-direct-link-standout {
-  border-color: #0b6658;
-  background: color-mix(in srgb, #0e7c6b 11%, var(--ps-surface));
-  color: #085146;
-  font-weight: 700;
-}
-.btn-direct-link-standout.secondary:hover,
-.btn-direct-link-standout.secondary:focus-visible,
-button.btn-direct-link-standout:hover,
-button.btn-direct-link-standout:focus-visible {
-  border-color: #085146;
-  background: color-mix(in srgb, #0e7c6b 20%, var(--ps-surface));
-  color: #063d35;
-}
-:root[data-theme="dark"] .btn-direct-link-standout.secondary,
-:root[data-theme="dark"] button.btn-direct-link-standout {
-  border-color: #34d399;
-  background: color-mix(in srgb, #10b981 18%, var(--ps-surface));
-  color: #a7f3d0;
-}
-@media (prefers-color-scheme: dark) {
-  :root[data-theme="system"] .btn-direct-link-standout.secondary,
-  :root[data-theme="system"] button.btn-direct-link-standout {
-    border-color: #34d399;
-    background: color-mix(in srgb, #10b981 18%, var(--ps-surface));
-    color: #a7f3d0;
-  }
-}
 .btn-assisted-standout.secondary,
 button.btn-assisted-standout {
   border-color: #3730a3;
