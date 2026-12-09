@@ -73,6 +73,7 @@ Start from [`releases/TEMPLATE.md`](releases/TEMPLATE.md); the requirement is re
 - [`releases/2026-12-15.md`](releases/2026-12-15.md) — vector SVG QR printing fix, consolidated waiting-room poster UI & upgraded templates
 - [`releases/2026-12-16.md`](releases/2026-12-16.md) — legacy Réclamacie suivis import, Rx-only scheduling & follow-up identity editor
 - [`releases/2026-12-17.md`](releases/2026-12-17.md) — compact scrollable Horaire sidebar, Importation tab, 1-click reopen & SMS sender resolution
+- [`releases/2026-12-18.md`](releases/2026-12-18.md) — Telnyx HTTP 409 sender resolution & unified QR / direct-link button
 
 ## Archive
 
