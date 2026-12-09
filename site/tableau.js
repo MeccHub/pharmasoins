@@ -979,12 +979,12 @@ function wireUrgencyGroup(groupId, onChange) {
 function setStageCollapsed(sectionId, collapsed) {
   const section = $(sectionId);
   if (!section) return;
-  section.classList?.toggle('is-collapsed', collapsed);
+  const isCollapsed = Boolean(collapsed);
+  section.classList?.toggle('is-collapsed', isCollapsed);
   const btn = section.querySelector?.(`.stage-collapse-btn[data-collapse-section="${sectionId}"]`);
-  if (btn) {
-    btn.setAttribute('aria-expanded', String(!collapsed));
-    btn.textContent = collapsed ? 'Afficher' : 'Réduire';
-  }
+  if (btn) btn.setAttribute('aria-expanded', String(!isCollapsed));
+  const body = $(`${sectionId}-body`);
+  if (body && 'inert' in body) body.inert = isCollapsed;
 }
 
 function focusSection(id) {
@@ -996,6 +996,31 @@ function focusSection(id) {
   section.classList?.add('section-flash');
   const timer = globalThis.setTimeout?.(() => section.classList?.remove('section-flash'), 1200);
   if (timer === undefined) section.classList?.remove('section-flash');
+}
+
+function advanceToStage(fromSectionId, toSectionId) {
+  const openSeq = caseOpenSeq;
+  const wasCollapsed = Boolean($(fromSectionId)?.classList?.contains('is-collapsed'));
+  setStageCollapsed(fromSectionId, true);
+  if (toSectionId) setStageCollapsed(toSectionId, false);
+  if (!toSectionId) return;
+  const reducedMotion = Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
+  const delayMs = wasCollapsed || reducedMotion ? 0 : 230;
+  const scrollTarget = () => {
+    if (openSeq !== caseOpenSeq || !selected) return;
+    const next = $(toSectionId);
+    if (!next) return;
+    next.scrollIntoView?.({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
+    next.focus?.({ preventScroll: true });
+    next.classList?.add('section-flash');
+    const flashTimer = globalThis.setTimeout?.(() => next.classList?.remove('section-flash'), 1200);
+    if (flashTimer === undefined) next.classList?.remove('section-flash');
+  };
+  if (delayMs > 0 && typeof globalThis.setTimeout === 'function') {
+    globalThis.setTimeout(scrollTarget, delayMs);
+  } else {
+    scrollTarget();
+  }
 }
 
 function weekdayKeyForDate(dateStr) {
@@ -1761,6 +1786,24 @@ function renderCaseWorkflow(reply) {
     li.append(dot, button);
     host.append(li);
   });
+
+  const techBadge = $('stage-done-tech');
+  if (techBadge) {
+    const initials = String(clinical.techInitials ?? '').trim();
+    techBadge.textContent = auto.tech_confirmed ? (initials ? `✓ Confirmé (${initials})` : '✓ Confirmé') : '';
+    techBadge.hidden = !auto.tech_confirmed;
+  }
+  const pharmBadge = $('stage-done-pharm');
+  if (pharmBadge) {
+    pharmBadge.textContent = auto.intervention ? '✓ Enregistré' : '';
+    pharmBadge.hidden = !auto.intervention;
+  }
+  const followUpBadge = $('stage-done-followup');
+  if (followUpBadge) {
+    const noFu = clinical.noFollowUpRequired === true;
+    followUpBadge.textContent = auto.follow_up ? (noFu ? '✓ Aucun suivi' : '✓ Planifié') : '';
+    followUpBadge.hidden = !auto.follow_up;
+  }
 }
 
 function renderCaseNotes(notes = []) {
@@ -2405,14 +2448,13 @@ function renderLabPanels() {
   if (!host) return;
   host.replaceChildren();
   if (typeof LAB_PANELS === 'undefined' || !Array.isArray(LAB_PANELS)) return;
-  if (!activeLabPanel) activeLabPanel = LAB_PANELS[0]?.id ?? null;
   for (const panelDef of LAB_PANELS) {
     const chip = el('button', 'chip', panelDef?.label?.fr ?? panelDef?.id ?? '');
     chip.type = 'button';
     chip.dataset.panel = panelDef.id;
     chip.setAttribute('aria-pressed', String(activeLabPanel === panelDef.id));
     chip.addEventListener('click', () => {
-      activeLabPanel = panelDef.id;
+      activeLabPanel = activeLabPanel === panelDef.id ? null : panelDef.id;
       if ($('lab-search')) $('lab-search').value = '';
       updateLabPanelCounts();
       renderLabPanelBody();
@@ -2495,9 +2537,16 @@ function renderLabPanelBody() {
   const host = $('lab-panel-body');
   if (!host) return;
   host.replaceChildren();
-  if (typeof LAB_PANELS === 'undefined' || !Array.isArray(LAB_PANELS)) return;
+  if (typeof LAB_PANELS === 'undefined' || !Array.isArray(LAB_PANELS)) {
+    host.hidden = true;
+    return;
+  }
   const search = normSearch($('lab-search')?.value ?? '');
-  if (!activeLabPanel) activeLabPanel = LAB_PANELS[0]?.id ?? null;
+  if (!search && !activeLabPanel) {
+    host.hidden = true;
+    return;
+  }
+  host.hidden = false;
   const panels = search ? LAB_PANELS : LAB_PANELS.filter((panelDef) => panelDef.id === activeLabPanel);
   const entries = [];
   for (const panelDef of panels) {
@@ -2691,7 +2740,10 @@ async function confirmTech() {
     techInitials: $('tech-initials')?.value.trim() || undefined,
   };
   const reply = await clinicalFetch(payload, 'tech-message');
-  if (reply) text('tech-message', 'Validation Technicien(ne) / ATP transmise au pharmacien.');
+  if (reply) {
+    text('tech-message', 'Validation Technicien(ne) / ATP transmise au pharmacien.');
+    advanceToStage('section-tech-intake', 'section-pharmacist-eval');
+  }
 }
 
 // ---- pharmacist evaluation, templates, intervention, documentation ---------------------------
@@ -3541,6 +3593,7 @@ async function saveIntervention() {
   await loadCases();
   listCases();
   renderPatientsPanel();
+  advanceToStage('section-pharmacist-eval', 'section-followups');
 }
 
 async function validateNewDossier() {
@@ -3592,6 +3645,7 @@ async function validateNewDossier() {
   renderPatientsPanel();
   text('intervention-message', 'Nouveau dossier validé — aucune intervention pharmacologique requise.');
   result('Nouveau dossier validé.', true);
+  setStageCollapsed('section-pharmacist-eval', true);
   askCompleteConsultation();
 }
 
@@ -4147,6 +4201,62 @@ async function completeSelectedConsultation() {
   renderPatientsPanel();
   if (selected === id) await openCase(id);
   result('Consultation terminée.', true);
+}
+
+function askDeleteConsultation() {
+  if (!selected || !selectedCase) return;
+  const dialog = $('delete-case-confirm-dialog');
+  if (!dialog) return;
+  const en = dashLang() === 'en';
+  const linkedCount = (selectedCase.followUps ?? []).length;
+  text('delete-case-confirm-title', en ? 'Permanently delete this consultation?' : 'Supprimer définitivement la consultation ?');
+  text(
+    'delete-case-confirm-body',
+    en
+      ? `This action cannot be undone. The consultation, notes, clinical data${linkedCount > 0 ? ` and ${linkedCount} linked follow-up(s)` : ' and linked follow-ups'} will be permanently deleted.`
+      : `Cette action est irréversible. La consultation, ses notes, ses données cliniques${linkedCount > 0 ? ` et les ${linkedCount} suivi(s) lié(s)` : ' et les suivis liés'} seront supprimés définitivement.`,
+  );
+  if ($('delete-case-confirm-cancel')) $('delete-case-confirm-cancel').textContent = en ? 'Cancel' : 'Annuler';
+  if ($('delete-case-confirm-ok')) $('delete-case-confirm-ok').textContent = en ? 'Delete permanently' : 'Supprimer définitivement';
+  showModal(dialog, true);
+  $('delete-case-confirm-cancel')?.focus?.({ preventScroll: true });
+}
+
+async function deleteSelectedConsultation() {
+  if (!selected) return;
+  const id = selected;
+  const en = dashLang() === 'en';
+  if (labSaveTimer) { globalThis.clearTimeout?.(labSaveTimer); labSaveTimer = null; }
+  if (techCompTimer) { globalThis.clearTimeout?.(techCompTimer); techCompTimer = null; }
+  if (bioSaveTimer) { globalThis.clearTimeout?.(bioSaveTimer); bioSaveTimer = null; }
+  labsDirty = false;
+  techCompDirty = false;
+  bioDirty = false;
+
+  const confirmBtn = $('delete-case-confirm-ok');
+  if (confirmBtn) confirmBtn.disabled = true;
+  let reply = null;
+  try {
+    reply = await api('pharmacy-case-delete', { id });
+  } catch {
+    reply = null;
+  } finally {
+    if (confirmBtn) confirmBtn.disabled = false;
+  }
+  showModal($('delete-case-confirm-dialog'), false);
+  if (!reply?.ok) {
+    return result(en ? 'Unable to delete this consultation.' : 'Impossible de supprimer cette consultation.', true);
+  }
+  caseTranslationCache.delete(caseTranslationKey(id, 'fr'));
+  caseTranslationCache.delete(caseTranslationKey(id, 'en'));
+  caseAnalysisCache.delete(id);
+  allCases = allCases.filter((c) => c.id !== id);
+  allFollowUps = allFollowUps.filter((f) => f.caseId !== id);
+  if (knownCaseIds) knownCaseIds.delete(id);
+  await closeCaseDetail();
+  await refreshAll();
+  renderPatientsPanel();
+  result(en ? 'Consultation permanently deleted.' : 'Consultation supprimée définitivement.', true);
 }
 
 async function copyText(value, messageId, done) {
@@ -4831,6 +4941,7 @@ async function openCase(id) {
   if ($('vital-date') && !$('vital-date').value) $('vital-date').value = today;
   if ($('lab-date')) $('lab-date').value = today;
   if ($('lab-search')) $('lab-search').value = '';
+  activeLabPanel = null;
   if ($('case-fu-missing-alert')) $('case-fu-missing-alert').hidden = true;
   markTableauFieldInvalid($('case-fu-date'), false);
   setLabSaveStatus('', '');
@@ -7135,7 +7246,7 @@ async function loadVaultModules() {
   if (!vaultModules) {
     const [adapters, engine, qr, crypto] = await Promise.all([
       import('/vault-adapters.js'),
-      import('/pharmacy-vault.js?v=20261219-consult'),
+      import('/pharmacy-vault.js?v=20261219-flow'),
       import('/relay/v1/qr.js'),
       import('/relay/v1/vault-crypto.js'),
     ]);
@@ -7389,7 +7500,7 @@ function clearSensitiveDashboardDom() {
   if ($('ai-api-key-input')) $('ai-api-key-input').value = '';
   for (const id of [
     'claim-dialog', 'settings-qr-dialog', 'patient-link-dialog',
-    'assisted-dialog', 'patient-qr-dialog', 'toolbox-dialog', 'complete-confirm-dialog', 'followup-edit-dialog',
+    'assisted-dialog', 'patient-qr-dialog', 'toolbox-dialog', 'complete-confirm-dialog', 'delete-case-confirm-dialog', 'followup-edit-dialog',
   ]) {
     showModal($(id), false);
   }
@@ -8139,18 +8250,9 @@ function bindDashboardOnce() {
     if ($('case-detail')) $('case-detail').scrollTop = 0;
     $('case-detail')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
   });
-  $('rail-jump-tech-btn')?.addEventListener('click', () => {
-    setCaseDetailMinimized(false);
-    focusSection('section-tech-intake');
-  });
-  $('rail-jump-eval-btn')?.addEventListener('click', () => {
-    setCaseDetailMinimized(false);
-    focusSection('section-pharmacist-eval');
-  });
-  $('rail-jump-followup-btn')?.addEventListener('click', () => {
-    setCaseDetailMinimized(false);
-    focusSection('section-followups');
-  });
+  $('rail-delete-case-btn')?.addEventListener('click', () => askDeleteConsultation());
+  $('delete-case-confirm-cancel')?.addEventListener('click', () => showModal($('delete-case-confirm-dialog'), false));
+  $('delete-case-confirm-ok')?.addEventListener('click', () => void deleteSelectedConsultation());
   $('case-refuse-btn')?.addEventListener('click', async () => {
     if (!selected || !selectedCase) return;
     const en = dashLang() === 'en';
@@ -10022,7 +10124,11 @@ function bindDashboardOnce() {
       const targetId = collapseBtn.dataset.collapseSection;
       const section = $(targetId);
       if (!section) return;
-      setStageCollapsed(targetId, !section.classList?.contains('is-collapsed'));
+      const nextCollapsed = !section.classList?.contains('is-collapsed');
+      setStageCollapsed(targetId, nextCollapsed);
+      if (!nextCollapsed) {
+        section.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' });
+      }
     });
   }
   onClick('email-summary-btn', async () => {

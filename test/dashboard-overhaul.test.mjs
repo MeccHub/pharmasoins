@@ -486,12 +486,22 @@ test('dashboard surface exposes the five-step workflow, tabbed collecte, merged 
   inside(contextActions, byId('case-urgent-toggle'), '#case-urgent-toggle inside .case-detail-context-actions');
   inside(contextActions, byId('case-elapsed-timer'), '#case-elapsed-timer inside .case-detail-context-actions');
 
-  // Right rail hosts the toolbox, patient-history and scroll-top controls; the patient dialog exists.
+  // Right rail hosts the toolbox, patient-history, scroll-top and permanent delete controls; jump shortcuts are removed.
   const rail = byId('workflow-progress-panel');
-  for (const railId of ['rail-toolbox-btn', 'rail-patient-link-btn', 'rail-scroll-top-btn']) {
+  for (const railId of ['rail-toolbox-btn', 'rail-patient-link-btn', 'rail-scroll-top-btn', 'rail-delete-case-btn']) {
     inside(rail, byId(railId), `#${railId} inside #workflow-progress-panel`);
   }
   assert.ok(byId('patient-link-dialog'), '#patient-link-dialog exists');
+  assert.ok(byId('delete-case-confirm-dialog'), '#delete-case-confirm-dialog exists');
+  assert.match(tableauHtml, /<div class="table-wrap" id="lab-panel-body" hidden>/, '#lab-panel-body starts hidden');
+  for (const sectionId of ['section-patient-form', 'section-tech-intake', 'section-pharmacist-eval', 'section-followups']) {
+    assert.match(
+      tableauHtml,
+      new RegExp(`<button type="button" class="dossier-section-head stage-collapse-btn" data-collapse-section="${sectionId}"`),
+      `full-width clickable header button for ${sectionId}`,
+    );
+  }
+  assert.doesNotMatch(tableauHtml, /stage-collapse-btn[^>]*>Réduire</, 'standalone Réduire buttons replaced by full-header accordions');
 
   // Patient translation banner lives inside #section-patient-form.
   const patientSection = byId('section-patient-form');
@@ -545,7 +555,8 @@ test('dashboard surface exposes the five-step workflow, tabbed collecte, merged 
   for (const id of [
     'claim-dialog', 'claim-panel', 'claim-close', 'cases-claim-open',
     'settings-qr-open', 'settings-qr-dialog', 'settings-qr-close', 'settings-qr-studio',
-    'rail-toolbox-btn', 'rail-patient-link-btn', 'rail-scroll-top-btn', 'patient-link-dialog',
+    'rail-toolbox-btn', 'rail-patient-link-btn', 'rail-scroll-top-btn', 'rail-delete-case-btn',
+    'patient-link-dialog', 'delete-case-confirm-dialog', 'pharmacy-case-delete',
     'case-detail-identity', 'case-urgent-toggle', 'case-elapsed-timer', 'new-dossier-validate-btn',
     'case-fu-nl-input', 'case-fu-ai-plan-btn', 'quick-ai-note', 'quick-ai-fill-btn', 'quick-ai-items',
     'stat-cases-open', 'stat-cases-done', 'stat-cases-urgent', 'stat-followups-count',
@@ -553,10 +564,12 @@ test('dashboard surface exposes the five-step workflow, tabbed collecte, merged 
   ]) {
     assert.match(tableauJs, new RegExp(`['"]${id}['"]`), id);
   }
+  assert.match(tableauJs, /\badvanceToStage\b/, 'advanceToStage helper defined');
 
   // Retired sections/controls and old Plan rapide / duplicate panels are gone from the rendered dashboard.
   for (const id of [
     'section-documentation', 'section-closure', 'section-intervention', 'workflow-jump-ai',
+    'rail-jump-tech-btn', 'rail-jump-eval-btn', 'rail-jump-followup-btn',
     'tech-complements-none-missing', 'tech-biometrics-details', 'tech-vitals-details', 'tech-labs-details',
     'ai-plan-details', 'ai-plan-card', 'ai-plan-custom-input', 'ai-document-plan-btn',
     'calc-optional-details', 'calc-optional-grid',

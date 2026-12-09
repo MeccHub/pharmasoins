@@ -834,6 +834,13 @@ try {
   await ws1.locator('#collecte-tab-labs').click();
   assert.equal(await ws1.locator('#collecte-tab-labs').getAttribute('aria-selected'), 'true');
   assert.equal(await ws1.locator('#tech-collecte-pane-labs').isVisible(), true);
+  // Laboratoires starts minimized (no panel expanded until user clicks a panel chip).
+  assert.equal(await ws1.locator('#lab-panel-body').isVisible(), false);
+  for (const btn of await ws1.locator('#lab-panels button').all()) {
+    assert.equal(await btn.getAttribute('aria-pressed'), 'false');
+  }
+  await ws1.locator('#lab-panels button[data-panel="fsc"]').click();
+  await ws1.locator('#lab-panel-body').waitFor({ state: 'visible' });
   const labHeaders = await ws1.locator('#lab-panel-body thead th').allTextContents();
   assert.deepEqual(labHeaders, ['Analyte', 'Valeur', 'Unité', 'Valeurs de référence', 'Date']);
   assert.equal(await ws1.locator('#lab-panel-body .lab-add').count(), 0);
@@ -855,6 +862,9 @@ try {
   assert.equal(await ws1.locator('#lab-panel-body input[aria-label="Date Plaq"]').inputValue(), '2026-11-25');
   await ws1.waitForFunction(() => /2026-11-25/.test(document.getElementById('labs-list')?.textContent ?? '')
     && document.getElementById('lab-save-status')?.dataset?.state === 'saved');
+  // Clicking the active panel chip again collapses the lab grid back down.
+  await ws1.locator('#lab-panels button[data-panel="fsc"]').click();
+  assert.equal(await ws1.locator('#lab-panel-body').isVisible(), false);
 
   // Explicit FRS CHD acknowledgement + inline HTA checkbox (calcOnly: never completes pharmacist_eval) + (i) popovers + removed legacy panels.
   assert.equal(await ws1.locator('#eval-smoker').count(), 0);
@@ -902,10 +912,14 @@ try {
   await ws1.waitForFunction(() => /Créatinine/.test(document.getElementById('labs-list')?.textContent ?? ''));
   await ws1.waitForFunction(() => /Données ajoutées/.test(document.getElementById('tech-ingest-status')?.textContent ?? ''));
 
-  // Tech confirm + OPQ evaluation templates with non-destructive confirmation.
+  // Tech confirm auto-collapses Stage 2 (with ✓ Confirmé pill) and glides smoothly to Stage 3.
   await ws1.locator('#tech-initials').fill('AB');
   await ws1.locator('#tech-confirm-btn').click();
   await ws1.waitForFunction(() => /transmise au pharmacien/.test(document.getElementById('tech-message')?.textContent ?? ''));
+  assert.equal(await ws1.locator('#section-tech-intake').evaluate((el) => el.classList.contains('is-collapsed')), true);
+  assert.equal(await ws1.locator('.stage-collapse-btn[data-collapse-section="section-tech-intake"]').getAttribute('aria-expanded'), 'false');
+  assert.match(await ws1.locator('#stage-done-tech').innerText(), /✓ Confirmé/);
+  assert.equal(await ws1.locator('#section-pharmacist-eval').evaluate((el) => el.classList.contains('is-collapsed')), false);
 
   await ws1.locator('#eval-ai-generate-btn').click();
   await ws1.waitForFunction(() => /S — Subjectif/.test(document.getElementById('eval-assessment')?.value ?? ''));
@@ -924,6 +938,11 @@ try {
   assert.match(await ws1.locator('#eval-assessment').inputValue(), /^Note clinique existante[\s\S]*D — DONNÉES/);
   await ws1.locator('#intervention-save-btn').click();
   await ws1.waitForFunction(() => /Intervention et évaluation enregistrées/.test(document.getElementById('intervention-message')?.textContent ?? ''));
+  // Saving intervention auto-collapses Stage 3 (with ✓ Enregistré pill) and glides smoothly to Stage 4 (Suivi).
+  assert.equal(await ws1.locator('#section-pharmacist-eval').evaluate((el) => el.classList.contains('is-collapsed')), true);
+  assert.equal(await ws1.locator('.stage-collapse-btn[data-collapse-section="section-pharmacist-eval"]').getAttribute('aria-expanded'), 'false');
+  assert.match(await ws1.locator('#stage-done-pharm').innerText(), /✓ Enregistré/);
+  assert.equal(await ws1.locator('#section-followups').evaluate((el) => el.classList.contains('is-collapsed')), false);
 
   // Follow-up AI autofill and completion confirmation from linked follow-up and "no follow-up".
   await ws1.locator('#followup-ai-suggest-btn').click();
@@ -958,6 +977,10 @@ try {
   await ws1.locator('#patient-link-dialog[open]').waitFor({ state: 'detached' });
   assert.equal(await ws1.locator('#workflow-progress-panel #rail-toolbox-btn').count(), 1);
   assert.equal(await ws1.locator('#workflow-progress-panel #rail-scroll-top-btn').count(), 1);
+  assert.equal(await ws1.locator('#workflow-progress-panel #rail-delete-case-btn').count(), 1);
+  for (const absentId of ['rail-jump-tech-btn', 'rail-jump-eval-btn', 'rail-jump-followup-btn']) {
+    assert.equal(await ws1.locator(`#${absentId}`).count(), 0, `#${absentId} must be removed from Progression rail`);
+  }
 
   const detailOverflowDesktop = await ws1.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   assert.ok(detailOverflowDesktop <= 0, `/tableau open dossier overflows at 1440px by ${detailOverflowDesktop}px`);
@@ -1668,6 +1691,47 @@ try {
   await ws2.locator('#filter-all-dates').check();
   await ws2.locator('#queue-search').fill('TREM80010101');
   await ws2.waitForFunction(() => document.querySelectorAll('#schedule-list li').length === 2);
+
+  // 14b. Right rail permanent delete button removes disposable case across ws1 -> ws2 sync.
+  await ws1.locator('button[data-panel="schedule"]').click();
+  await ws1.locator('#assisted-open').click();
+  await ws1.locator('#assisted-dialog[open]').waitFor();
+  await ws1.locator('#assisted-no-ramq').check();
+  await ws1.locator('#assisted-first-name').fill('Zoe');
+  await ws1.locator('#assisted-last-name').fill('Supprimer');
+  await ws1.locator('#assisted-phone').fill('5145550179');
+  await ws1.locator('#assisted-sex').selectOption('female');
+  await ws1.locator('#assisted-dob').fill('1992-04-04');
+  await ws1.locator('#assisted-reason').fill('Consultation jetable pour suppression');
+  await ws1.locator('#assisted-consent').check();
+  await ws1.locator('#assisted-submit').click();
+  await ws1.locator('#case-detail').waitFor({ state: 'visible' });
+  await ws1.locator('button[data-panel="cases"]').click();
+  await ws2.locator('button[data-panel="settings"]').click();
+  await ws2.locator('button[data-settings-tab="storage"]').click();
+  await ws2.locator('#vault-sync-now').click();
+  await ws2.locator('button[data-panel="cases"]').click();
+  await ws2.waitForFunction(() => /Zoe Supprimer/.test(document.getElementById('case-list')?.textContent ?? ''));
+
+  await ws1.locator('#rail-delete-case-btn').click();
+  await ws1.locator('#delete-case-confirm-dialog[open]').waitFor();
+  await ws1.locator('#delete-case-confirm-cancel').click();
+  await ws1.locator('#delete-case-confirm-dialog[open]').waitFor({ state: 'detached' });
+  assert.equal(await ws1.locator('#case-detail').isVisible(), true);
+
+  await ws1.locator('#rail-delete-case-btn').click();
+  await ws1.locator('#delete-case-confirm-dialog[open]').waitFor();
+  await ws1.locator('#delete-case-confirm-ok').click();
+  await ws1.locator('#delete-case-confirm-dialog[open]').waitFor({ state: 'detached' });
+  await ws1.locator('#case-detail').waitFor({ state: 'hidden' });
+  assert.doesNotMatch(await ws1.locator('#case-list').innerText(), /Zoe Supprimer/);
+
+  await ws2.locator('button[data-panel="settings"]').click();
+  await ws2.locator('button[data-settings-tab="storage"]').click();
+  await ws2.locator('#vault-sync-now').click();
+  await ws2.waitForFunction(() => document.getElementById('vault-sync-text')?.textContent === 'Synchronisé');
+  await ws2.locator('button[data-panel="cases"]').click();
+  await ws2.waitForFunction(() => !/Zoe Supprimer/.test(document.getElementById('case-list')?.textContent ?? ''));
 
   // 15. One-click reopen from /professionnel into /tableau (no duplicate Rouvrir click even when full navigation loses grant).
   const reopenCtx = await openContext({ width: 1280, height: 800 }, { pair: false });

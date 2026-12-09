@@ -7,9 +7,9 @@
   <title>Tableau de la pharmacie — Pharmasoins</title>
   <link rel="icon" href="/favicon.svg?v=20261204-logo" type="image/svg+xml">
   <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="stylesheet" href="/intake.css?v=20261219-consult">
+  <link rel="stylesheet" href="/intake.css?v=20261219-flow">
   <link rel="stylesheet" href="/vaccination.css?v=20261210-tools">
-  <script src="/theme.js?v=20261219-consult"></script>
+  <script src="/theme.js?v=20261219-flow"></script>
 </head>
 <body class="consultation-dashboard">
   <a class="skip" href="#main">Aller au contenu</a>
@@ -463,41 +463,50 @@
             <div class="dossier-grid">
               <div class="dossier-main">
                 <section class="dossier-section dossier-section-patient" id="section-patient-form" tabindex="-1" aria-labelledby="section-patient-form-title">
-                  <div class="dossier-section-head">
-                    <div class="dossier-section-title-wrap">
-                      <span class="stage-step-num" aria-hidden="true">1</span>
-                      <h4 id="section-patient-form-title">Formulaire patient</h4>
+                  <h4 class="dossier-section-heading">
+                    <button type="button" class="dossier-section-head stage-collapse-btn" data-collapse-section="section-patient-form" aria-expanded="true" aria-controls="section-patient-form-body">
+                      <span class="dossier-section-title-wrap">
+                        <span class="stage-step-num" aria-hidden="true">1</span>
+                        <span id="section-patient-form-title" class="stage-heading-title">Formulaire patient</span>
+                      </span>
+                      <span class="tech-head-controls">
+                        <span class="stage-done-pill" id="stage-done-patient" hidden></span>
+                        <span class="section-role-badge" data-role="readonly">Lecture seule</span>
+                        <span class="stage-collapse-chevron" aria-hidden="true">▾</span>
+                      </span>
+                    </button>
+                  </h4>
+                  <div class="dossier-section-collapse">
+                    <div class="dossier-section-body" id="section-patient-form-body">
+                      <div id="case-translation-banner" class="case-translation-banner" role="status" aria-live="polite" hidden>
+                        <span class="translation-spinner" aria-hidden="true"></span>
+                        <span id="case-translation-banner-text"></span>
+                      </div>
+                      <div id="case-answers" class="pharmacist-summary"></div>
+                      <section id="case-addenda-block" hidden aria-labelledby="case-addenda-title">
+                        <h5 id="case-addenda-title">Ajouts datés</h5>
+                        <ol id="case-addenda"></ol>
+                      </section>
                     </div>
-                    <div class="tech-head-controls">
-                      <span class="section-role-badge" data-role="readonly">Lecture seule</span>
-                      <button type="button" class="secondary compact-btn stage-collapse-btn" data-collapse-section="section-patient-form" aria-expanded="true" aria-controls="section-patient-form-body">Réduire</button>
-                    </div>
-                  </div>
-                  <div class="dossier-section-body" id="section-patient-form-body">
-                    <div id="case-translation-banner" class="case-translation-banner" role="status" aria-live="polite" hidden>
-                      <span class="translation-spinner" aria-hidden="true"></span>
-                      <span id="case-translation-banner-text"></span>
-                    </div>
-                    <div id="case-answers" class="pharmacist-summary"></div>
-                    <section id="case-addenda-block" hidden aria-labelledby="case-addenda-title">
-                      <h5 id="case-addenda-title">Ajouts datés</h5>
-                      <ol id="case-addenda"></ol>
-                    </section>
                   </div>
                 </section>
 
                 <section class="dossier-section dossier-section-tech" id="section-tech-intake" tabindex="-1" aria-labelledby="section-tech-intake-title">
-                  <div class="dossier-section-head">
-                    <div class="dossier-section-title-wrap">
-                      <span class="stage-step-num" aria-hidden="true">2</span>
-                      <h4 id="section-tech-intake-title">Collecte de données · Tech / ATP</h4>
-                    </div>
-                    <div class="tech-head-controls">
-                      <span class="section-role-badge" data-role="tech">Tech / ATP</span>
-                      <button type="button" class="secondary compact-btn stage-collapse-btn" data-collapse-section="section-tech-intake" aria-expanded="true" aria-controls="section-tech-intake-body">Réduire</button>
-                    </div>
-                  </div>
-                  <div class="dossier-section-body" id="section-tech-intake-body">
+                  <h4 class="dossier-section-heading">
+                    <button type="button" class="dossier-section-head stage-collapse-btn" data-collapse-section="section-tech-intake" aria-expanded="true" aria-controls="section-tech-intake-body">
+                      <span class="dossier-section-title-wrap">
+                        <span class="stage-step-num" aria-hidden="true">2</span>
+                        <span id="section-tech-intake-title" class="stage-heading-title">Collecte de données · Tech / ATP</span>
+                      </span>
+                      <span class="tech-head-controls">
+                        <span class="stage-done-pill" id="stage-done-tech" hidden></span>
+                        <span class="section-role-badge" data-role="tech">Tech / ATP</span>
+                        <span class="stage-collapse-chevron" aria-hidden="true">▾</span>
+                      </span>
+                    </button>
+                  </h4>
+                  <div class="dossier-section-collapse">
+                    <div class="dossier-section-body" id="section-tech-intake-body">
 
                   <div id="tech-validation-alerts" class="tech-validation-alerts" hidden>
                     <p id="identity-alert" class="validation-alert-chip" role="note" hidden>Identité à confirmer (sans adresse)</p>
@@ -601,6 +610,7 @@
                       <div class="lab-pane-head">
                         <span id="lab-save-status" class="lab-save-status" role="status" aria-live="polite"></span>
                       </div>
+                      <ul id="labs-list" class="vitals-list labs-summary-list"></ul>
                       <div class="chips" id="lab-panels"></div>
                       <div class="lab-toolbar">
                         <div class="field">
@@ -612,8 +622,7 @@
                           <input id="lab-date" type="text" inputmode="numeric" maxlength="10" placeholder="AAAA-MM-JJ" data-smart-date="1" autocomplete="off">
                         </div>
                       </div>
-                      <div class="table-wrap" id="lab-panel-body"></div>
-                      <ul id="labs-list" class="vitals-list labs-summary-list"></ul>
+                      <div class="table-wrap" id="lab-panel-body" hidden></div>
                     </div>
                   </details>
 
@@ -651,21 +660,26 @@
                     <button type="button" id="tech-confirm-btn" class="primary">Confirmer Tech / ATP</button>
                   </div>
                   <p class="status" id="tech-message" role="status" aria-live="polite"></p>
+                    </div>
                   </div>
                 </section>
 
                 <section class="dossier-section dossier-section-pharm" id="section-pharmacist-eval" tabindex="-1" aria-labelledby="section-pharmacist-eval-title">
-                  <div class="dossier-section-head">
-                    <div class="dossier-section-title-wrap">
-                      <span class="stage-step-num" aria-hidden="true">3</span>
-                      <h4 id="section-pharmacist-eval-title">Intervention pharmacien</h4>
-                    </div>
-                    <div class="tech-head-controls">
-                      <span class="section-role-badge" data-role="pharmacist">Pharmacien</span>
-                      <button type="button" class="secondary compact-btn stage-collapse-btn" data-collapse-section="section-pharmacist-eval" aria-expanded="true" aria-controls="section-pharmacist-eval-body">Réduire</button>
-                    </div>
-                  </div>
-                  <div class="dossier-section-body" id="section-pharmacist-eval-body">
+                  <h4 class="dossier-section-heading">
+                    <button type="button" class="dossier-section-head stage-collapse-btn" data-collapse-section="section-pharmacist-eval" aria-expanded="true" aria-controls="section-pharmacist-eval-body">
+                      <span class="dossier-section-title-wrap">
+                        <span class="stage-step-num" aria-hidden="true">3</span>
+                        <span id="section-pharmacist-eval-title" class="stage-heading-title">Intervention pharmacien</span>
+                      </span>
+                      <span class="tech-head-controls">
+                        <span class="stage-done-pill" id="stage-done-pharm" hidden></span>
+                        <span class="section-role-badge" data-role="pharmacist">Pharmacien</span>
+                        <span class="stage-collapse-chevron" aria-hidden="true">▾</span>
+                      </span>
+                    </button>
+                  </h4>
+                  <div class="dossier-section-collapse">
+                    <div class="dossier-section-body" id="section-pharmacist-eval-body">
 
                   <section class="ai-clinical-panel" id="ai-clinical-panel" tabindex="-1" aria-labelledby="ai-panel-title">
                     <div class="ai-panel-top">
@@ -820,21 +834,26 @@
                     </details>
                     <button type="button" id="eval-save-btn" class="primary" hidden>Enregistrer l’évaluation</button>
                   </div>
+                    </div>
                   </div>
                 </section>
 
                 <section class="dossier-section dossier-section-followup" id="section-followups" tabindex="-1" aria-labelledby="section-followups-title">
-                  <div class="dossier-section-head">
-                    <div class="dossier-section-title-wrap">
-                      <span class="stage-step-num" aria-hidden="true">4</span>
-                      <h4 id="section-followups-title">Suivi</h4>
-                    </div>
-                    <div class="tech-head-controls">
-                      <span class="section-role-badge" data-role="followup">Suivi</span>
-                      <button type="button" class="secondary compact-btn stage-collapse-btn" data-collapse-section="section-followups" aria-expanded="true" aria-controls="section-followups-body">Réduire</button>
-                    </div>
-                  </div>
-                  <div class="dossier-section-body" id="section-followups-body">
+                  <h4 class="dossier-section-heading">
+                    <button type="button" class="dossier-section-head stage-collapse-btn" data-collapse-section="section-followups" aria-expanded="true" aria-controls="section-followups-body">
+                      <span class="dossier-section-title-wrap">
+                        <span class="stage-step-num" aria-hidden="true">4</span>
+                        <span id="section-followups-title" class="stage-heading-title">Suivi</span>
+                      </span>
+                      <span class="tech-head-controls">
+                        <span class="stage-done-pill" id="stage-done-followup" hidden></span>
+                        <span class="section-role-badge" data-role="followup">Suivi</span>
+                        <span class="stage-collapse-chevron" aria-hidden="true">▾</span>
+                      </span>
+                    </button>
+                  </h4>
+                  <div class="dossier-section-collapse">
+                    <div class="dossier-section-body" id="section-followups-body">
                   <div class="field">
                     <label for="case-fu-nl-input">Instructions de suivi (IA)</label>
                     <textarea id="case-fu-nl-input" rows="2" maxlength="600" placeholder="ex. : suivi TA aux mois (2x) et prise de sang dans 8 sem."></textarea>
@@ -879,6 +898,7 @@
                   </details>
                   <div id="case-fu-missing-alert" class="form-missing-alert" role="alert" hidden></div>
                   <p class="status" id="case-fu-message" role="status" aria-live="polite"></p>
+                    </div>
                   </div>
                 </section>
 
@@ -893,9 +913,7 @@
                 </div>
                 <div class="rail-nav-icons">
                   <button type="button" id="rail-scroll-top-btn" class="secondary rail-nav-btn" aria-label="Revenir en haut">↑ Haut</button>
-                  <button type="button" id="rail-jump-tech-btn" class="secondary rail-nav-btn">Tech</button>
-                  <button type="button" id="rail-jump-eval-btn" class="secondary rail-nav-btn">Intervention</button>
-                  <button type="button" id="rail-jump-followup-btn" class="secondary rail-nav-btn">Suivi</button>
+                  <button type="button" id="rail-delete-case-btn" class="danger-subtle rail-nav-btn rail-delete-btn" aria-label="Supprimer définitivement la consultation" title="Supprimer définitivement la consultation">×</button>
                 </div>
               </aside>
             </div>
@@ -2153,6 +2171,15 @@
     </div>
   </dialog>
 
+  <dialog id="delete-case-confirm-dialog" class="intake-confirm-dialog" aria-labelledby="delete-case-confirm-title" aria-describedby="delete-case-confirm-body">
+    <p id="delete-case-confirm-title" class="confirm-dialog-title">Supprimer définitivement la consultation ?</p>
+    <p id="delete-case-confirm-body" class="confirm-dialog-body">Cette action est irréversible. La consultation, ses notes, ses données cliniques et les suivis liés seront supprimés définitivement.</p>
+    <div class="confirm-dialog-actions">
+      <button type="button" id="delete-case-confirm-cancel" class="secondary">Annuler</button>
+      <button type="button" id="delete-case-confirm-ok" class="danger">Supprimer définitivement</button>
+    </div>
+  </dialog>
+
   <dialog id="patient-qr-dialog" class="staff-modal patient-qr-modal" aria-labelledby="patient-qr-title">
     <div class="dashboard-topbar">
       <h2 id="patient-qr-title">Code QR — Formulaire patient</h2>
@@ -2627,7 +2654,7 @@
     </details>
   </dialog>
 
-  <script type="module" src="/tableau.js?v=20261219-consult"></script>
-  <script type="module" src="/site-lang.js?v=20261219-consult"></script>
+  <script type="module" src="/tableau.js?v=20261219-flow"></script>
+  <script type="module" src="/site-lang.js?v=20261219-flow"></script>
 </body>
 </html>

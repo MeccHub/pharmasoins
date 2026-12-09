@@ -930,6 +930,7 @@ export class PharmacyVault {
     this.kiosk = clone(meta.kiosk ?? { enabled: false, mode: 'qr', pairingTokenHash: null, lanUrl: '', updatedAt: null });
     this.seenEventIds = new Set();
     this.ingestedSubmissions = new Set();
+    this.deletedCaseIds = new Set();
     this.auditLog = [];
     this.revision = 0;
     this.uncompactedCount = 0;
@@ -1181,6 +1182,7 @@ export class PharmacyVault {
     this.inboxPrivateJwk = null;
     this.cases.clear();
     this.followUps.clear();
+    this.deletedCaseIds?.clear?.();
     this.tools = createDefaultToolsState();
     this.setStatus('locked');
     this.onLock?.(reason);
@@ -1195,6 +1197,7 @@ export class PharmacyVault {
       createdAt: Date.now(),
       seenEventIds: [...this.seenEventIds],
       ingestedSubmissions: [...this.ingestedSubmissions],
+      deletedCaseIds: [...this.deletedCaseIds],
       profile: clone(this.profile),
       openingHours: clone(this.openingHours),
       settings: clone(this.settings),
@@ -1224,6 +1227,7 @@ export class PharmacyVault {
     this.tools = normalizeToolsState(snap.tools);
     this.seenEventIds = new Set(Array.isArray(snap.seenEventIds) ? snap.seenEventIds : []);
     this.ingestedSubmissions = new Set(Array.isArray(snap.ingestedSubmissions) ? snap.ingestedSubmissions : []);
+    this.deletedCaseIds = new Set(Array.isArray(snap.deletedCaseIds) ? snap.deletedCaseIds : []);
     this.auditLog = Array.isArray(snap.auditLog) ? clone(snap.auditLog) : [];
     this.revision = Number.isInteger(snap.revision) ? snap.revision : 0;
     this.snapshotCreatedAt = Number(snap.createdAt ?? 0);
@@ -1259,7 +1263,7 @@ export class PharmacyVault {
     switch (event.type) {
       case 'case.upsert': {
         const incoming = p.case;
-        if (!incoming?.id) break;
+        if (!incoming?.id || this.deletedCaseIds.has(incoming.id)) break;
         if (incoming.submissionId) this.ingestedSubmissions.add(incoming.submissionId);
         const existing = this.cases.get(incoming.id);
         if (!existing) {
@@ -1331,8 +1335,29 @@ export class PharmacyVault {
         c.updatedAt = Math.max(c.updatedAt ?? 0, event.ts);
         break;
       }
+      case 'case.delete': {
+        if (!p.id) break;
+        this.deletedCaseIds.add(p.id);
+        const pendingTimer = this._statusPublishTimers?.get?.(p.id);
+        if (pendingTimer) {
+          clearTimeout(pendingTimer);
+          this._statusPublishTimers.delete(p.id);
+        }
+        this._statusPublishInflight?.delete?.(p.id);
+        this._statusPublishLastSig?.delete?.(p.id);
+        this._statusPublishAt?.delete?.(p.id);
+        this.cases.delete(p.id);
+        const explicitIds = new Set(Array.isArray(p.followUpIds) ? p.followUpIds : []);
+        for (const [fid, f] of [...this.followUps.entries()]) {
+          if (f?.caseId === p.id || explicitIds.has(fid)) {
+            this.followUps.delete(fid);
+          }
+        }
+        break;
+      }
       case 'followup.upsert': {
         for (const item of p.followUps ?? []) {
+          if (item?.caseId && this.deletedCaseIds.has(item.caseId)) continue;
           if (item?.id && !this.followUps.has(item.id)) this.followUps.set(item.id, clone(item));
         }
         break;
@@ -1546,6 +1571,7 @@ export class PharmacyVault {
   async publishCaseStatus(caseRecord, { immediate = false } = {}) {
     const c = caseRecord ?? null;
     if (!c?.publicStatus?.key || !c.submissionId || !this.publicInboxClient) return false;
+    if (this.deletedCaseIds?.has(c.id)) return false;
     if (this.kiosk?.offlineOnly) return false;
     if (typeof this.crypto.sealPublicStatus !== 'function') return false;
     const now = Date.now();
@@ -2685,6 +2711,17 @@ export class PharmacyVault {
       if (!c || !STATES.has(body.status)) return { ok: false, code: 'request-invalid' };
       await this.appendEvent('case.state', c.id, { id: c.id, status: body.status });
       return { ok: true };
+    }
+
+    if (action === 'pharmacy-case-delete') {
+      const id = typeof body.id === 'string' ? body.id.trim() : '';
+      const c = id ? this.cases.get(id) : null;
+      if (!c) return { ok: false, code: 'request-unavailable' };
+      const followUpIds = [...this.followUps.values()]
+        .filter((f) => f.caseId === id)
+        .map((f) => f.id);
+      await this.appendEvent('case.delete', id, { id, followUpIds });
+      return { ok: true, id, deletedFollowUps: followUpIds.length };
     }
 
     if (action === 'pharmacy-appointment') {

@@ -2262,6 +2262,7 @@ button.ghost:hover {
 .lab-save-status[data-state="saved"] { color: var(--ps-green); }
 .lab-save-status[data-state="error"] { color: var(--ps-danger); }
 .table-wrap { overflow-x: auto; border: 1px solid var(--ps-line); border-radius: 10px; margin: 0.35rem 0 0.65rem; }
+.table-wrap[hidden] { display: none; }
 .lab-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; min-width: 30rem; }
 .lab-table th, .lab-table td {
   padding: 0.35rem 0.5rem; border-bottom: 1px solid var(--ps-line);
@@ -4582,7 +4583,13 @@ button.danger-subtle:focus-visible,
   color: var(--ps-danger);
 }
 @media print {
-  #case-refuse-btn { display: none !important; }
+  #case-refuse-btn, #rail-delete-case-btn, .stage-collapse-chevron { display: none !important; }
+  body.consultation-dashboard .dossier-section-collapse { grid-template-rows: 1fr !important; }
+  body.consultation-dashboard .dossier-section.is-collapsed .dossier-section-body {
+    padding: 0.6rem 0.75rem !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+  }
 }
 
 /* ==========================================================================
@@ -6275,7 +6282,7 @@ dialog.intake-confirm-dialog::backdrop { background: rgba(11, 20, 27, 0.55); }
 }
 .rail-nav-icons {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: 1fr auto;
   gap: 0.35rem;
   margin-top: 0.5rem;
   min-width: 0;
@@ -6314,6 +6321,23 @@ dialog.intake-confirm-dialog::backdrop { background: rgba(11, 20, 27, 0.55); }
 #rail-scroll-top-btn:focus-visible {
   outline: 3px solid var(--ps-blue-600);
   outline-offset: 2px;
+}
+.rail-nav-icons .rail-delete-btn {
+  min-width: 38px;
+  padding: 0.3rem 0.65rem;
+  font-size: 1.1rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--ps-danger);
+  border-color: color-mix(in srgb, var(--ps-danger) 40%, var(--ps-line));
+  background: var(--ps-canvas);
+}
+.rail-nav-icons .rail-delete-btn:hover,
+.rail-nav-icons .rail-delete-btn:focus-visible {
+  border-color: var(--ps-danger);
+  background: var(--ps-danger-bg);
+  color: var(--ps-danger);
+  outline-color: var(--ps-danger);
 }
 
 /* ---- 5. Settings KPI grid and dashboard modals ---- */
@@ -6940,33 +6964,108 @@ body.consultation-dashboard .dossier-main {
   gap: 1.2rem;
 }
 body.consultation-dashboard .dossier-section {
-  scroll-margin-top: 64px;
+  scroll-margin-top: 86px;
   padding: 0;
   overflow: hidden;
   border: 1px solid var(--ps-line);
   border-left-width: 5px;
   box-shadow: 0 2px 10px rgba(20, 36, 58, 0.04);
 }
-body.consultation-dashboard .dossier-section-head {
+body.consultation-dashboard .dossier-section-heading {
   margin: 0;
-  padding: 0.62rem 0.95rem;
+}
+body.consultation-dashboard button.dossier-section-head.stage-collapse-btn {
+  width: 100%;
+  margin: 0;
+  padding: 0.65rem 0.95rem;
+  border: 0;
   border-bottom: 1px solid var(--ps-line);
+  border-radius: 0;
   background: var(--ps-canvas);
+  color: var(--ps-ink);
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem 0.75rem;
+  box-shadow: none;
+  transition: background-color 0.16s ease;
+}
+body.consultation-dashboard button.dossier-section-head.stage-collapse-btn:focus-visible {
+  outline: 2px solid var(--ps-blue-600);
+  outline-offset: -2px;
 }
 body.consultation-dashboard .dossier-section.is-collapsed .dossier-section-head {
   border-bottom: 0;
 }
+body.consultation-dashboard .dossier-section-collapse {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 0.22s ease;
+}
+body.consultation-dashboard .dossier-section.is-collapsed .dossier-section-collapse {
+  grid-template-rows: 0fr;
+}
 body.consultation-dashboard .dossier-section-body {
+  min-height: 0;
+  overflow: hidden;
   padding: 0.85rem 0.95rem 0.95rem;
+  transition: padding 0.22s ease, opacity 0.18s ease, visibility 0.22s ease;
 }
 body.consultation-dashboard .dossier-section.is-collapsed .dossier-section-body {
-  display: none;
+  padding-top: 0;
+  padding-bottom: 0;
+  opacity: 0;
+  visibility: hidden;
+}
+@media (prefers-reduced-motion: reduce) {
+  body.consultation-dashboard .dossier-section-collapse,
+  body.consultation-dashboard .dossier-section-body,
+  .stage-collapse-chevron { transition: none; }
 }
 body.consultation-dashboard .dossier-section-title-wrap {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
+  min-width: 0;
 }
+.stage-heading-title {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--ps-ink);
+}
+.stage-collapse-chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.35rem;
+  height: 1.35rem;
+  border-radius: 999px;
+  font-size: 0.9rem;
+  line-height: 1;
+  color: var(--ps-muted);
+  transition: transform 0.2s ease, color 0.16s ease;
+}
+.dossier-section.is-collapsed .stage-collapse-chevron {
+  transform: rotate(-90deg);
+}
+.stage-done-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.12rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.25;
+  background: var(--ps-ok-bg);
+  border: 1px solid var(--ps-ok-border);
+  color: var(--ps-ok);
+}
+.stage-done-pill[hidden] { display: none; }
 .stage-step-num {
   display: inline-grid;
   place-items: center;
@@ -6989,30 +7088,42 @@ body.consultation-dashboard .dossier-section-title-wrap {
   }
 }
 body.consultation-dashboard .dossier-section-patient { border-left-color: #475569; }
-body.consultation-dashboard .dossier-section-patient > .dossier-section-head {
+body.consultation-dashboard .dossier-section-patient > .dossier-section-heading > .dossier-section-head {
   background: color-mix(in srgb, #64748b 9%, var(--ps-surface));
+}
+body.consultation-dashboard .dossier-section-patient > .dossier-section-heading > .dossier-section-head:hover {
+  background: color-mix(in srgb, #64748b 15%, var(--ps-surface));
 }
 body.consultation-dashboard .dossier-section-patient .stage-step-num {
   background: #475569;
   color: #ffffff;
 }
 body.consultation-dashboard .dossier-section-tech { border-left-color: var(--ps-teal-600); }
-body.consultation-dashboard .dossier-section-tech > .dossier-section-head {
+body.consultation-dashboard .dossier-section-tech > .dossier-section-heading > .dossier-section-head {
   background: color-mix(in srgb, var(--ps-teal-050) 75%, var(--ps-surface));
+}
+body.consultation-dashboard .dossier-section-tech > .dossier-section-heading > .dossier-section-head:hover {
+  background: var(--ps-teal-050);
 }
 body.consultation-dashboard .dossier-section-tech .stage-step-num {
   background: var(--ps-teal-600);
 }
 body.consultation-dashboard .dossier-section-pharm { border-left-color: var(--ps-blue-600); }
-body.consultation-dashboard .dossier-section-pharm > .dossier-section-head {
+body.consultation-dashboard .dossier-section-pharm > .dossier-section-heading > .dossier-section-head {
   background: color-mix(in srgb, var(--ps-blue-050) 75%, var(--ps-surface));
+}
+body.consultation-dashboard .dossier-section-pharm > .dossier-section-heading > .dossier-section-head:hover {
+  background: var(--ps-blue-050);
 }
 body.consultation-dashboard .dossier-section-pharm .stage-step-num {
   background: var(--ps-blue-600);
 }
 body.consultation-dashboard .dossier-section-followup { border-left-color: #b45309; }
-body.consultation-dashboard .dossier-section-followup > .dossier-section-head {
+body.consultation-dashboard .dossier-section-followup > .dossier-section-heading > .dossier-section-head {
   background: color-mix(in srgb, var(--ps-warn-bg) 75%, var(--ps-surface));
+}
+body.consultation-dashboard .dossier-section-followup > .dossier-section-heading > .dossier-section-head:hover {
+  background: var(--ps-warn-bg);
 }
 body.consultation-dashboard .dossier-section-followup .stage-step-num {
   background: #b45309;
@@ -7141,6 +7252,13 @@ body.consultation-dashboard .dossier-section-followup .stage-step-num {
 :root[data-theme="dark"] .collecte-tab[data-collecte-tab="labs"][aria-selected="true"] {
   background: #6366f1; border-color: #6366f1;
 }
+:root[data-theme="dark"] .rail-nav-icons .rail-delete-btn {
+  background: #1a1216; border-color: #7f1d1d; color: #fca5a5;
+}
+:root[data-theme="dark"] .rail-nav-icons .rail-delete-btn:hover,
+:root[data-theme="dark"] .rail-nav-icons .rail-delete-btn:focus-visible {
+  background: #450a0a; border-color: #f87171; color: #fecaca; outline-color: #f87171;
+}
 @media (prefers-color-scheme: dark) {
   :root[data-theme="system"] .case-translation-banner {
     background: #13253a; border-color: #38bdf8; color: #bae6fd;
@@ -7151,6 +7269,9 @@ body.consultation-dashboard .dossier-section-followup .stage-step-num {
   }
   :root[data-theme="system"] .ai-ref-chip {
     background: #152438; border-color: #38bdf8; color: #93c5fd;
+  }
+  :root[data-theme="system"] .rail-nav-icons .rail-delete-btn {
+    background: #1a1216; border-color: #7f1d1d; color: #fca5a5;
   }
 }
 

@@ -171,7 +171,7 @@ function addDaysIso(dateStr, days) {
 }
 
 export const CASE_ACTIONS = [
-  'pharmacy-cases', 'pharmacy-case', 'pharmacy-claim', 'pharmacy-refuse-ref', 'pharmacy-state', 'pharmacy-settings', 'pharmacy-terms',
+  'pharmacy-cases', 'pharmacy-case', 'pharmacy-claim', 'pharmacy-refuse-ref', 'pharmacy-state', 'pharmacy-case-delete', 'pharmacy-settings', 'pharmacy-terms',
   'pharmacy-appointment', 'pharmacy-hours', 'pharmacy-profile', 'pharmacy-case-create', 'pharmacy-case-meta',
   'pharmacy-followups', 'pharmacy-followup-create', 'pharmacy-followup-update',
   'pharmacy-case-clinical', 'pharmacy-case-patient-link', 'pharmacy-case-email-summary',
@@ -1655,6 +1655,26 @@ export async function pharmacyCaseAction(action, env, request, body, now, caseEx
             row: { status: body.status, approach: existing.approach, workflow_steps_json: JSON.stringify(steps) },
           }),
         })
+      : refuse(404, 'request-unavailable');
+  }
+  if (action === 'pharmacy-case-delete') {
+    const id = typeof body.id === 'string' ? body.id.trim() : '';
+    if (!id) return refuse(400, 'request-invalid');
+    const existing = await db.prepare(`
+      SELECT creation_hash FROM consultation_handoffs
+      WHERE creation_hash = ? AND pharmacy_id = ? AND case_expires_at > ?
+    `).bind(id, pharmacy.id, now).first();
+    if (!existing) return refuse(404, 'request-unavailable');
+    const fuRes = await db.prepare(`
+      DELETE FROM consultation_followups WHERE pharmacy_id = ? AND case_id = ?
+    `).bind(pharmacy.id, id).run();
+    await db.prepare(`DELETE FROM consultation_status_history WHERE creation_hash = ?`).bind(id).run();
+    await db.prepare(`DELETE FROM consultation_addenda WHERE creation_hash = ?`).bind(id).run();
+    const delRes = await db.prepare(`
+      DELETE FROM consultation_handoffs WHERE creation_hash = ? AND pharmacy_id = ?
+    `).bind(id, pharmacy.id).run();
+    return delRes.meta.changes
+      ? json(200, { ok: true, id, deletedFollowUps: fuRes?.meta?.changes ?? 0 })
       : refuse(404, 'request-unavailable');
   }
   if (action === 'pharmacy-case-clinical') {

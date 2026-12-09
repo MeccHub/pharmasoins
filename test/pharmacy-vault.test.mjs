@@ -2576,3 +2576,66 @@ test('PharmacyVault trailing-edge status coalesce publishes latest interventionS
   assert.equal(detail.hasPublicStatus, true);
   vault.lock('done');
 });
+
+test('PharmacyVault pharmacy-case-delete deletes case + follow-ups, replicates across workstations, and blocks resurrection', async () => {
+  const store = createSharedMemoryStore();
+  const modules = { crypto: vaultCrypto, metrics: clinicalMetrics, definitions: { fr: standaloneDefinition('fr') }, vaccDomain };
+  const { vault: vaultA } = await PharmacyVault.create({
+    adapter: new MemoryVaultAdapter(store, 'Poste Del A'),
+    pharmacy: { name: 'Pharmacie Delete' },
+    passphrase: 'delete vault secret 2026',
+    iterations: 310_000,
+    modules,
+    deviceId: 'ws-del-a',
+    idleTimeoutMs: 0,
+  });
+  const vaultB = await PharmacyVault.unlock({
+    adapter: new MemoryVaultAdapter(store, 'Poste Del B'),
+    secret: 'delete vault secret 2026',
+    modules,
+    deviceId: 'ws-del-b',
+    idleTimeoutMs: 0,
+  });
+
+  const created = await vaultA.dispatch('pharmacy-case-create', {
+    firstName: 'Marc', lastName: 'Efface', phone: '5145550177', approach: 'counter', reason: 'Consultation à effacer',
+  });
+  assert.equal(created.ok, true);
+  const fu = await vaultA.dispatch('pharmacy-followup-create-by-case', {
+    id: created.id, firstDueOn: '2026-12-22', intervalDays: 7, plannedCount: 2, actType: 'suivi-clinique',
+  });
+  assert.equal(fu.ok, true);
+
+  await vaultB.syncNow();
+  assert.equal((await vaultB.dispatch('pharmacy-case', { id: created.id })).ok, true);
+  assert.equal((await vaultB.dispatch('pharmacy-followups')).followUps.filter((f) => f.caseId === created.id).length, 2);
+
+  const delRes = await vaultA.dispatch('pharmacy-case-delete', { id: created.id });
+  assert.equal(delRes.ok, true);
+  assert.equal(delRes.deletedFollowUps, 2);
+  assert.equal((await vaultA.dispatch('pharmacy-case', { id: created.id })).ok, false);
+  assert.equal((await vaultA.dispatch('pharmacy-followups')).followUps.filter((f) => f.caseId === created.id).length, 0);
+
+  // Replication removes case & follow-ups on vaultB and blocks stale case.upsert events.
+  await vaultB.syncNow();
+  assert.equal((await vaultB.dispatch('pharmacy-case', { id: created.id })).ok, false);
+  assert.equal((await vaultB.dispatch('pharmacy-followups')).followUps.filter((f) => f.caseId === created.id).length, 0);
+  vaultB.applyEvent({
+    id: 'stale-upsert-1',
+    ts: Date.now(),
+    deviceId: 'old',
+    type: 'case.upsert',
+    entityId: created.id,
+    payload: { case: { id: created.id, caseCode: 'PS-0000-0000', status: 'prepared' } },
+  });
+  assert.equal(vaultB.cases.has(created.id), false);
+
+  // Snapshot export/reload preserves deletedCaseIds.
+  const snap = vaultA.exportPlainState();
+  assert.ok(snap.deletedCaseIds.includes(created.id));
+  vaultA.loadSnapshotObject(snap);
+  assert.equal(vaultA.deletedCaseIds.has(created.id), true);
+
+  vaultA.lock('done');
+  vaultB.lock('done');
+});

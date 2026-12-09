@@ -284,10 +284,13 @@ try {
   assert.equal(chromePositions.headerTop, 'static');
   assert.equal(chromePositions.contextBar, 'static');
   for (const absentId of ['section-documentation', 'section-closure', 'section-intervention', 'workflow-jump-ai',
+    'rail-jump-tech-btn', 'rail-jump-eval-btn', 'rail-jump-followup-btn',
     'tech-complements-none-missing', 'tech-biometrics-details', 'patient-link-select',
     'ai-plan-details', 'ai-plan-card', 'ai-plan-custom-input', 'ai-document-plan-btn', 'calc-optional-details']) {
     assert.equal(await staffPage.locator(`#${absentId}`).count(), 0, `#${absentId} must be absent`);
   }
+  assert.equal(await staffPage.locator('#workflow-progress-panel #rail-scroll-top-btn').count(), 1);
+  assert.equal(await staffPage.locator('#workflow-progress-panel #rail-delete-case-btn').count(), 1);
 
   // Verify unwrapped layout: #ai-clinical-panel inside #section-pharmacist-eval, scroll-to-top on open, Labs tab hidden initially, Progression right rail separate & clickable.
   const layoutCheck = await staffPage.evaluate(() => {
@@ -407,13 +410,17 @@ try {
   });
   assert.equal(pharmOrder, true, 'Précisions cliniques must sit above compact Références');
 
-  // Collapsible dossier stages collapse cleanly and auto-expand when targeted via Progression rail.
+  // Full-width stage header bars act as accordions without separate Réduire/Afficher text buttons, and auto-expand when targeted via Progression rail.
+  assert.doesNotMatch(
+    await staffPage.locator('.stage-collapse-btn[data-collapse-section="section-patient-form"]').innerText(),
+    /\b(?:Réduire|Afficher)\b/,
+  );
   await staffPage.locator('.stage-collapse-btn[data-collapse-section="section-patient-form"]').click();
   assert.equal(
     await staffPage.locator('.stage-collapse-btn[data-collapse-section="section-patient-form"]').getAttribute('aria-expanded'),
     'false',
   );
-  // Clicking Progression rail navigates quickly to dossier sections; Collecte tabs switch panes cleanly.
+  // Clicking Progression rail navigates smoothly to dossier sections; Laboratoires tab starts minimized until a panel chip is clicked.
   for (const label of ['Formulaire patient', 'Tech / ATP', 'Intervention pharmacien']) {
     await staffPage.locator('#workflow-progress-panel button', { hasText: label }).click();
   }
@@ -427,6 +434,11 @@ try {
   await staffPage.locator('#collecte-tab-labs').click();
   assert.equal(await staffPage.locator('#collecte-tab-labs').getAttribute('aria-selected'), 'true');
   assert.equal(await staffPage.locator('#tech-collecte-pane-labs').evaluate((el) => el.hidden), false);
+  assert.equal(await staffPage.locator('#lab-panel-body').evaluate((el) => el.hidden), true, 'Laboratoires starts minimized');
+  await staffPage.locator('#lab-panels button[data-panel="fsc"]').click();
+  assert.equal(await staffPage.locator('#lab-panel-body').evaluate((el) => el.hidden), false, 'clicking lab panel expands table');
+  await staffPage.locator('#lab-panels button[data-panel="fsc"]').click();
+  assert.equal(await staffPage.locator('#lab-panel-body').evaluate((el) => el.hidden), true, 're-clicking lab panel minimizes table');
 
   // Verify photo viewer modal inside #case-answers.
   await staffPage.locator('.summary-photo-card button').click();
@@ -757,6 +769,20 @@ try {
   await staffPage.locator('#ai-decision-card').waitFor({ state: 'visible', timeout: 10_000 });
   await staffPage.unroute('**/relay/v1/handoff/pharmacy-ai-analyze');
   assert.doesNotMatch(await staffPage.locator('#ai-clinical-panel').innerText(), /voyage|Vietnam|Règle 31/i);
+
+  // Permanent deletion via right rail × button (cancel keeps case; confirm deletes permanently).
+  await staffPage.locator('#rail-delete-case-btn').click();
+  await staffPage.locator('#delete-case-confirm-dialog[open]').waitFor();
+  await staffPage.locator('#delete-case-confirm-cancel').click();
+  await staffPage.locator('#delete-case-confirm-dialog[open]').waitFor({ state: 'detached' });
+  assert.equal(await staffPage.locator('#case-detail').isVisible(), true);
+
+  await staffPage.locator('#rail-delete-case-btn').click();
+  await staffPage.locator('#delete-case-confirm-dialog[open]').waitFor();
+  await staffPage.locator('#delete-case-confirm-ok').click();
+  await staffPage.locator('#delete-case-confirm-dialog[open]').waitFor({ state: 'detached' });
+  await staffPage.locator('#case-detail').waitFor({ state: 'hidden' });
+  assert.doesNotMatch(await staffPage.locator('#case-list').innerText(), /Sophie Gagnon/);
 
   // 5. Autonomous flow with 0-10 scale intensity persistence -> non-PII /remise Aperçu never leaks name, RAMQ, or photo.
   const autoPage = await patientCtx.newPage();

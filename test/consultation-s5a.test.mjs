@@ -691,6 +691,17 @@ test('Worker places address mode and dashboard overhaul APIs persist encrypted c
   assert.equal(fuUpdate.status, 200);
   const listedAfter = await (await send('pharmacy-followups', null, staff)).json();
   assert.equal(listedAfter.followUps.find((f) => f.id === createdFollowUps[0].id)?.status, 'completed');
+
+  // Permanent consultation deletion requires auth and cascades across linked follow-ups, history, and addenda.
+  assert.equal((await send('pharmacy-case-delete', { id: caseId })).status, 401);
+  const delRes = await send('pharmacy-case-delete', { id: caseId }, staff);
+  assert.equal(delRes.status, 200);
+  const delJson = await delRes.json();
+  assert.equal(delJson.ok, true);
+  assert.equal(delJson.deletedFollowUps, 3);
+  assert.equal((await send('pharmacy-case', { id: caseId }, staff)).status, 404);
+  const afterDelFu = await (await send('pharmacy-followups', null, staff)).json();
+  assert.equal(afterDelFu.followUps.filter((f) => f.caseId === caseId).length, 0);
 });
 
 test('clinical intake extensions, immutable patient_form, 6-step dossier, longitudinal linking, zero-PII AI and email links', async () => {
