@@ -801,12 +801,26 @@ try {
   await ws1.waitForFunction(() => /Vérifications enregistrées/.test(document.getElementById('tech-complements-status')?.textContent ?? ''));
   await ws1.locator('#tech-complements-grid [data-tech-comp-key="smoking"] button[data-val="yes"]').click();
   await ws1.waitForFunction(() => /Vérifications enregistrées/.test(document.getElementById('tech-complements-status')?.textContent ?? ''));
+  for (const key of await ws1.locator('#tech-complements-grid [data-tech-comp-key]').evaluateAll((els) => els
+    .filter((el) => !el.querySelector('button[aria-pressed="true"]'))
+    .map((el) => el.dataset.techCompKey))) {
+    await ws1.locator(`#tech-complements-grid [data-tech-comp-key="${key}"] button[data-val="no"]`).click();
+    await ws1.waitForFunction(() => /Vérifications enregistrées/.test(document.getElementById('tech-complements-status')?.textContent ?? ''));
+  }
 
   // Biométrie lives inline inside Collecte de données -> Données générales.
+  // Typing weight and height to complete Collecte de données must keep <details> open and retain focus.
   assert.equal(await ws1.locator('#tech-biometrics-inline').isVisible(), true);
-  await ws1.locator('#tech-weight').fill('110');
+  await ws1.locator('#tech-weight').fill('');
+  await ws1.locator('#tech-height').fill('');
+  await ws1.locator('#tech-weight').focus();
+  await ws1.locator('#tech-weight').pressSequentially('110');
   await ws1.locator('#tech-weight').dispatchEvent('change');
-  await ws1.locator('#tech-height').fill('175');
+  await ws1.locator('#tech-height').focus();
+  await ws1.locator('#tech-height').pressSequentially('175');
+  assert.equal(await ws1.locator('#tech-complements-details').evaluate((el) => el.open), true);
+  assert.equal(await ws1.evaluate(() => document.activeElement?.id ?? null), 'tech-height');
+  assert.match((await ws1.locator('#tech-complements-summary').textContent()) ?? '', /Collecte de données \(complet\)/);
   await ws1.locator('#tech-height').dispatchEvent('change');
 
   // Signes vitaux & Laboratoires live as colored tabs inside Collecte de données.

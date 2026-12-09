@@ -1914,7 +1914,7 @@ function syncTechBiometricsDetails(reply = selectedCase, _opts = {}) {
   }
 }
 
-function syncTechComplementsDetails(reply = selectedCase) {
+function syncTechComplementsDetails(reply = selectedCase, { syncOpen = false } = {}) {
   const details = $('tech-complements-details');
   const summary = $('tech-complements-summary');
   if (!details || !reply) return;
@@ -1924,7 +1924,9 @@ function syncTechComplementsDetails(reply = selectedCase) {
   const hasW = Boolean(bioWeightKg('tech-weight') ?? clinical.techBiometrics?.weightKg ?? identity.weightKg);
   const hasH = Boolean(bioHeightCm('tech-height') ?? clinical.techBiometrics?.heightCm ?? identity.heightCm);
   const bioMissing = !hasW || !hasH;
-  details.open = anyMissing || bioMissing;
+  if (syncOpen) {
+    details.open = anyMissing || bioMissing;
+  }
   if (summary) {
     summary.textContent = (anyMissing || bioMissing)
       ? 'Collecte de données (à compléter)'
@@ -2006,6 +2008,7 @@ function renderTechComplements(reply = selectedCase) {
       techCompDraft[targetKey] = detailInput.value.trim() || null;
       if (selectedCase) selectedCase.clinical = { ...(selectedCase.clinical ?? {}), techComplements: effectiveTechComplements(selectedCase) };
       renderTechValidationAlerts(selectedCase);
+      syncTechComplementsDetails(selectedCase);
       renderCalcScores(selectedCase);
       scheduleTechComplementsSave();
     });
@@ -2045,6 +2048,7 @@ function renderTechComplements(reply = selectedCase) {
         }
         refreshItemButtons(c.val);
         renderTechValidationAlerts(selectedCase);
+        syncTechComplementsDetails(selectedCase);
         renderCalcScores(selectedCase);
         scheduleTechComplementsSave();
         if (c.val === 'yes') detailInput.focus?.();
@@ -4528,7 +4532,9 @@ async function ensureCaseTranslation(caseId = selected, lang = dashLang(), openS
   renderCaseSummary(selectedCase, selectedCaseDefinition, targetLang, translation);
   renderCaseAddenda(selectedCase, targetLang);
   renderTechComplements(selectedCase);
-  syncTechComplementsDetails(selectedCase);
+  syncTechComplementsDetails(selectedCase, {
+    syncOpen: !($('tech-complements-details')?.contains?.(document.activeElement)),
+  });
   renderTechValidationAlerts(selectedCase);
   return translation;
 }
@@ -4932,7 +4938,7 @@ async function openCase(id) {
   syncTechBiometricsDetails(reply);
   renderTechComplements(reply);
   renderTechValidationAlerts(reply);
-  syncTechComplementsDetails(reply);
+  syncTechComplementsDetails(reply, { syncOpen: true });
   setCollecteTab('general');
   text('tech-complements-status', '');
   if ($('tech-initials')) $('tech-initials').value = clinical.techInitials ?? '';
