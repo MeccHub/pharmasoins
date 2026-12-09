@@ -453,10 +453,12 @@ test('dashboard surface exposes the six-step workflow, modal dialogs, patients/s
   const settingsPanel = byId('settings-panel');
   const settingsTabs = byId('settings-tabs');
   inside(settingsPanel, settingsTabs, '#settings-tabs inside #settings-panel');
-  for (const tabKey of ['pharmacy', 'hours', 'accueil', 'ai', 'storage', 'stats']) {
+  for (const tabKey of ['pharmacy', 'hours', 'accueil', 'ai', 'storage', 'import', 'stats']) {
     inside(settingsTabs, byId(`settings-tab-${tabKey}`), `#settings-tab-${tabKey} inside #settings-tabs`);
     inside(settingsPanel, byId(`settings-pane-${tabKey}`), `#settings-pane-${tabKey} inside #settings-panel`);
   }
+  assert.doesNotMatch(tableauHtml, /schedule-import-suivis-btn/);
+  assert.doesNotMatch(tableauHtml, /Indiquez au moins un numéro Rx #/);
   inside(settingsPanel, byId('settings-posters-card'), '#settings-posters-card inside #settings-panel');
   inside(settingsPanel, byId('settings-qr-open'), '#settings-qr-open inside #settings-panel');
   const statsSection = byId('settings-stats-section');

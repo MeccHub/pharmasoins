@@ -436,7 +436,11 @@ export const onRequest = async ({ request, env = {}, fetchImpl = fetch }) => {
     }
     const code = String(sendResult?.code || `${channel}-failed`);
     const status = code.endsWith('-unavailable') ? 503 : (code.endsWith('-invalid') ? 400 : 502);
-    return apiJson(status, { ok: false, code });
+    return apiJson(status, {
+      ok: false,
+      code,
+      ...(sendResult?.providerCode ? { detailCode: sendResult.providerCode } : {}),
+    });
   }
 
   return apiJson(200, {

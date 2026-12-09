@@ -5204,27 +5204,76 @@ function onClick(id, work) {
 
 function setupSplitter() {
   const splitter = $('splitter');
-  const panelEl = $('quick-panel');
-  if (!splitter || !panelEl) return;
-  const apply = (height) => {
+  const layoutEl = document.querySelector?.('.dashboard-wrap .schedule-layout');
+  const sidebarEl = document.querySelector?.('.dashboard-wrap .right-sidebar');
+  if (!splitter || !layoutEl) return;
+
+  const MIN_CAL = 160;
+  const MAX_CAL = 380;
+  const DEFAULT_CAL = 230;
+  let currentCal = DEFAULT_CAL;
+
+  const clampCal = (value) => {
+    const sidebarHeight = sidebarEl?.getBoundingClientRect?.().height ?? 0;
+    const dynamicMax = sidebarHeight > 0
+      ? Math.max(MIN_CAL, Math.min(MAX_CAL, Math.round(sidebarHeight - 180)))
+      : MAX_CAL;
+    return Math.max(MIN_CAL, Math.min(dynamicMax, Math.round(value)));
+  };
+
+  const setCalendarHeight = (value) => {
     if (typeof window !== 'undefined' && window.matchMedia?.('(max-width: 1180px)')?.matches) {
-      panelEl.style.maxHeight = '';
+      layoutEl.style.removeProperty('--schedule-calendar-height');
+      splitter.setAttribute('aria-valuenow', String(DEFAULT_CAL));
       return;
     }
-    const h = Math.max(220, Math.min(720, Math.round(height)));
-    panelEl.style.maxHeight = `${h}px`;
+    const height = clampCal(value);
+    currentCal = height;
+    layoutEl.style.setProperty('--schedule-calendar-height', `${height}px`);
+    splitter.setAttribute('aria-valuenow', String(height));
+    const maxNow = clampCal(MAX_CAL);
+    splitter.setAttribute('aria-valuemax', String(maxNow));
   };
+
+  let drag = null;
   splitter.addEventListener('pointerdown', (event) => {
-    event.preventDefault();
-    const startY = event.clientY;
-    const startH = panelEl.getBoundingClientRect().height;
-    const onMove = (e) => apply(startH + (e.clientY - startY));
-    const onUp = () => {
-      globalThis.removeEventListener?.('pointermove', onMove);
-      globalThis.removeEventListener?.('pointerup', onUp);
+    if (event.button !== undefined && event.button !== 0) return;
+    if (typeof window !== 'undefined' && window.matchMedia?.('(max-width: 1180px)')?.matches) return;
+    const measured = $('month-calendar')?.getBoundingClientRect?.().height;
+    drag = {
+      y: event.clientY,
+      height: Number.isFinite(measured) && measured > 0 ? measured : currentCal,
     };
-    globalThis.addEventListener?.('pointermove', onMove);
-    globalThis.addEventListener?.('pointerup', onUp);
+    splitter.setPointerCapture?.(event.pointerId);
+    splitter.focus?.({ preventScroll: true });
+    event.preventDefault();
+  });
+  splitter.addEventListener('pointermove', (event) => {
+    if (!drag) return;
+    setCalendarHeight(drag.height + drag.y - event.clientY);
+  });
+  for (const evType of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    splitter.addEventListener(evType, () => { drag = null; });
+  }
+  splitter.addEventListener('keydown', (event) => {
+    const current = Number(splitter.getAttribute('aria-valuenow')) || currentCal;
+    const step = 16;
+    const map = {
+      ArrowUp: current + step,
+      ArrowDown: current - step,
+      Home: MIN_CAL,
+      End: MAX_CAL,
+    };
+    if (map[event.key] === undefined) return;
+    event.preventDefault();
+    setCalendarHeight(map[event.key]);
+  });
+  globalThis.addEventListener?.('resize', () => {
+    if (typeof window !== 'undefined' && window.matchMedia?.('(max-width: 1180px)')?.matches) {
+      layoutEl.style.removeProperty('--schedule-calendar-height');
+    } else {
+      setCalendarHeight(currentCal);
+    }
   });
 }
 
@@ -6121,7 +6170,7 @@ function setDirectLinkChannel(channel, { clearInput = false } = {}) {
   updateDirectLinkUi();
 }
 
-async function directLinkAuthHeaders() {
+async function directLinkAuthHeaders({ force = false } = {}) {
   if (!activeVault?.publicInboxClient || typeof activeVault.publicInboxClient.ensureSession !== 'function') return {};
   try {
     const token = await activeVault.publicInboxClient.ensureSession({
@@ -6129,6 +6178,7 @@ async function directLinkAuthHeaders() {
       publicJwk: activeVault.meta?.inboxIdentity?.publicJwk,
       privateJwk: activeVault.inboxPrivateJwk,
       crypto: activeVault.crypto,
+      force,
     });
     return token ? { 'x-ps-inbox-token': token } : {};
   } catch {
@@ -6189,21 +6239,35 @@ async function sendDirectLink() {
       const baseUrl = patientQrUrl();
       const u = new URL(baseUrl, location.origin);
       if (locale === 'en') u.searchParams.set('lang', 'en');
+      if (isSms && u.toString().length > 512 && u.hash.startsWith('#')) {
+        const hp = new URLSearchParams(u.hash.slice(1));
+        const pn = hp.get('pn');
+        if (pn && pn.length > 40) {
+          hp.set('pn', pn.slice(0, 40).trim());
+          u.hash = hp.toString();
+        }
+      }
       const sendUrl = u.toString();
       const pharmacyName = currentPharmacy?.name || activeVault?.meta?.pharmacy?.name || '';
-      const headers = { 'content-type': 'application/json', ...(await directLinkAuthHeaders()) };
-      const res = await fetch('/api/direct-link', {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({
-          channel: directLinkChannel,
-          destination: raw,
-          locale,
-          url: sendUrl,
-          pharmacyName,
-        }),
-      });
-      reply = await res.json().catch(() => null);
+      const postDirectLink = async (forceRefresh = false) => {
+        const headers = { 'content-type': 'application/json', ...(await directLinkAuthHeaders({ force: forceRefresh })) };
+        const res = await fetch('/api/direct-link', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({
+            channel: directLinkChannel,
+            destination: raw,
+            locale,
+            url: sendUrl,
+            pharmacyName,
+          }),
+        });
+        return res.json().catch(() => null);
+      };
+      reply = await postDirectLink(false);
+      if (!reply?.ok && reply?.code === 'direct-link-auth-required') {
+        reply = await postDirectLink(true);
+      }
     } else {
       reply = await api('pharmacy-send-direct-link', {
         channel: directLinkChannel,
@@ -6226,12 +6290,17 @@ async function sendDirectLink() {
       text('direct-link-status', `Limite d’envoi atteinte — veuillez patienter${wait} avant un nouvel envoi.`);
     } else if (code === 'sms-unavailable' || code === 'email-unavailable') {
       text('direct-link-status', 'Service non configuré pour le moment — utilisez Copier le lien ci-dessous.');
+    } else if (code === 'direct-link-auth-required') {
+      text('direct-link-status', 'Session d’envoi expirée — cliquez sur Actualiser puis réessayez.');
+    } else if (code === 'url-invalid') {
+      text('direct-link-status', 'Lien trop long ou invalide — utilisez Copier le lien ci-dessous.');
     } else if (code === 'phone-invalid') {
       text('direct-link-status', 'Numéro de téléphone invalide.');
     } else if (code === 'email-invalid') {
       text('direct-link-status', 'Adresse courriel invalide.');
     } else {
-      text('direct-link-status', 'Impossible d’envoyer le lien direct pour le moment.');
+      const detail = reply?.detailCode ? ` (code ${reply.detailCode})` : '';
+      text('direct-link-status', `Impossible d’envoyer le lien direct pour le moment${detail}.`);
     }
   } catch {
     text('direct-link-status', 'Impossible d’envoyer le lien direct pour le moment.');
@@ -7039,7 +7108,6 @@ function clearSensitiveDashboardDom() {
     delete $('suivis-import-summary').dataset.state;
   }
   if ($('suivis-import-confirm')) $('suivis-import-confirm').hidden = true;
-  if ($('schedule-import-suivis-btn')) $('schedule-import-suivis-btn').hidden = true;
   $('assisted-form')?.reset?.();
   $('quick-form')?.reset?.();
   clearCaptureImages('tech');
@@ -7132,6 +7200,10 @@ async function initVaultGate() {
 
   const url = new URL(location.href);
   const pickedFromEntry = url.searchParams.get('picked') === '1';
+  const preGrantedHandle = globalThis.__psPreGrantedVaultHandle || null;
+  const preGrantedPicked = Boolean(globalThis.__psPreGrantedVaultPicked);
+  delete globalThis.__psPreGrantedVaultHandle;
+  delete globalThis.__psPreGrantedVaultPicked;
 
   const mods = await loadVaultModules();
   const {
@@ -7532,7 +7604,7 @@ async function initVaultGate() {
       const lan = await LanVaultAdapter.detect().catch(() => null);
       if (lan?.available) sessionAdapter = new LanVaultAdapter();
     } else if (sessionObj.mode === 'folder') {
-      const saved = await loadSavedDirectoryHandle('vault').catch(() => null);
+      const saved = preGrantedHandle || await loadSavedDirectoryHandle('vault').catch(() => null);
       if (saved && typeof saved.queryPermission === 'function' && (await saved.queryPermission({ mode: 'readwrite' }).catch(() => 'prompt')) === 'granted') {
         sessionAdapter = new SharedDirectoryAdapter(saved);
       }
@@ -7595,10 +7667,12 @@ async function initVaultGate() {
 
   let preparedInitial = false;
   try {
-    const [savedHandle, savedMeta] = await Promise.all([
-      loadSavedDirectoryHandle('vault'),
+    const [loadedHandle, savedMeta] = await Promise.all([
+      preGrantedHandle ? Promise.resolve(preGrantedHandle) : loadSavedDirectoryHandle('vault'),
       mods.loadSavedDirectoryMeta?.('vault').catch(() => null),
     ]);
+    const savedHandle = loadedHandle;
+    const effectivePicked = pickedFromEntry || preGrantedPicked;
     if (savedHandle) {
       const perm = typeof savedHandle.queryPermission === 'function'
         ? await savedHandle.queryPermission({ mode: 'readwrite' }).catch(() => 'prompt')
@@ -7606,7 +7680,7 @@ async function initVaultGate() {
       if (perm === 'granted') {
         const adapter = new SharedDirectoryAdapter(savedHandle);
         const meta = await adapter.readMeta().catch(() => null);
-        if (meta || pickedFromEntry) {
+        if (meta || effectivePicked) {
           if (pickedFromEntry) {
             url.searchParams.delete('picked');
             history.replaceState(null, '', url.pathname + url.search + url.hash);
@@ -8552,7 +8626,7 @@ function bindDashboardOnce() {
       markTableauFieldInvalid($('quick-rx'), true);
       markTableauFieldInvalid($('quick-phone'), Boolean(firstName || lastName) && !phone);
       ($('quick-rx') ?? $('quick-ramq'))?.focus?.();
-      return text('quick-message', 'Indiquez un numéro Rx # ou une RAMQ (ou prénom, nom et téléphone).');
+      return text('quick-message', 'Entrez un numéro Rx # ou une RAMQ.');
     }
     markTableauFieldInvalid($('quick-ramq'), false);
     markTableauFieldInvalid($('quick-rx'), false);
@@ -8608,17 +8682,6 @@ function bindDashboardOnce() {
     if ($('staff-date')) $('staff-date').value = day;
     await refreshAll();
     text('quick-message', 'Suivi(s) planifié(s).');
-  });
-
-  onClick('schedule-import-suivis-btn', () => {
-    panel('settings');
-    setSettingsTab('storage');
-    const details = $('vault-import-suivis-details');
-    if (details) {
-      details.open = true;
-      details.scrollIntoView?.({ block: 'nearest' });
-    }
-    $('suivis-import-file')?.focus?.({ preventScroll: true });
   });
 
   const resetSuivisImportUi = () => {
@@ -8691,12 +8754,25 @@ function bindDashboardOnce() {
     await runAutoBackup({ reason: 'pre-import-suivis', writeFolder: false, writeCheckpoint: true, interactive: false }).catch(() => null);
     const reply = await api('pharmacy-followups-import-legacy', { ...pendingSuivisImport, confirm: true });
     if (!reply?.ok) {
-      return text('vault-settings-message', reply?.message || 'Impossible d’importer les suivis.');
+      const errMsg = reply?.message || 'Impossible d’importer les suivis.';
+      const sum = $('suivis-import-summary');
+      if (sum) {
+        sum.dataset.state = 'error';
+        sum.textContent = errMsg;
+        sum.hidden = false;
+      }
+      return text('vault-settings-message', errMsg);
     }
     resetSuivisImportUi();
     if ($('suivis-import-file')) $('suivis-import-file').value = '';
     await refreshAll();
     const summaryMsg = `Import terminé : ${reply.imported} suivi(s) ajouté(s) (${reply.pendingImported} en attente, ${reply.completedImported} complété(s), ${reply.duplicateCount} doublon(s) ignoré(s)).`;
+    const sum = $('suivis-import-summary');
+    if (sum) {
+      sum.dataset.state = 'ready';
+      sum.textContent = summaryMsg;
+      sum.hidden = false;
+    }
     text('vault-settings-message', summaryMsg);
     result(summaryMsg, true);
   });
@@ -10243,9 +10319,10 @@ async function launchDashboard(pharmacy) {
   if ($('vault-lock')) $('vault-lock').hidden = !isVault || isRemoteVault;
   if ($('vault-test-mode-banner')) $('vault-test-mode-banner').hidden = activeVault?.adapter?.kind !== 'browser';
   if ($('settings-tab-storage')) $('settings-tab-storage').hidden = !isVault;
+  if ($('settings-tab-import')) $('settings-tab-import').hidden = !isVault;
   if ($('vault-storage-section')) $('vault-storage-section').hidden = !isVault;
+  if ($('vault-import-section')) $('vault-import-section').hidden = !isVault;
   if ($('vault-kiosk-section')) $('vault-kiosk-section').hidden = !isVault;
-  if ($('schedule-import-suivis-btn')) $('schedule-import-suivis-btn').hidden = !isVault;
   if ($('signout')) $('signout').hidden = isVault && !isRemoteVault;
   setSettingsTab(activeSettingsTab);
 

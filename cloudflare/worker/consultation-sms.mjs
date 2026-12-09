@@ -8,8 +8,79 @@
 import { normalizePhone } from '../../clinical/shared/phone.mjs';
 
 const TELNYX_ENDPOINT = 'https://api.telnyx.com/v2/messages';
+const TELNYX_PROFILE_BASE = 'https://api.telnyx.com/v2/messaging_profiles';
+const PROFILE_SENDER_TTL_MS = 10 * 60_000;
+const MAX_SENDER_CACHE = 64;
+const profileSenderCache = new Map();
 const LINK = /^https?:\/\//;
 const E164_OTHER = /^\+[1-9]\d{7,14}$/;
+
+export function resetSmsSenderCacheForTests() {
+  profileSenderCache.clear();
+}
+
+function getCachedProfileSender(cacheKey, now = Date.now()) {
+  if (!cacheKey) return null;
+  const entry = profileSenderCache.get(cacheKey);
+  if (!entry) return null;
+  if (entry.expiresAt <= now) {
+    profileSenderCache.delete(cacheKey);
+    return null;
+  }
+  return entry.number;
+}
+
+function cacheProfileSender(cacheKey, number, now = Date.now()) {
+  if (!cacheKey || !number) return;
+  while (profileSenderCache.size >= MAX_SENDER_CACHE) {
+    const oldestKey = profileSenderCache.keys().next().value;
+    if (oldestKey === undefined) break;
+    profileSenderCache.delete(oldestKey);
+  }
+  profileSenderCache.delete(cacheKey);
+  profileSenderCache.set(cacheKey, { number, expiresAt: now + PROFILE_SENDER_TTL_MS });
+}
+
+async function resolveProfileSenderNumber(env, profileId, fetchImpl) {
+  const apiKey = typeof env?.TELNYX_API_KEY === 'string' ? env.TELNYX_API_KEY.trim() : '';
+  if (!apiKey || !profileId || typeof fetchImpl !== 'function') return null;
+  try {
+    const url = `${TELNYX_PROFILE_BASE}/${encodeURIComponent(profileId)}/phone_numbers?page[size]=10`;
+    const res = await fetchImpl(url, {
+      method: 'GET',
+      headers: {
+        authorization: `Bearer ${apiKey}`,
+        accept: 'application/json',
+      },
+    });
+    if (!res?.ok) return null;
+    const data = await res.json().catch(() => null);
+    const list = Array.isArray(data?.data) ? data.data : [];
+    const normalized = list
+      .map((entry) => ({
+        number: normalizeSmsDestination(entry?.phone_number)
+          || (E164_OTHER.test(String(entry?.phone_number ?? '').trim()) ? String(entry.phone_number).trim() : null),
+        twoWay: entry?.features?.sms?.domestic_two_way === true,
+      }))
+      .filter((entry) => Boolean(entry.number));
+    const chosen = normalized.find((entry) => entry.twoWay)?.number || normalized[0]?.number || null;
+    if (chosen) cacheProfileSender(`${profileId}:${apiKey.slice(-6)}`, chosen);
+    return chosen;
+  } catch {
+    return null;
+  }
+}
+
+async function extractTelnyxErrorCode(res) {
+  try {
+    const body = await res?.json?.();
+    const first = Array.isArray(body?.errors) ? body.errors[0] : null;
+    const raw = String(first?.code ?? '').trim();
+    return /^[A-Za-z0-9_-]{2,24}$/.test(raw) ? raw : null;
+  } catch {
+    return null;
+  }
+}
 
 // Basic GSM 03.38 7-bit alphabet (plus space, CR/LF, and safe ASCII punctuation).
 const GSM7_BASIC_RE = /^[@£$¥èéùìòÇ\nØø\rÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ !"#¤%&'()*+,\-./0-9:;<=>?¡ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÑÜ§¿abcdefghijklmnopqrstuvwxyzäöñüà]*$/;
@@ -168,25 +239,41 @@ export async function sendDirectLinkSms(env, {
     return { ok: false, code: 'sms-unavailable' };
   }
 
+  const apiKey = typeof env?.TELNYX_API_KEY === 'string' ? env.TELNYX_API_KEY.trim() : '';
+  const senderCacheKey = profileId ? `${profileId}:${apiKey.slice(-6)}` : '';
+  let sender = from || getCachedProfileSender(senderCacheKey);
   let payload = null;
   try {
-    const body = {
-      ...(from ? { from } : {}),
-      ...(profileId ? { messaging_profile_id: profileId } : {}),
-      to: destination,
-      text,
-      type: 'SMS',
-      auto_detect: false,
-    };
-    const res = await fetchImpl(TELNYX_ENDPOINT, {
+    const postSms = (senderNumber) => fetchImpl(TELNYX_ENDPOINT, {
       method: 'POST',
       headers: {
-        authorization: 'Bearer ' + env.TELNYX_API_KEY.trim(),
+        authorization: `Bearer ${apiKey}`,
         'content-type': 'application/json',
       },
-      body: JSON.stringify(body),
+      body: JSON.stringify({
+        ...(senderNumber ? { from: senderNumber } : {}),
+        ...(profileId ? { messaging_profile_id: profileId } : {}),
+        to: destination,
+        text,
+        type: 'SMS',
+        auto_detect: false,
+      }),
     });
-    if (!res?.ok) return { ok: false, code: 'sms-failed' };
+
+    let res = await postSms(sender);
+    // When TELNYX_FROM is omitted and Number Pool is off on the messaging profile, Telnyx rejects
+    // `POST /v2/messages` (400/422) until an explicit `from` number assigned to that profile is sent.
+    if (!res?.ok && !sender && profileId && (res?.status === 400 || res?.status === 422)) {
+      const resolved = await resolveProfileSenderNumber(env, profileId, fetchImpl);
+      if (resolved) {
+        sender = resolved;
+        res = await postSms(sender);
+      }
+    }
+    if (!res?.ok) {
+      const providerCode = await extractTelnyxErrorCode(res);
+      return { ok: false, code: 'sms-failed', ...(providerCode ? { providerCode } : {}) };
+    }
     try { payload = await res.json(); } catch { payload = null; }
   } catch {
     return { ok: false, code: 'sms-failed' };

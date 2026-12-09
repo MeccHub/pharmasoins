@@ -1512,8 +1512,45 @@ try {
   const toolsOverflow = await ws2.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   assert.ok(toolsOverflow <= 0, `Autres outils overflows at 390px by ${toolsOverflow}px`);
 
-  // 14. Rx-only follow-up creation, legacy Reclamacie suivis import, filters, manual RAMQ edit & ws2 sync.
+  // 14. Compact scrollable Nouveau suivi, Vaccination-style Horaire splitter, Paramètres -> Importation tab,
+  //     Rx-only follow-up creation, legacy Reclamacie suivis import, filters, manual RAMQ edit & ws2 sync.
   await ws1.locator('button[data-panel="schedule"]').click();
+  assert.equal(await ws1.locator('#schedule-import-suivis-btn').count(), 0, 'front page Nouveau suivi removes Import button');
+  assert.doesNotMatch(await ws1.locator('#quick-panel').innerText(), /Indiquez au moins un numéro Rx #/);
+
+  // Verify sticky viewport-bounded right sidebar + scrollable Nouveau suivi + Vaccination-style calendar resizer.
+  const horaireSidebar = await ws1.evaluate(() => {
+    const sidebar = document.querySelector('.dashboard-wrap .right-sidebar').getBoundingClientRect();
+    const quick = document.querySelector('#quick-panel').getBoundingClientRect();
+    const cal = document.querySelector('#month-calendar').getBoundingClientRect();
+    const quickCs = getComputedStyle(document.querySelector('#quick-panel'));
+    return {
+      sidebarPos: getComputedStyle(document.querySelector('.dashboard-wrap .right-sidebar')).position,
+      quickOverflowY: quickCs.overflowY,
+      sidebarBottom: sidebar.bottom,
+      quickHeight: quick.height,
+      calHeight: cal.height,
+      calBottom: cal.bottom,
+    };
+  });
+  assert.equal(horaireSidebar.sidebarPos, 'sticky');
+  assert.equal(horaireSidebar.quickOverflowY, 'auto');
+  assert.ok(horaireSidebar.calBottom <= horaireSidebar.sidebarBottom + 2,
+    `calendar fits inside right-sidebar: ${JSON.stringify(horaireSidebar)}`);
+
+  await ws1.locator('#splitter').focus();
+  await ws1.keyboard.press('ArrowUp');
+  const afterSplitterUp = await ws1.evaluate(() => {
+    const sidebar = document.querySelector('.dashboard-wrap .right-sidebar').getBoundingClientRect();
+    const quick = document.querySelector('#quick-panel').getBoundingClientRect();
+    const cal = document.querySelector('#month-calendar').getBoundingClientRect();
+    return { quickHeight: quick.height, calHeight: cal.height, calBottom: cal.bottom, sidebarBottom: sidebar.bottom };
+  });
+  assert.ok(afterSplitterUp.calHeight > horaireSidebar.calHeight, 'ArrowUp grows month calendar cleanly');
+  assert.ok(afterSplitterUp.quickHeight < horaireSidebar.quickHeight, 'ArrowUp shrinks quick panel smoothly');
+  assert.ok(afterSplitterUp.calBottom <= afterSplitterUp.sidebarBottom + 2, 'month calendar stays within sidebar after resize');
+  await ws1.keyboard.press('ArrowDown');
+
   await ws1.locator('#quick-ramq').fill('');
   await ws1.locator('#quick-rx').fill('RX-ONLY-901');
   await ws1.locator('#quick-save').click();
@@ -1521,7 +1558,8 @@ try {
   await ws1.waitForFunction(() => /RX-ONLY-901/.test(document.getElementById('schedule-list')?.textContent ?? ''));
   assert.match(await ws1.locator('#schedule-list li', { hasText: 'RX-ONLY-901' }).first().innerText(), /Sans RAMQ/);
 
-  await ws1.locator('#schedule-import-suivis-btn').click();
+  await ws1.locator('button[data-panel="settings"]').click();
+  await ws1.locator('button[data-settings-tab="import"]').click();
   await ws1.locator('#vault-import-suivis-details[open]').waitFor({ state: 'visible' });
 
   const legacyPayloadJson = JSON.stringify([
@@ -1566,7 +1604,8 @@ try {
   assert.equal(await ws1.locator('#suivis-import-summary').getAttribute('data-state'), 'ready');
   assert.match(await ws1.locator('#suivis-import-summary').innerText(), /4 suivi\(s\) à importer \(3 en attente, 1 complété\(s\)\)/);
   await ws1.locator('#suivis-import-confirm').click();
-  await ws1.waitForFunction(() => /Import terminé/.test(document.getElementById('vault-settings-message')?.textContent ?? ''));
+  await ws1.waitForFunction(() => /Import terminé/.test(document.getElementById('suivis-import-summary')?.textContent ?? ''));
+  assert.equal(await ws1.locator('#suivis-import-summary').getAttribute('data-state'), 'ready');
 
   // Re-uploading the exact same export is idempotent.
   await ws1.locator('#suivis-import-file').setInputFiles({
@@ -1629,6 +1668,52 @@ try {
   await ws2.locator('#filter-all-dates').check();
   await ws2.locator('#queue-search').fill('TREM80010101');
   await ws2.waitForFunction(() => document.querySelectorAll('#schedule-list li').length === 2);
+
+  // 15. One-click reopen from /professionnel into /tableau (no duplicate Rouvrir click even when full navigation loses grant).
+  const reopenCtx = await openContext({ width: 1280, height: 800 }, { pair: false });
+  await reopenCtx.route('**/api/vault/health', (route) => route.fulfill({ status: 404, contentType: 'application/json', body: '{"ok":false}' }));
+  await reopenCtx.route('**/api/remote-vault/status', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true,"configured":false,"authenticated":false,"socket":false}' }));
+  const reopenPage = await reopenCtx.newPage();
+  await reopenPage.addInitScript(() => {
+    let docGranted = false;
+    if (typeof FileSystemHandle !== 'undefined') {
+      FileSystemHandle.prototype.queryPermission = async () => (docGranted ? 'granted' : 'prompt');
+      FileSystemHandle.prototype.requestPermission = async () => {
+        docGranted = true;
+        return 'granted';
+      };
+    }
+  });
+  await reopenPage.goto(`${srv.origin}/tableau`);
+  await reopenPage.evaluate(async () => {
+    const [vc, adapters, { PharmacyVault }] = await Promise.all([
+      import('/relay/v1/vault-crypto.js'),
+      import('/vault-adapters.js'),
+      import('/pharmacy-vault.js'),
+    ]);
+    const opfsRoot = await navigator.storage.getDirectory();
+    const dirHandle = await opfsRoot.getDirectoryHandle('ps-reopen-one-click', { create: true });
+    await PharmacyVault.create({
+      adapter: new adapters.SharedDirectoryAdapter(dirHandle),
+      pharmacy: { name: 'Pharmacie Reopen Direct' },
+      passphrase: '',
+      accessMode: 'direct',
+      modules: { crypto: vc },
+      idleTimeoutMs: 0,
+    });
+    await adapters.saveDirectoryHandle(dirHandle, 'vault');
+    await adapters.saveDirectoryMeta({ pharmacyName: 'Pharmacie Reopen Direct', accessMode: 'direct', folderName: dirHandle.name }, 'vault');
+  });
+  await reopenPage.goto(`${srv.origin}/professionnel`);
+  await reopenPage.waitForFunction(() => /Rouvrir : Pharmacie Reopen Direct/.test(document.getElementById('open-workspace-link')?.textContent ?? ''));
+  await reopenPage.locator('#open-workspace-link').click();
+  await reopenPage.locator('#dashboard').waitFor({ state: 'visible' });
+  await reopenPage.locator('#schedule-panel').waitFor({ state: 'visible' });
+  assert.equal(new URL(reopenPage.url()).pathname, '/tableau');
+  assert.equal(await reopenPage.locator('#vault-reconnect-dir').isVisible(), false, 'zero duplicate Rouvrir click required on /tableau');
+  await reopenPage.locator('#theme-toggle').click();
+  assert.equal(await reopenPage.evaluate(() => document.documentElement.dataset.theme), 'dark', 'theme toggle keeps working after seamless transition');
+  await reopenCtx.close();
 
   await remoteCtx.close();
   await ws1Ctx.close();

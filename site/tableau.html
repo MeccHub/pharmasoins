@@ -7,9 +7,9 @@
   <title>Tableau de la pharmacie — Pharmasoins</title>
   <link rel="icon" href="/favicon.svg?v=20261204-logo" type="image/svg+xml">
   <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="stylesheet" href="/intake.css?v=20261216-suivis">
+  <link rel="stylesheet" href="/intake.css?v=20261217-ux">
   <link rel="stylesheet" href="/vaccination.css?v=20261210-tools">
-  <script src="/theme.js?v=20261207-audit"></script>
+  <script src="/theme.js?v=20261217-ux"></script>
 </head>
 <body class="consultation-dashboard">
   <a class="skip" href="#main">Aller au contenu</a>
@@ -315,20 +315,19 @@
                     <input id="quick-rx" autocomplete="off" maxlength="64">
                   </div>
                 </div>
-                <p class="hint small">Indiquez au moins un numéro Rx # ou une RAMQ (ou prénom, nom et téléphone).</p>
                 <div class="two-columns">
                   <div class="field">
-                    <label for="quick-first-name">Prénom (facultatif)</label>
+                    <label for="quick-first-name">Prénom</label>
                     <input id="quick-first-name" autocomplete="off" maxlength="60">
                   </div>
                   <div class="field">
-                    <label for="quick-last-name">Nom (facultatif)</label>
+                    <label for="quick-last-name">Nom</label>
                     <input id="quick-last-name" autocomplete="off" maxlength="60">
                   </div>
                 </div>
                 <div class="two-columns">
                   <div class="field">
-                    <label for="quick-phone">Téléphone (facultatif)</label>
+                    <label for="quick-phone">Téléphone</label>
                     <input id="quick-phone" type="tel" autocomplete="off" maxlength="40">
                   </div>
                   <div class="field">
@@ -381,13 +380,12 @@
                 </div>
                 <div class="actions">
                   <button type="button" id="quick-save" class="primary">Planifier le suivi</button>
-                  <button type="button" id="schedule-import-suivis-btn" class="secondary" hidden>Importer suivis (Réclamacie)</button>
                 </div>
                 <p class="note" id="quick-message" role="status" aria-live="polite"></p>
               </form>
             </section>
 
-            <div class="splitter" id="splitter" role="separator" aria-orientation="horizontal" aria-label="Redimensionner" tabindex="0"></div>
+            <div class="splitter" id="splitter" role="separator" aria-orientation="horizontal" aria-label="Redimensionner Nouveau suivi et calendrier" aria-valuemin="160" aria-valuemax="380" aria-valuenow="230" tabindex="0"><span aria-hidden="true">=</span></div>
 
             <aside class="dashboard-card month-calendar" id="month-calendar" aria-labelledby="month-title">
               <div class="month-head">
@@ -1496,6 +1494,7 @@
             <button type="button" id="settings-tab-accueil" class="settings-tab" role="tab" data-settings-tab="accueil" aria-controls="settings-pane-accueil" aria-selected="false" tabindex="-1">Accueil &amp; QR</button>
             <button type="button" id="settings-tab-ai" class="settings-tab" role="tab" data-settings-tab="ai" aria-controls="settings-pane-ai" aria-selected="false" tabindex="-1">IA clinique</button>
             <button type="button" id="settings-tab-storage" class="settings-tab" role="tab" data-settings-tab="storage" aria-controls="settings-pane-storage" aria-selected="false" tabindex="-1" hidden>Dossier &amp; sauvegardes</button>
+            <button type="button" id="settings-tab-import" class="settings-tab" role="tab" data-settings-tab="import" aria-controls="settings-pane-import" aria-selected="false" tabindex="-1" hidden>Importation</button>
             <button type="button" id="settings-tab-stats" class="settings-tab" role="tab" data-settings-tab="stats" aria-controls="settings-pane-stats" aria-selected="false" tabindex="-1">Statistiques</button>
           </div>
         </div>
@@ -1879,28 +1878,6 @@
                   </div>
                 </details>
 
-                <details id="vault-import-suivis-details" class="settings-accordion">
-                  <summary class="settings-accordion-summary">
-                    <span class="settings-accordion-title">Importer des suivis cliniques (Réclamacie JSON / CSV)</span>
-                    <span class="settings-accordion-hint">Import local chiffré — doublons ignorés automatiquement</span>
-                  </summary>
-                  <div class="settings-accordion-body">
-                    <div class="vault-restore-box">
-                      <p class="muted small">Importez vos anciens exports Réclamacie <code>suivis-cliniques</code> (JSON v1 avec <code>rxRef</code>, JSON v2 avec priorité, ou CSV). Les données sont converties localement et chiffrées dans votre dossier. Les suivis en attente sans RAMQ restent identifiables par leur <code>Rx #</code> et peuvent être complétés manuellement.</p>
-                      <div class="field">
-                        <label for="suivis-import-file">Fichier exporté Réclamacie (.json ou .csv)</label>
-                        <input id="suivis-import-file" type="file" accept=".json,.csv,application/json,text/csv">
-                      </div>
-                      <label class="inline-check"><input type="checkbox" id="suivis-import-pending-only"> Importer uniquement les suivis non complétés (ignorer les complétés)</label>
-                      <div class="actions">
-                        <button type="button" id="suivis-import-preview" class="secondary">Analyser le fichier</button>
-                        <button type="button" id="suivis-import-confirm" class="primary" hidden>Importer dans l’horaire</button>
-                      </div>
-                      <p id="suivis-import-summary" class="note" hidden></p>
-                    </div>
-                  </div>
-                </details>
-
                 <details id="vault-password-details" class="settings-accordion">
                   <summary class="settings-accordion-summary">
                     <span class="settings-accordion-title">Mot de passe d’équipe et verrouillage</span>
@@ -1992,6 +1969,36 @@
                 </details>
               </div>
               <p class="status" id="vault-settings-message" role="status" aria-live="polite"></p>
+            </section>
+          </div>
+
+          <div id="settings-pane-import" class="settings-tab-panel" role="tabpanel" data-settings-pane="import" aria-labelledby="settings-tab-import" hidden>
+            <section id="vault-import-section" class="form-section settings-card" aria-labelledby="vault-import-title">
+              <div class="settings-card-head">
+                <span class="settings-card-eyebrow">Migration locale</span>
+                <h3 id="vault-import-title">Importer depuis Réclamacie</h3>
+              </div>
+              <details id="vault-import-suivis-details" class="settings-accordion" open>
+                <summary class="settings-accordion-summary">
+                  <span class="settings-accordion-title">Importer des suivis cliniques (Réclamacie JSON / CSV)</span>
+                  <span class="settings-accordion-hint">Import local chiffré — doublons ignorés automatiquement</span>
+                </summary>
+                <div class="settings-accordion-body">
+                  <div class="vault-restore-box">
+                    <p class="muted small">Importez vos anciens exports Réclamacie <code>suivis-cliniques</code> (JSON v1 avec <code>rxRef</code>, JSON v2 avec priorité, ou CSV). Les données sont converties localement et chiffrées dans votre dossier. Les suivis en attente sans RAMQ restent identifiables par leur <code>Rx #</code> et peuvent être complétés manuellement.</p>
+                    <div class="field">
+                      <label for="suivis-import-file">Fichier exporté Réclamacie (.json ou .csv)</label>
+                      <input id="suivis-import-file" type="file" accept=".json,.csv,application/json,text/csv">
+                    </div>
+                    <label class="inline-check"><input type="checkbox" id="suivis-import-pending-only"> Importer uniquement les suivis non complétés (ignorer les complétés)</label>
+                    <div class="actions">
+                      <button type="button" id="suivis-import-preview" class="secondary">Analyser le fichier</button>
+                      <button type="button" id="suivis-import-confirm" class="primary" hidden>Importer dans l’horaire</button>
+                    </div>
+                    <p id="suivis-import-summary" class="note" hidden></p>
+                  </div>
+                </div>
+              </details>
             </section>
           </div>
 
@@ -2641,7 +2648,7 @@
     </details>
   </dialog>
 
-  <script type="module" src="/tableau.js?v=20261216-suivis"></script>
+  <script type="module" src="/tableau.js?v=20261217-ux"></script>
   <script type="module" src="/site-lang.js?v=20261207-audit"></script>
 </body>
 </html>

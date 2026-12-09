@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { pharmacyCaseAction } from '../cloudflare/worker/consultation-cases.mjs';
 import { emailFrom, sendDirectLinkEmail } from '../cloudflare/worker/consultation-email.mjs';
-import { composeDirectLinkSms, isGsm7, sendDirectLinkSms } from '../cloudflare/worker/consultation-sms.mjs';
+import { composeDirectLinkSms, isGsm7, resetSmsSenderCacheForTests, sendDirectLinkSms } from '../cloudflare/worker/consultation-sms.mjs';
 import { purgeConsultations } from '../cloudflare/worker/consultation-handoff.mjs';
 import { onRequest as onDirectLink } from '../functions/api/direct-link.js';
 import { onRequest as onShortLink } from '../functions/p/[id].js';
@@ -1028,5 +1028,91 @@ test('Security Wave 2 (M2 worker): pharmacy-send-direct-link reserves atomically
   } finally {
     globalThis.fetch = origFetch;
     await runner.mf.dispose();
+  }
+});
+
+test('sendDirectLinkSms auto-resolves and caches profile sender when TELNYX_FROM is unset and Number Pool is off', async () => {
+  resetSmsSenderCacheForTests();
+  try {
+    const calls = [];
+    const fakeFetch = async (url, init) => {
+      const body = init?.body ? JSON.parse(init.body) : null;
+      calls.push({ url, method: init?.method || 'GET', body });
+      if (url === 'https://api.telnyx.com/v2/messages' && !body?.from) {
+        return new Response(JSON.stringify({ errors: [{ code: '40321', title: 'No usable numbers on messaging profile' }] }), { status: 422 });
+      }
+      if (url.startsWith('https://api.telnyx.com/v2/messaging_profiles/prof-pool-off/phone_numbers')) {
+        return new Response(JSON.stringify({
+          data: [
+            { phone_number: '+14389541868', features: { sms: { domestic_two_way: true } } },
+          ],
+        }), { status: 200 });
+      }
+      if (url === 'https://api.telnyx.com/v2/messages' && body?.from === '+14389541868') {
+        return new Response(JSON.stringify({ data: { id: 'telnyx-resolved-1' } }), { status: 200 });
+      }
+      return new Response('unexpected', { status: 500 });
+    };
+
+    const env = {
+      TELNYX_API_KEY: 'KEY018F_CACHE_TEST_123456',
+      TELNYX_MESSAGING_PROFILE_ID: 'prof-pool-off',
+    };
+    const first = await sendDirectLinkSms(env, {
+      to: '514-555-0199',
+      url: 'https://pharmasoins.ca/p/ph-demo',
+      pharmacyName: 'Pharmacie Cache Test',
+      locale: 'fr',
+    }, fakeFetch);
+    assert.equal(first.ok, true);
+    assert.equal(first.id, 'telnyx-resolved-1');
+    assert.equal(calls.length, 3, 'initial POST without from -> profile number lookup -> retry POST with resolved from');
+    assert.equal(calls[2].body.from, '+14389541868');
+    assert.equal(calls[2].body.messaging_profile_id, 'prof-pool-off');
+
+    // Second send reuses the cached sender in a single POST without re-querying Telnyx.
+    calls.length = 0;
+    const second = await sendDirectLinkSms(env, {
+      to: '514-555-0188',
+      url: 'https://pharmasoins.ca/p/ph-demo',
+      pharmacyName: 'Pharmacie Cache Test',
+      locale: 'fr',
+    }, fakeFetch);
+    assert.equal(second.ok, true);
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].body.from, '+14389541868');
+
+    // JSON error returns sanitized alphanumeric detailCode without leaking provider details.
+    const errRes = await onDirectLink({
+      request: new Request('https://pharmasoins.ca/api/direct-link', {
+        method: 'POST',
+        headers: {
+          origin: 'https://pharmasoins.ca',
+          'content-type': 'application/json',
+          'cf-connecting-ip': '198.51.100.91',
+          'x-ps-direct-link-token': 'dl-secret-token-2026',
+        },
+        body: JSON.stringify({
+          channel: 'sms',
+          destination: '514-555-0177',
+          url: 'https://pharmasoins.ca/p/fx-qc-founder',
+          pharmacyName: 'Pharmacie Test',
+        }),
+      }),
+      env: {
+        ...env,
+        DIRECT_LINK_AUTH_TOKEN: 'dl-secret-token-2026',
+        RL: { limit: async () => ({ success: true }) },
+      },
+      fetchImpl: async () => new Response(JSON.stringify({ errors: [{ code: '40321', detail: 'Telnyx secret leak' }] }), { status: 422 }),
+    });
+    assert.equal(errRes.status, 502);
+    const errBody = await errRes.json();
+    assert.equal(errBody.ok, false);
+    assert.equal(errBody.code, 'sms-failed');
+    assert.equal(errBody.detailCode, '40321');
+    assert.doesNotMatch(JSON.stringify(errBody), /telnyx|secret/i);
+  } finally {
+    resetSmsSenderCacheForTests();
   }
 });

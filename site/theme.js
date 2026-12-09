@@ -239,30 +239,41 @@
     var themeBtn = document.getElementById('theme-toggle');
     if (themeBtn) {
       syncThemeButton(themeBtn);
-      themeBtn.addEventListener('click', function onThemeToggle() {
-        applyTheme(currentTheme === 'dark' ? 'light' : 'dark');
-        try { window.localStorage.setItem(THEME_KEY, currentTheme); } catch (error) { /* display only */ }
-      });
+      if (!themeBtn.dataset.psThemeBound) {
+        themeBtn.dataset.psThemeBound = '1';
+        themeBtn.addEventListener('click', function onThemeToggle() {
+          applyTheme(currentTheme === 'dark' ? 'light' : 'dark');
+          try { window.localStorage.setItem(THEME_KEY, currentTheme); } catch (error) { /* display only */ }
+        });
+      }
     }
     var langBtn = document.getElementById('site-lang-toggle');
     if (langBtn) {
       syncLangButton(langBtn);
-      langBtn.addEventListener('click', function onSiteLangToggle() {
-        window.pharmasoinsSiteLang.toggle();
-      });
+      if (!langBtn.dataset.psThemeBound) {
+        langBtn.dataset.psThemeBound = '1';
+        langBtn.addEventListener('click', function onSiteLangToggle() {
+          window.pharmasoinsSiteLang.toggle();
+        });
+      }
     }
     var textScaleBtn = document.getElementById('a11y-text-toggle');
     if (textScaleBtn) {
       syncTextScaleButton(textScaleBtn);
-      textScaleBtn.addEventListener('click', function onTextScaleToggle() {
-        window.pharmasoinsTextScale.toggle();
-      });
+      if (!textScaleBtn.dataset.psThemeBound) {
+        textScaleBtn.dataset.psThemeBound = '1';
+        textScaleBtn.addEventListener('click', function onTextScaleToggle() {
+          window.pharmasoinsTextScale.toggle();
+        });
+      }
     }
     clearLegacyCookieConsent();
     if (currentLang === 'en' && document.getElementById('site-lang-toggle')) {
       applyLang('en', { persist: false });
     }
   }
+
+  window.pharmasoinsThemeRebind = init;
 
   function resyncTextScaleButton() {
     syncTextScaleButton(document.getElementById('a11y-text-toggle'));

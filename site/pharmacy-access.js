@@ -181,37 +181,141 @@ async function initPharmacyLauncher() {
     return permission === 'granted' ? 'granted' : 'denied';
   }
 
-  async function launch(link) {
-    const target = link.getAttribute('href') || '/tableau';
-    if (savedHandle) {
-      const state = await canReopenSavedHandle();
-      if (state === 'granted') {
-        location.assign(target);
-        return;
-      }
-      if (state === 'denied') return;
-    }
-    if (browserInfo.supported && !lan.available) {
-      if (typeof window.showDirectoryPicker !== 'function') {
-        location.assign(target);
-        return;
-      }
-      try {
-        const handle = await window.showDirectoryPicker({ id: 'pharmasoins-vault', mode: 'readwrite' });
-        if (handle) {
-          if (saveHandle) await saveHandle(handle, 'vault').catch(() => null);
-          if (saveMeta) {
-            await saveMeta({ folderName: handle.name || 'Pharmasoins' }, 'vault').catch(() => null);
-          }
-        }
-        location.assign(`${target}${target.includes('?') ? '&' : '?'}picked=1`);
-      } catch (error) {
-        // The user cancelled the native picker: stay on the page quietly.
-        if (error && error.name === 'AbortError') return;
-      }
+  async function transitionToTableauWithHandle(targetUrl, handle, { picked = false } = {}) {
+    const fallbackUrl = picked
+      ? `${targetUrl}${targetUrl.includes('?') ? '&' : '?'}picked=1`
+      : targetUrl;
+    let nextUrl;
+    try {
+      nextUrl = new URL(targetUrl, location.href);
+    } catch {
+      location.assign(fallbackUrl);
       return;
     }
-    location.assign(target);
+    if (nextUrl.origin !== location.origin || typeof DOMParser !== 'function'
+        || typeof document.importNode !== 'function' || typeof history?.pushState !== 'function') {
+      location.assign(fallbackUrl);
+      return;
+    }
+
+    let doc;
+    let tableauModuleHref = '';
+    let stylesheets = [];
+    try {
+      const res = await fetch(nextUrl.pathname + nextUrl.search, { credentials: 'same-origin', cache: 'no-store' });
+      if (!res.ok) throw new Error('fetch-failed');
+      const html = await res.text();
+      doc = new DOMParser().parseFromString(html, 'text/html');
+      stylesheets = [...doc.querySelectorAll('link[rel="stylesheet"][href]')]
+        .map((el) => el.getAttribute('href'))
+        .filter((h) => h && h.startsWith('/') && !h.startsWith('//'));
+      tableauModuleHref = [...doc.querySelectorAll('script[type="module"][src]')]
+        .map((el) => el.getAttribute('src'))
+        .find((s) => s && /^\/tableau\.js(?:$|\?)/.test(s)) || '';
+      if (!doc.body || !tableauModuleHref) throw new Error('invalid-tableau-html');
+    } catch {
+      location.assign(fallbackUrl);
+      return;
+    }
+
+    try {
+      window.__psPreGrantedVaultHandle = handle;
+      window.__psPreGrantedVaultPicked = Boolean(picked);
+
+      const existingSheets = [...document.querySelectorAll('link[rel="stylesheet"]')];
+      const nextSheetEls = stylesheets.map((href) => {
+        const link = document.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = href;
+        return link;
+      });
+      await Promise.all(nextSheetEls.map((link) => new Promise((resolve) => {
+        let settled = false;
+        const finish = () => {
+          if (settled) return;
+          settled = true;
+          resolve();
+        };
+        link.addEventListener('load', finish, { once: true });
+        link.addEventListener('error', finish, { once: true });
+        setTimeout(finish, 2000);
+        document.head.append(link);
+      })));
+      for (const oldLink of existingSheets) {
+        const rawHref = oldLink.getAttribute('href') || '';
+        if (!stylesheets.includes(rawHref)) oldLink.remove();
+      }
+
+      if (doc.title) document.title = doc.title;
+      document.body.className = doc.body.className || 'consultation-dashboard';
+      const importedNodes = [];
+      for (const child of doc.body.childNodes) {
+        if (child.nodeType === 1 && child.tagName === 'SCRIPT') continue;
+        importedNodes.push(document.importNode(child, true));
+      }
+      document.body.replaceChildren(...importedNodes);
+
+      const destHref = nextUrl.pathname + nextUrl.search + nextUrl.hash;
+      history.pushState({ psReopenTableau: true }, '', destHref);
+      window.addEventListener('popstate', () => {
+        location.reload();
+      }, { once: true });
+      window.scrollTo?.(0, 0);
+      window.pharmasoinsThemeRebind?.();
+      const activeLang = window.pharmasoinsSiteLang?.get?.();
+      if (activeLang === 'en') {
+        window.dispatchEvent(new CustomEvent('pharmasoins:langchange', { detail: { lang: 'en' } }));
+      }
+      await import(tableauModuleHref);
+    } catch {
+      delete window.__psPreGrantedVaultHandle;
+      delete window.__psPreGrantedVaultPicked;
+      location.assign(fallbackUrl);
+    }
+  }
+
+  let launching = false;
+  async function launch(link) {
+    if (launching) return;
+    launching = true;
+    link.setAttribute('aria-busy', 'true');
+    const target = link.getAttribute('href') || '/tableau';
+    try {
+      if (savedHandle) {
+        const state = await canReopenSavedHandle();
+        if (state === 'granted') {
+          await transitionToTableauWithHandle(target, savedHandle, { picked: false });
+          return;
+        }
+        if (state === 'denied') return;
+      }
+      if (browserInfo.supported && !lan.available) {
+        if (typeof window.showDirectoryPicker !== 'function') {
+          location.assign(target);
+          return;
+        }
+        try {
+          const handle = await window.showDirectoryPicker({ id: 'pharmasoins-vault', mode: 'readwrite' });
+          if (handle) {
+            if (saveHandle) await saveHandle(handle, 'vault').catch(() => null);
+            if (saveMeta) {
+              await saveMeta({ folderName: handle.name || 'Pharmasoins' }, 'vault').catch(() => null);
+            }
+            await transitionToTableauWithHandle(target, handle, { picked: true });
+            return;
+          }
+          location.assign(`${target}${target.includes('?') ? '&' : '?'}picked=1`);
+        } catch (error) {
+          // The user cancelled the native picker: stay on the page quietly.
+          if (error && error.name === 'AbortError') return;
+        }
+        return;
+      }
+      location.assign(target);
+    } finally {
+      launching = false;
+      link.removeAttribute('aria-busy');
+    }
   }
 
   for (const link of openLinks) {
