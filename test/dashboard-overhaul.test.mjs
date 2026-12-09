@@ -388,8 +388,8 @@ test('workflow progress and urgency keep v2 review attestation intact and surviv
   }
 });
 
-test('dashboard surface exposes the six-step workflow, modal dialogs, patients/settings panels and retired-section removal', () => {
-  const WORKFLOW_STEPS = ['patient_form', 'tech_confirmed', 'pharmacist_eval', 'intervention', 'follow_up', 'completed'];
+test('dashboard surface exposes the five-step workflow, tabbed collecte, merged pharmacist section, and retired-section removal', () => {
+  const WORKFLOW_STEPS = ['patient_form', 'tech_confirmed', 'intervention', 'follow_up', 'completed'];
   const tableauHtml = fs.readFileSync(new URL('../site/tableau.html', import.meta.url), 'utf8');
   const tableauJs = fs.readFileSync(new URL('../site/tableau.js', import.meta.url), 'utf8');
   const vaultJs = fs.readFileSync(new URL('../site/pharmacy-vault.js', import.meta.url), 'utf8');
@@ -493,12 +493,43 @@ test('dashboard surface exposes the six-step workflow, modal dialogs, patients/s
   }
   assert.ok(byId('patient-link-dialog'), '#patient-link-dialog exists');
 
-  // Tech collection sections are ordered above the biometrics details.
+  // Patient translation banner lives inside #section-patient-form.
+  const patientSection = byId('section-patient-form');
+  inside(patientSection, byId('case-translation-banner'), '#case-translation-banner inside #section-patient-form');
+
+  // Tech Collecte de données holds tabs (Générales + inline Biométrie, Signes vitaux, Laboratoires)
+  // above #tech-ingest-block, and Initiales + Confirmer Tech fit in one .tech-confirm-stack line.
+  const techSection = byId('section-tech-intake');
   const complements = byId('tech-complements-details');
+  const collecteTabs = byId('tech-collecte-tabs');
   const ingest = byId('tech-ingest-block');
-  const biometrics = byId('tech-biometrics-details');
-  assert.ok(complements.start < biometrics.start, '#tech-complements-details above #tech-biometrics-details');
-  assert.ok(ingest.start < biometrics.start, '#tech-ingest-block above #tech-biometrics-details');
+  const bioInline = byId('tech-biometrics-inline');
+  const confirmStack = byClass('tech-confirm-stack');
+  inside(techSection, complements, '#tech-complements-details inside #section-tech-intake');
+  inside(complements, collecteTabs, '#tech-collecte-tabs inside #tech-complements-details');
+  for (const tabKey of ['general', 'vitals', 'labs']) {
+    inside(collecteTabs, byId(`collecte-tab-${tabKey}`), `#collecte-tab-${tabKey} inside #tech-collecte-tabs`);
+    inside(complements, byId(`tech-collecte-pane-${tabKey}`), `#tech-collecte-pane-${tabKey} inside #tech-complements-details`);
+  }
+  inside(byId('tech-collecte-pane-general'), bioInline, '#tech-biometrics-inline inside #tech-collecte-pane-general');
+  assert.ok(byId('tech-initials').start > confirmStack.innerStart && byId('tech-initials').start < confirmStack.innerEnd, '#tech-initials inside .tech-confirm-stack');
+  inside(confirmStack, byId('tech-confirm-btn'), '#tech-confirm-btn inside .tech-confirm-stack');
+  assert.ok(complements.start < ingest.start, '#tech-complements-details above #tech-ingest-block');
+
+  // Intervention pharmacien combines evaluation, Précisions above compact Références, SOAP and summary sync badge.
+  const pharmSection = byId('section-pharmacist-eval');
+  const aiPanel = byId('ai-clinical-panel');
+  const clarBox = byClass('field pharmacist-clarification-box');
+  const refCard = byId('ai-references-card');
+  const interBlock = byId('intervention-block');
+  inside(pharmSection, aiPanel, '#ai-clinical-panel inside #section-pharmacist-eval');
+  inside(aiPanel, clarBox, '.pharmacist-clarification-box inside #ai-clinical-panel');
+  inside(aiPanel, refCard, '#ai-references-card inside #ai-clinical-panel');
+  assert.ok(clarBox.end < refCard.start, 'Précisions cliniques must sit above compact Références');
+  inside(pharmSection, byId('eval-assessment'), '#eval-assessment inside #section-pharmacist-eval');
+  inside(pharmSection, interBlock, '#intervention-block inside #section-pharmacist-eval');
+  inside(interBlock, byId('intervention-patient-summary'), '#intervention-patient-summary inside #intervention-block');
+  inside(interBlock, byId('patient-summary-sync-badge'), '#patient-summary-sync-badge inside #intervention-block');
 
   // New-dossier validation and the hidden AI/manual follow-up controls are wired in the markup.
   for (const id of [
@@ -518,19 +549,24 @@ test('dashboard surface exposes the six-step workflow, modal dialogs, patients/s
     'case-detail-identity', 'case-urgent-toggle', 'case-elapsed-timer', 'new-dossier-validate-btn',
     'case-fu-nl-input', 'case-fu-ai-plan-btn', 'quick-ai-note', 'quick-ai-fill-btn', 'quick-ai-items',
     'stat-cases-open', 'stat-cases-done', 'stat-cases-urgent', 'stat-followups-count',
-    'stat-avg-duration', 'stat-categories-breakdown',
+    'stat-avg-duration', 'stat-categories-breakdown', 'tech-collecte-tabs', 'patient-summary-sync-badge',
   ]) {
     assert.match(tableauJs, new RegExp(`['"]${id}['"]`), id);
   }
 
-  // Retired sections/controls and the old "Sans PII" badge are gone from the rendered dashboard.
-  for (const id of ['section-documentation', 'section-closure', 'workflow-jump-ai', 'tech-complements-none-missing']) {
+  // Retired sections/controls and old Plan rapide / duplicate panels are gone from the rendered dashboard.
+  for (const id of [
+    'section-documentation', 'section-closure', 'section-intervention', 'workflow-jump-ai',
+    'tech-complements-none-missing', 'tech-biometrics-details', 'tech-vitals-details', 'tech-labs-details',
+    'ai-plan-details', 'ai-plan-card', 'ai-plan-custom-input', 'ai-document-plan-btn',
+    'calc-optional-details', 'calc-optional-grid',
+  ]) {
     assert.equal(tableauHtml.includes(`id="${id}"`), false, id);
   }
   assert.doesNotMatch(tableauHtml, /Sans PII/);
   assert.doesNotMatch(tableauJs, /Sans PII/);
   assert.doesNotMatch(vaultJs, /Sans PII/);
-  assert.doesNotMatch(tableauJs, /section-documentation|section-closure/);
+  assert.doesNotMatch(tableauJs, /section-documentation|section-closure|section-intervention/);
 });
 
 test('Wave 2B: vault session TTL, recovery key guard, and direct-mode secret stripping', () => {

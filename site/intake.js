@@ -3670,14 +3670,15 @@ function attachDateFields() {
 }
 
 const NEGATIVE_CHOICE_VALUES = new Set([
-  'non', 'no', 'khong', 'οχι', '无', '無', 'aucune', 'aucun', 'aucune intolerance connue',
-  'no known intolerance', 'none', 'nil', 'n/a',
+  'non', 'no', 'khong', 'khong co', 'khong biet', 'οχι', '无', '無', 'aucune', 'aucun',
+  'aucune allergie connue', 'aucune intolerance connue', 'no known allergies', 'no known intolerance',
+  'no known intolerances', 'none', 'nil', 'n/a',
 ]);
 
 function isNegativeChoice(value) {
-  if (value === undefined || value === null) return true;
+  if (value === undefined || value === null) return false;
   const raw = String(value).trim();
-  if (!raw) return true;
+  if (!raw) return false;
   if (raw.toLowerCase() === 'none') return true;
   return NEGATIVE_CHOICE_VALUES.has(foldText(raw));
 }
@@ -3695,8 +3696,9 @@ function attachChoicePair(fieldId, noneKey) {
     ?.values?.find((item) => item.value === 'yes')?.label ?? t('yesChoice') ?? 'Oui';
   const noneLabels = new Set(LOCALES.map((code) => STATIC[code]?.[noneKey]).filter(Boolean));
   const current = state.privateAnswers[fieldId];
-  const isNone = isNegativeChoice(current) || noneLabels.has(current);
-  let mode = isNone ? 'none' : 'yes';
+  const hasValue = current !== undefined && current !== null && String(current).trim() !== '';
+  const isNone = hasValue && (isNegativeChoice(current) || noneLabels.has(current));
+  let mode = !hasValue ? '' : (isNone ? 'none' : 'yes');
 
   const choice = document.createElement('div');
   choice.id = `private-${fieldId}-choice`;
@@ -3724,14 +3726,17 @@ function attachChoicePair(fieldId, noneKey) {
   Object.defineProperty(choice, 'value', {
     get() { return mode; },
     set(val) {
-      mode = val === 'yes' ? 'yes' : 'none';
+      mode = val === 'yes' ? 'yes' : (val === 'none' ? 'none' : '');
       syncBtns();
     },
   });
 
   text.hidden = mode !== 'yes';
-  if (mode !== 'yes') {
+  if (mode === 'none') {
     state.privateAnswers[fieldId] = none;
+    text.value = '';
+  } else if (mode === '') {
+    delete state.privateAnswers[fieldId];
     text.value = '';
   }
   const updateRequired = () => {
@@ -3748,8 +3753,11 @@ function attachChoicePair(fieldId, noneKey) {
         text.value = '';
       }
       text.focus?.();
-    } else {
+    } else if (mode === 'none') {
       state.privateAnswers[fieldId] = none;
+      text.value = '';
+    } else {
+      delete state.privateAnswers[fieldId];
       text.value = '';
     }
     updateRequired();
@@ -4218,6 +4226,7 @@ function startStandalone(definition, { offlineMode = null, customSubmit = null }
   if (!state.standaloneBound) {
     state.standaloneBound = true;
     $('handoff-email-send')?.addEventListener('click', () => { void sendReceiptEmail(); });
+    bindHandoffSummaryActions();
     $('handoff-notify-btn')?.addEventListener('click', () => {
       const followup = followupCopy(state.locale);
       if (typeof Notification !== 'function') {
@@ -4231,7 +4240,7 @@ function startStandalone(definition, { offlineMode = null, customSubmit = null }
       });
     });
     document.addEventListener?.('visibilitychange', () => {
-      if (document.visibilityState === 'visible' && state.receiptCaseId && !$('view-handoff')?.hidden) {
+      if (document.visibilityState === 'visible' && (state.receiptCaseId || state.receiptPublicStatus) && !$('view-handoff')?.hidden) {
         void pollHandoffProgress();
       }
     });
@@ -4239,6 +4248,7 @@ function startStandalone(definition, { offlineMode = null, customSubmit = null }
       if (state.receiptCaseId || !state.lastSubmittedForm) return;
       event.preventDefault();
       stopHandoffPolling();
+      renderHandoffSummary(null);
       state.receiptUrl = '';
       state.receiptCaseCode = '';
       state.receiptEmail = '';
@@ -4289,6 +4299,7 @@ function resetKioskForNextPatient() {
   stopActiveDictation();
   clearKioskTimers();
   stopHandoffPolling();
+  renderHandoffSummary(null);
   clearTimeout(state.saveTimer);
   state.saveTimer = null;
   state.resumedDraft = false;
@@ -4921,6 +4932,125 @@ const HANDOFF_PROGRESS_STEPS = ['patient_form', 'tech_confirmed', 'pharmacist_ev
 const HANDOFF_PROGRESS_COPY = ['stepForm', 'stepTech', 'stepEval', 'stepIntervention', 'stepFollowup', 'stepDone'];
 const HANDOFF_EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const HANDOFF_TERMINAL_STATES = new Set(['done', 'cancelled', 'refused', 'unreachable']);
+const SUMMARY_ACT_LABELS = {
+  fr: {
+    consultation: 'Consultation',
+    adaptation: 'Ajustement / modification',
+    prolongation: 'Prolongation d’ordonnance',
+    'minor-ailment': 'Condition mineure (PL 31 / Règle 30)',
+    'otc-recommendation': 'Recommandation MVL',
+    referral: 'Référence médicale',
+    vaccination: 'Vaccination',
+    other: 'Intervention',
+  },
+  en: {
+    consultation: 'Consultation',
+    adaptation: 'Therapy adjustment',
+    prolongation: 'Prescription prolongation',
+    'minor-ailment': 'Minor ailment assessment',
+    'otc-recommendation': 'OTC recommendation',
+    referral: 'Medical referral',
+    vaccination: 'Vaccination',
+    other: 'Intervention',
+  },
+};
+const SUMMARY_FOLLOWUP_LABELS = {
+  fr: {
+    'suivi-clinique': 'Suivi clinique',
+    vaccination: 'Suivi vaccinal',
+    labo: 'Suivi laboratoire',
+    ajustement: 'Ajustement',
+    autre: 'Suivi',
+  },
+  en: {
+    'suivi-clinique': 'Clinical follow-up',
+    vaccination: 'Vaccine follow-up',
+    labo: 'Lab follow-up',
+    ajustement: 'Adjustment follow-up',
+    autre: 'Follow-up',
+  },
+};
+
+function renderHandoffSummary(data = null) {
+  const summaryBlock = $('handoff-summary-block');
+  const summaryTextEl = $('handoff-summary-text');
+  const summaryActEl = $('handoff-summary-act');
+  const fuBlock = $('handoff-followups-block');
+  const fuList = $('handoff-followups-list');
+  const lang = state.locale === 'en' ? 'en' : 'fr';
+  const summaryText = typeof data?.interventionSummary?.text === 'string'
+    ? data.interventionSummary.text.trim()
+    : '';
+  if (summaryBlock && summaryTextEl) {
+    if (summaryText) {
+      if ($('handoff-summary-title')) {
+        $('handoff-summary-title').textContent = lang === 'en' ? 'Pharmacist summary' : 'Résumé de votre pharmacien';
+      }
+      if ($('handoff-summary-copy')) {
+        $('handoff-summary-copy').textContent = lang === 'en' ? 'Copy summary' : 'Copier le résumé';
+      }
+      if ($('handoff-summary-print')) {
+        $('handoff-summary-print').textContent = lang === 'en' ? 'Print' : 'Imprimer';
+      }
+      summaryTextEl.textContent = summaryText;
+      const actType = data?.interventionSummary?.actType || '';
+      const actLabel = (SUMMARY_ACT_LABELS[lang] ?? SUMMARY_ACT_LABELS.fr)[actType] || '';
+      if (summaryActEl) {
+        summaryActEl.textContent = actLabel;
+        summaryActEl.hidden = !actLabel;
+      }
+      summaryBlock.hidden = false;
+    } else {
+      summaryTextEl.textContent = '';
+      if (summaryActEl) {
+        summaryActEl.textContent = '';
+        summaryActEl.hidden = true;
+      }
+      if ($('handoff-summary-status')) $('handoff-summary-status').textContent = '';
+      summaryBlock.hidden = true;
+    }
+  }
+  if (fuBlock && fuList) {
+    fuList.replaceChildren();
+    const followUps = Array.isArray(data?.followUps) ? data.followUps : [];
+    if ($('handoff-followups-title')) {
+      $('handoff-followups-title').textContent = lang === 'en' ? 'Scheduled follow-ups' : 'Suivis prévus';
+    }
+    for (const fu of followUps) {
+      if (!fu || typeof fu !== 'object' || fu.status === 'cancelled') continue;
+      const li = document.createElement('li');
+      const fuLabel = (SUMMARY_FOLLOWUP_LABELS[lang] ?? SUMMARY_FOLLOWUP_LABELS.fr)[fu.actType] || (lang === 'en' ? 'Follow-up' : 'Suivi');
+      const dateStr = fu.dueOn ? (lang === 'en' ? `Planned ${fu.dueOn}` : `Prévu le ${fu.dueOn}`) : '';
+      const occStr = fu.plannedCount > 1 && fu.occurrenceIndex ? `(${fu.occurrenceIndex}/${fu.plannedCount})` : '';
+      li.textContent = [fuLabel, occStr, dateStr].filter(Boolean).join(' · ');
+      fuList.append(li);
+    }
+    fuBlock.hidden = fuList.children.length === 0;
+  }
+}
+
+function bindHandoffSummaryActions() {
+  if ($('handoff-summary-copy') && !$('handoff-summary-copy').dataset.bound) {
+    $('handoff-summary-copy').dataset.bound = '1';
+    $('handoff-summary-copy').addEventListener('click', async () => {
+      const value = $('handoff-summary-text')?.textContent?.trim() ?? '';
+      const status = $('handoff-summary-status');
+      if (!value) return;
+      try {
+        await navigator.clipboard.writeText(value);
+        if (status) status.textContent = state.locale === 'en' ? 'Summary copied.' : 'Résumé copié.';
+      } catch {
+        if (status) status.textContent = state.locale === 'en' ? 'Copy unavailable.' : 'Copie impossible.';
+      }
+    });
+  }
+  if ($('handoff-summary-print') && !$('handoff-summary-print').dataset.bound) {
+    $('handoff-summary-print').dataset.bound = '1';
+    $('handoff-summary-print').addEventListener('click', () => {
+      globalThis.print?.();
+    });
+  }
+}
 
 function handoffStepDone(workflowSteps, key) {
   if (!workflowSteps) return false;
@@ -4938,7 +5068,8 @@ function handoffTrackingSig(data) {
     data?.status?.state ?? '',
     data?.appointmentAt ?? '',
     data?.waitPosition?.position ?? '',
-    data?.interventionSummary?.text ? '1' : '0',
+    data?.interventionSummary?.text ? String(data.interventionSummary.text).slice(0, 80) : '',
+    Array.isArray(data?.followUps) ? data.followUps.length : 0,
     steps,
   ].join('|');
 }
@@ -5081,9 +5212,11 @@ async function pollPublicStatus() {
     caseCode: opened.caseCode ?? state.receiptCaseCode,
     appointmentAt: opened.appointmentAt ?? null,
     interventionSummary: opened.interventionSummary ?? null,
+    followUps: Array.isArray(opened.followUps) ? opened.followUps : [],
   };
   if (next.caseCode) state.receiptCaseCode = next.caseCode;
   renderHandoffProgress(next.workflowSteps, next.status.state === 'refused', state.receiptCaseCode);
+  renderHandoffSummary(next);
   syncHandoffNotifyUi(next);
   const nextSig = handoffTrackingSig(next);
   if (state.receiptLastSig !== null && nextSig !== state.receiptLastSig) {
@@ -5108,6 +5241,7 @@ async function pollHandoffProgress() {
   if (!next?.ok || state.receiptCaseId !== caseId) return;
   if (next.caseCode) state.receiptCaseCode = next.caseCode;
   renderHandoffProgress(next.workflowSteps ?? null, next.status?.state === 'refused', state.receiptCaseCode);
+  renderHandoffSummary(next);
   syncHandoffNotifyUi(next);
   const nextSig = handoffTrackingSig(next);
   if (state.receiptLastSig !== null && nextSig !== state.receiptLastSig) {
@@ -5124,7 +5258,7 @@ function startHandoffPolling() {
   if ((!state.receiptCaseId && !state.receiptPublicStatus) || state.kiosk?.kioskTablet || typeof setInterval !== 'function') return;
   if (!state.receiptPollTimer) {
     void pollHandoffProgress();
-    const intervalMs = state.receiptPublicStatus ? 30_000 : 15_000;
+    const intervalMs = 15_000;
     state.receiptPollTimer = setInterval(() => {
       if (!$('view-handoff')?.hidden) void pollHandoffProgress();
     }, intervalMs);

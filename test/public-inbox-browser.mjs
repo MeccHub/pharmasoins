@@ -161,8 +161,7 @@ try {
   await resumePage.goto(resumeUrl);
   await resumePage.waitForFunction(() => document.querySelectorAll('#suivi-progress li').length === 6);
   assert.match(await resumePage.locator('#suivi-status').innerText(), /Reçue/);
-  await resumePage.close();
-  assert.equal(await patient.locator('#handoff-notify-box').isVisible(), false, 'no web-push box on direct drop');
+  assert.equal(await resumePage.locator('#handoff-notify-box').isVisible(), false, 'no web-push box on direct drop');
   assert.equal(await patient.locator('#qr-result').isVisible(), false, 'backup QR starts collapsed');
   await patient.locator('#direct-backup-qr-toggle').waitFor({ state: 'visible' });
 
@@ -174,7 +173,6 @@ try {
   const backupDecodedUrl = decodePngQr(await patient.locator('#handoff-qr').screenshot());
   assert.ok(backupDecodedUrl && backupDecodedUrl.startsWith(`${srv.origin}/remise#v=PSV1:`),
     `expected backup PSV1: QR URL, got ${backupDecodedUrl}`);
-  await patientCtx.close();
 
   // 3. Pharmacy dashboard automatically receives & decrypts within polling window -> Horaire & Consultations, server deleted.
   await pharm.locator('#incoming-toast').waitFor({ state: 'visible', timeout: 15_000 });
@@ -195,6 +193,17 @@ try {
   await pharm.locator('#claim-confirm').click();
   await pharm.locator('#case-detail').waitFor({ state: 'visible' });
   assert.equal(await pharm.locator('#case-list > li').count(), 1, 'claiming backup PSV1: QR must deduplicate');
+
+  // Saving Résumé simplifié pour le patient syncs immediately to both /formulaire receipt & /suivi tracking (#mb= intact on refresh).
+  await pharm.locator('#intervention-patient-summary').fill('Prenez 2 bouffées au besoin et évitez les déclencheurs.');
+  await pharm.locator('#intervention-save-btn').click();
+  await pharm.waitForFunction(() => /Attaché et synchronisé/.test(document.getElementById('patient-summary-sync-badge')?.textContent ?? ''));
+  await resumePage.locator('#suivi-refresh').click();
+  await resumePage.waitForFunction(() => /Prenez 2 bouffées/.test(document.getElementById('suivi-summary-text')?.textContent ?? ''));
+  assert.match(new URL(resumePage.url()).hash, /^#mb=pub-/, 'Actualiser button preserves capability hash');
+  await resumePage.close();
+  await patient.reload().catch(() => {});
+  await patientCtx.close();
 
   // 4. Strict offline mode (&offline=1) falls back cleanly to offline PSV1: QR without false "Formulaire envoyé".
   await pharm.locator('button[data-panel="settings"]').click();

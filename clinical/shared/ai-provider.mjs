@@ -530,7 +530,7 @@ function buildProviderRequest(candidate, { messages, effort, maxTokens, stripped
       body.thinking = { type: 'enabled', budget_tokens: 2048 };
       body.max_tokens = Math.max(maxTokens, 4096);
     } else if (!stripped) {
-      body.temperature = 0.2;
+      body.temperature = disableThinking ? 0.1 : 0.2;
     }
     return {
       url: `${baseUrl}/messages`,
@@ -552,7 +552,7 @@ function buildProviderRequest(candidate, { messages, effort, maxTokens, stripped
         : (rKind === 'gemini_thinking' ? Math.max(maxTokens, thinkBudget + maxTokens) : maxTokens),
     };
     if (!stripped) {
-      generationConfig.temperature = 0.2;
+      generationConfig.temperature = disableThinking ? 0.1 : 0.2;
       generationConfig.responseMimeType = 'application/json';
       if (rKind === 'gemini_thinking') {
         generationConfig.thinkingConfig = { thinkingBudget: thinkBudget };
@@ -600,10 +600,10 @@ function buildProviderRequest(candidate, { messages, effort, maxTokens, stripped
 
   if (provider === 'opencode-go') {
     body.reasoning_effort = disableThinking ? 'low' : effort;
-    body.temperature = 0.2;
+    body.temperature = disableThinking ? 0.1 : 0.2;
     body.max_tokens = maxTokens;
   } else if (provider === 'openrouter') {
-    body.temperature = 0.2;
+    body.temperature = disableThinking ? 0.1 : 0.2;
     body.max_tokens = maxTokens;
     if (!disableThinking && rKind === 'openrouter_reasoning') {
       body.reasoning = { effort, exclude: true };
@@ -616,21 +616,21 @@ function buildProviderRequest(candidate, { messages, effort, maxTokens, stripped
         disableThinking ? 512 : (effort === 'high' ? 5000 : Math.max(maxTokens, 1024)),
       );
     } else {
-      body.temperature = 0.2;
+      body.temperature = disableThinking ? 0.1 : 0.2;
       body.max_tokens = maxTokens;
     }
   } else if (provider === 'groq') {
-    body.temperature = 0.2;
+    body.temperature = disableThinking ? 0.1 : 0.2;
     body.max_tokens = maxTokens;
     if (rKind === 'reasoning_effort') body.reasoning_effort = effort;
   } else if (provider === 'zai') {
-    body.temperature = 0.2;
+    body.temperature = disableThinking ? 0.1 : 0.2;
     body.max_tokens = maxTokens;
     if (rKind === 'zai_thinking') {
-      body.thinking = { type: effort === 'high' ? 'enabled' : 'disabled' };
+      body.thinking = { type: (!disableThinking && effort === 'high') ? 'enabled' : 'disabled' };
     }
   } else {
-    body.temperature = 0.2;
+    body.temperature = disableThinking ? 0.1 : 0.2;
     body.max_tokens = maxTokens;
   }
 
@@ -924,6 +924,7 @@ export async function invokeClinicalAi({
   messages = [],
   reasoningEffort = 'low',
   reasoningReasons = [],
+  disableThinking = false,
   maxTokens = 4000,
   timeoutMs = 35_000,
   fetchImpl = fetch,
@@ -951,6 +952,7 @@ export async function invokeClinicalAi({
         effort,
         maxTokens,
         timeoutMs: remainingMs,
+        disableThinking,
         deadline,
         fetchImpl,
       });

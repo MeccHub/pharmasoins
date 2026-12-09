@@ -285,10 +285,14 @@ try {
     assert.equal(await page.locator('#public-productRecommendedBy').isVisible(), true);
     await page.locator('#stage-next').click();
     await page.locator('#stage-2').waitFor();
-    // The default intolerance answer is the concise "Non" and survives Next/Back.
+    // Allergies and intolerances start unselected until the patient chooses Non or Oui.
     const intoleranceNone = page.locator('#private-intolerances-choice button[data-value="none"]');
-    assert.equal(await intoleranceNone.getAttribute('aria-pressed'), 'true');
+    const intoleranceYes = page.locator('#private-intolerances-choice button[data-value="yes"]');
+    assert.equal(await intoleranceNone.getAttribute('aria-pressed'), 'false');
+    assert.equal(await intoleranceYes.getAttribute('aria-pressed'), 'false');
     assert.equal(await intoleranceNone.innerText(), 'Non');
+    await intoleranceNone.click();
+    assert.equal(await intoleranceNone.getAttribute('aria-pressed'), 'true');
     const weightBox = await page.locator('#private-weightKg').boundingBox();
     const heightBox = await page.locator('#private-heightCm').boundingBox();
     assert.ok(weightBox.width <= 220, `weight input is compact (${Math.round(weightBox.width)}px)`);

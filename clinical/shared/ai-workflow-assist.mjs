@@ -240,8 +240,9 @@ export async function generateTechGuidance(input = {}, { env = null, userAi = nu
     task: 'tech-guidance',
     reasoningEffort: effortRes.effort,
     reasoningReasons: effortRes.reasons,
+    disableThinking: true,
     fetchImpl,
-    maxTokens: 3500,
+    maxTokens: 900,
     messages: [
       { role: 'system', content: systemPrompt },
       { role: 'user', content: JSON.stringify({ clinicalFacts: scrubbed, topic, metrics: extra.metrics }) },
@@ -461,6 +462,7 @@ export async function generateEvaluationDraft(input = {}, { env = null, userAi =
   const fallbackText = buildFallbackEvaluationDraft(scrubbed, topic, aqppTop, extra);
   const inferredAct = inferActTypeFallback(scrubbed, topic, extra);
   const patientFallback = buildPatientSummaryFallback(scrubbed, extra);
+  const followUpFallback = buildFallbackFollowUp(scrubbed, topic, extra);
   const dkgContext = await fetchClinicalKnowledgeContext({
     env,
     scrubbed,
@@ -469,7 +471,7 @@ export async function generateEvaluationDraft(input = {}, { env = null, userAi =
     fetchImpl,
   });
 
-  const baseSystemPrompt = 'Tu es pharmacien clinicien au Québec. Rédige (1) une ébauche concise, structurée et modifiable de la note clinique en français selon le gabarit demandé (par défaut `soap`, ou `plan-de-soins`, `dap`, `condition-mineure`, `ajustement`), ET (2) un résumé patient (`patientSummary`) simple, chaleureux et sans jargon latin/abréviations (ce qui a été décidé, quoi faire/prendre, quand reconsulter ou appeler le 811/911), ainsi que le meilleur `actType` parmi ["consultation","adaptation","prolongation","minor-ailment","otc-recommendation","referral","vaccination","other"]. Pour le gabarit SOAP, sépare OBLIGATOIREMENT les sections par des sauts de ligne avec les en-têtes exacts « S — Subjectif : », « O — Objectif : », « A — Analyse : » et « P — Plan d’intervention : »; n’écris jamais un paragraphe unique. Intègre proprement biométrie, signes vitaux, laboratoires (dont DFGe/IMC/FRS), médicaments et précisions du pharmacien. STRICT ZÉRO PII : n’invente ni n’inclus AUCUN nom, RAMQ, téléphone, DDN ou adresse (utilise [Patient] au besoin). Réponds en JSON STRICT uniquement : { "template": string, "text": string, "patientSummary": string, "actType": string }.';
+  const baseSystemPrompt = 'Tu es pharmacien clinicien au Québec. Rédige (1) une ébauche concise, structurée et modifiable de la note clinique en français selon le gabarit demandé (par défaut `soap`, ou `plan-de-soins`, `dap`, `condition-mineure`, `ajustement`), (2) un résumé patient (`patientSummary`) simple, chaleureux et sans jargon latin/abréviations (ce qui a été décidé, quoi faire/prendre, quand reconsulter ou appeler le 811/911), ainsi que le meilleur `actType` parmi ["consultation","adaptation","prolongation","minor-ailment","otc-recommendation","referral","vaccination","other"], ET (3) une suggestion de suivi clinique (`followUpSuggestion`) adaptée au cas. Pour le gabarit SOAP, sépare OBLIGATOIREMENT les sections par des sauts de ligne avec les en-têtes exacts « S — Subjectif : », « O — Objectif : », « A — Analyse : » et « P — Plan d’intervention : »; n’écris jamais un paragraphe unique. Intègre proprement biométrie, signes vitaux, laboratoires (dont DFGe/IMC/FRS), médicaments et précisions du pharmacien. STRICT ZÉRO PII : n’invente ni n’inclus AUCUN nom, RAMQ, téléphone, DDN ou adresse (utilise [Patient] au besoin). Réponds en JSON STRICT uniquement : { "template": string, "text": string, "patientSummary": string, "actType": string, "followUpSuggestion": { "recommended": boolean, "actType": "suivi-clinique"|"vaccination"|"labo"|"autre", "firstDueInDays": number, "intervalDays": number, "plannedCount": number, "note": string, "rationale": string, "items": [{ "label": string, "note": string, "actType": "suivi-clinique"|"vaccination"|"labo"|"autre", "firstDueInDays": number, "intervalDays": number, "plannedCount": number }] } }.';
   const systemPrompt = dkgContext?.promptBlock
     ? `${baseSystemPrompt} Lorsque \`dkgKnowledgeContext\` est fourni, appuie l’analyse clinique et le plan sur les protocoles DKG Pharmasoins pertinents sans inclure de PII.`
     : baseSystemPrompt;
@@ -488,7 +490,7 @@ export async function generateEvaluationDraft(input = {}, { env = null, userAi =
     reasoningEffort: effortRes.effort,
     reasoningReasons: effortRes.reasons,
     fetchImpl,
-    maxTokens: 4000,
+    maxTokens: 3200,
     messages: [
       { role: 'system', content: systemPrompt },
       {
@@ -529,6 +531,7 @@ export async function generateEvaluationDraft(input = {}, { env = null, userAi =
       actLabel: ACT_LABELS[actType],
       text: formatted || fallbackText,
       patientSummary: rawPatient || patientFallback,
+      followUpSuggestion: normalizeMergedFollowUpSuggestion(aiReply.followUpSuggestion, followUpFallback, bannedTokens),
       ...(dkgContext?.knowledgeMeta ? { knowledgeMeta: dkgContext.knowledgeMeta } : {}),
     };
   }
@@ -544,6 +547,7 @@ export async function generateEvaluationDraft(input = {}, { env = null, userAi =
     actLabel: ACT_LABELS[inferredAct],
     text: formatStructuredClinicalNote(cleanMultiline(scrubMultilineText(fallbackText, 4000, bannedTokens), 4000), extra.template),
     patientSummary: scrubTextForAi(patientFallback, 1600, bannedTokens) || patientFallback,
+    followUpSuggestion: normalizeMergedFollowUpSuggestion(null, followUpFallback, bannedTokens),
     ...(dkgContext?.knowledgeMeta ? { knowledgeMeta: dkgContext.knowledgeMeta } : {}),
   };
 }
@@ -603,6 +607,7 @@ export async function generateInterventionDraft(input = {}, { env = null, userAi
     || (extra.selectedPlan.length ? extra.selectedPlan.map((p) => `• ${p}`).join('\n') : `Acte réalisé pour : ${scrubbed.motif || 'motif clinique'}. Dossier et allergies vérifiés.`);
   const finalizedFallback = buildFallbackFinalizedNote(scrubbed, topic, extra, aqppTop);
   const patientFallback = buildPatientSummaryFallback(scrubbed, extra);
+  const followUpFallback = buildFallbackFollowUp(scrubbed, topic, extra);
   const dkgContext = await fetchClinicalKnowledgeContext({
     env,
     scrubbed,
@@ -611,7 +616,7 @@ export async function generateInterventionDraft(input = {}, { env = null, userAi
     fetchImpl,
   });
 
-  const baseSystemPrompt = 'Tu assistes un pharmacien du Québec à l’étape Intervention. À partir des notes cliniques dépersonnalisées et du brouillon SOAP, (1) finalise la note clinique (`finalizedNote`) selon le gabarit demandé (par défaut SOAP avec les sections « S — Subjectif : », « O — Objectif : », « A — Analyse : » et « P — Plan d’intervention : »), et (2) rédige un résumé patient (`patientSummary`) simple, chaleureux et sans jargon latin/ERP : ce qui a été décidé, ce qu’il doit prendre ou ajuster, et les signes d’alerte. Déduis aussi le meilleur `actType` parmi ["consultation","adaptation","prolongation","minor-ailment","otc-recommendation","referral","vaccination","other"]. SANS aucune PII. Réponds en JSON STRICT : { "actType": string, "finalizedNote": string, "internalNotes": string, "patientSummary": string }.';
+  const baseSystemPrompt = 'Tu assistes un pharmacien du Québec à l’étape Intervention. À partir des notes cliniques dépersonnalisées et du brouillon SOAP, (1) finalise la note clinique (`finalizedNote`) selon le gabarit demandé (par défaut SOAP avec les sections « S — Subjectif : », « O — Objectif : », « A — Analyse : » et « P — Plan d’intervention : »), (2) rédige un résumé patient (`patientSummary`) simple, chaleureux et sans jargon latin/ERP : ce qui a été décidé, ce qu’il doit prendre ou ajuster, et les signes d’alerte, ET (3) propose une suggestion de suivi clinique (`followUpSuggestion`) adaptée. Déduis aussi le meilleur `actType` parmi ["consultation","adaptation","prolongation","minor-ailment","otc-recommendation","referral","vaccination","other"]. SANS aucune PII. Réponds en JSON STRICT : { "actType": string, "finalizedNote": string, "internalNotes": string, "patientSummary": string, "followUpSuggestion": { "recommended": boolean, "actType": "suivi-clinique"|"vaccination"|"labo"|"autre", "firstDueInDays": number, "intervalDays": number, "plannedCount": number, "note": string, "rationale": string, "items": [{ "label": string, "note": string, "actType": "suivi-clinique"|"vaccination"|"labo"|"autre", "firstDueInDays": number, "intervalDays": number, "plannedCount": number }] } }.';
   const systemPrompt = dkgContext?.promptBlock
     ? `${baseSystemPrompt} Lorsque \`dkgKnowledgeContext\` est fourni, appuie la note finalisée et les consignes patient sur les protocoles DKG Pharmasoins pertinents sans inclure de PII.`
     : baseSystemPrompt;
@@ -630,7 +635,7 @@ export async function generateInterventionDraft(input = {}, { env = null, userAi
     reasoningEffort: effortRes.effort,
     reasoningReasons: effortRes.reasons,
     fetchImpl,
-    maxTokens: 4000,
+    maxTokens: 3200,
     messages: [
       { role: 'system', content: systemPrompt },
       {
@@ -670,6 +675,7 @@ export async function generateInterventionDraft(input = {}, { env = null, userAi
       finalizedNote: finalizedNote || finalizedFallback,
       internalNotes: cleanMultiline(scrubTextForAi(aiReply.internalNotes || internalFallback, 2500, bannedTokens), 2500) || internalFallback,
       patientSummary: simplifyPatientLanguage(scrubTextForAi(aiReply.patientSummary || patientFallback, 1600, bannedTokens)) || patientFallback,
+      followUpSuggestion: normalizeMergedFollowUpSuggestion(aiReply.followUpSuggestion, followUpFallback, bannedTokens),
       ...(dkgContext?.knowledgeMeta ? { knowledgeMeta: dkgContext.knowledgeMeta } : {}),
     };
   }
@@ -685,6 +691,7 @@ export async function generateInterventionDraft(input = {}, { env = null, userAi
     finalizedNote: finalizedFallback,
     internalNotes: cleanMultiline(scrubTextForAi(internalFallback, 2500, bannedTokens), 2500),
     patientSummary: simplifyPatientLanguage(scrubTextForAi(patientFallback, 1600, bannedTokens)),
+    followUpSuggestion: normalizeMergedFollowUpSuggestion(null, followUpFallback, bannedTokens),
     ...(dkgContext?.knowledgeMeta ? { knowledgeMeta: dkgContext.knowledgeMeta } : {}),
   };
 }
@@ -1100,6 +1107,43 @@ function fallbackFollowUpItem(result) {
   }];
 }
 
+function normalizeMergedFollowUpSuggestion(rawSuggestion, fallbackFollowUp, bannedTokens = []) {
+  const local = scrubAllStrings(fallbackFollowUp ?? {}, bannedTokens);
+  const baseItems = fallbackFollowUpItem(local);
+  if (!isObj(rawSuggestion)) {
+    return {
+      ...local,
+      items: baseItems,
+    };
+  }
+  const aiItems = normalizeFollowUpItems(rawSuggestion.items, bannedTokens);
+  const first = aiItems[0] ?? null;
+  const actType = first?.actType
+    ?? (FOLLOWUP_TYPES.has(String(rawSuggestion.actType ?? '').trim())
+      ? String(rawSuggestion.actType).trim()
+      : local.actType);
+  const recommended = typeof rawSuggestion.recommended === 'boolean'
+    ? rawSuggestion.recommended
+    : (aiItems.length ? true : Boolean(local.recommended));
+  const note = scrubTextForAi(rawSuggestion.note ?? '', 350, bannedTokens)
+    || (aiItems.length ? cleanLine(aiItems.map((item) => item.note).join(' ; '), 300) : '')
+    || local.note;
+  const rationale = scrubTextForAi(rawSuggestion.rationale ?? '', 260, bannedTokens) || local.rationale;
+  const out = {
+    recommended,
+    actType,
+    firstDueInDays: first?.firstDueInDays ?? clampInt(rawSuggestion.firstDueInDays, local.firstDueInDays ?? 7, 1, 365),
+    intervalDays: first?.intervalDays ?? clampInt(rawSuggestion.intervalDays, local.intervalDays ?? 14, 1, 365),
+    plannedCount: first?.plannedCount ?? clampInt(rawSuggestion.plannedCount, local.plannedCount ?? 1, 1, 12),
+    note,
+    rationale,
+  };
+  return {
+    ...out,
+    items: aiItems.length ? aiItems : (recommended ? fallbackFollowUpItem(out) : []),
+  };
+}
+
 /**
  * Suggest follow-up timing, frequency, type and note (no PII).
  * A `naturalRequest` (free-text pharmacist instruction) is parsed deterministically
@@ -1143,8 +1187,9 @@ export async function generateFollowUpSuggestion(input = {}, { env = null, userA
     userAi,
     task: 'followup',
     reasoningEffort: 'low',
+    disableThinking: true,
     fetchImpl,
-    maxTokens: 3500,
+    maxTokens: 1200,
     messages: [
       { role: 'system', content: systemPrompt },
       {
@@ -1220,13 +1265,21 @@ export async function generateFollowUpSuggestion(input = {}, { env = null, userA
   };
 }
 
-const TRANSLATION_TEXT_KEYS = ['allergies', 'intolerances', 'onset', 'location', 'quality', 'associated', 'tried', 'other', 'product'];
-const NEGATIVE_ONLY_RE = /^(?:non|no|none|nil|n\/a|na|aucun[e]?|rien(?:\s+à\s+signaler)?|sans objet|unknown|inconnu[e]?|non connu[e]?|à valider|a valider|à vérifier|a verifier|sin datos|ninguno|ninguna|nessun[oa]?|όχι|κανένα|κανενα|không|khong|无|無|没有|沒有|não|nao|keine|non renseigné[e]?|non renseigne|aucune? allergie[s]?|aucune? intolérance[s]?|pas d'?allergie[s]?|no allerg(?:y|ies)|no known allergies|nkda|sin alergias|nessuna allergia|无过敏|無過敏|—|-|\.+)[\s.,;:!?…-]*$/i;
+const TRANSLATION_TEXT_KEYS = [
+  'allergies', 'intolerances', 'onset', 'location', 'quality', 'associated', 'tried', 'other', 'product',
+  'smokingAmount', 'vapingDetails', 'alcoholDetails', 'cannabisDetails', 'otherPharmacyDetails',
+];
+const NEGATIVE_ONLY_RE = /^(?:non|no|none|nil|n\/a|na|aucun[e]?|rien(?:\s+à\s+signaler)?|sans objet|unknown|inconnu[e]?|non connu[e]?|à valider|a valider|à vérifier|a verifier|sin datos|ninguno|ninguna|nessun[oa]?|όχι|κανένα|κανενα|không|khong|không\s+có|khong\s+co|không\s+biết|khong\s+biet|không\s+dị\s+ứng|không\s+có\s+dị\s+ứng|không\s+có\s+không\s+dung\s+nạp|khong\s+co\s+di\s+ung|khong\s+co\s+khong\s+dung\s+nap|无|無|没有|沒有|não|nao|keine|non renseigné[e]?|non renseigne|aucune? allergie[s]?|aucune? allergie connue|aucune? intolérance[s]?|aucune intolérance connue|pas d'?allergie[s]?|no allerg(?:y|ies)|no known allergies|no known intolerances?|nkda|sin alergias|nessuna allergia|无过敏|無過敏|—|-|\.+)[\s.,;:!?…-]*$/i;
 
 function isNegativeOnlyText(value) {
   const text = cleanLine(value, 220);
   if (!text) return true;
   return NEGATIVE_ONLY_RE.test(text);
+}
+
+function localizedNegativeText(key, targetLocale) {
+  if (targetLocale === 'en') return 'None';
+  return key === 'allergies' || key === 'intolerances' ? 'Aucune' : 'Aucun';
 }
 
 function sanitizeTranslationDynamicQa(list, bannedTokens = []) {
@@ -1336,9 +1389,17 @@ export async function translateClinicalSummary(input = {}, { env = null, userAi 
   const motifMatched = !motif || Boolean(motifLocal?.matchedQuestion);
   const translatedMotif = motifMatched && motifLocal?.question ? motifLocal.question : motif;
 
+  const localTexts = { ...clinicalTexts };
+  for (const key of TRANSLATION_TEXT_KEYS) {
+    if (clinicalTexts[key] && isNegativeOnlyText(clinicalTexts[key])) {
+      localTexts[key] = localizedNegativeText(key, targetLocale);
+    }
+  }
+  const localTextsChanged = TRANSLATION_TEXT_KEYS.some((key) => clinicalTexts[key] && localTexts[key] !== clinicalTexts[key]);
+
   const allQaMatched = qaResults.every((r) => r.questionMatched && r.answerMatched);
   const textsAllLocal = TRANSLATION_TEXT_KEYS.every((key) => !clinicalTexts[key] || isNegativeOnlyText(clinicalTexts[key]));
-  const anyProtocolMatched = Boolean((motif && motifMatched) || qaResults.some((r) => r.questionMatched || r.answerMatched));
+  const anyProtocolMatched = Boolean((motif && motifMatched) || qaResults.some((r) => r.questionMatched || r.answerMatched) || localTextsChanged);
 
   const localQa = qaResults.map((r) => ({
     ...r.item,
@@ -1354,6 +1415,7 @@ export async function translateClinicalSummary(input = {}, { env = null, userAi 
       aiMeta: localAiMeta(null),
       motif: scrubTextForAi(translatedMotif, 1000, bannedTokens),
       dynamicQa: localQa,
+      clinicalTexts: localTexts,
     };
   }
 
@@ -1364,6 +1426,7 @@ export async function translateClinicalSummary(input = {}, { env = null, userAi 
     aiMeta: localAiMeta(null),
     motif: scrubTextForAi(translatedMotif, 1000, bannedTokens),
     dynamicQa: localQa,
+    clinicalTexts: localTexts,
   };
 
   const remainingQa = qaResults
@@ -1385,8 +1448,9 @@ export async function translateClinicalSummary(input = {}, { env = null, userAi 
       userAi,
       task: 'translate',
       reasoningEffort: 'low',
+      disableThinking: true,
       fetchImpl,
-      maxTokens: 4000,
+      maxTokens: 1400,
       messages: [
         { role: 'system', content: systemPrompt },
         {
@@ -1405,15 +1469,15 @@ export async function translateClinicalSummary(input = {}, { env = null, userAi 
     const aiReply = aiRes?.data ?? null;
     if (!aiReply) return { ...fallback, aiMeta: localAiMeta(null, aiRes?.aiMeta) };
 
-    let changed = false;
-    const finalTexts = { ...clinicalTexts };
+    let changed = localTextsChanged;
+    const finalTexts = { ...localTexts };
     if (isObj(aiReply.clinicalTexts)) {
       for (const key of TRANSLATION_TEXT_KEYS) {
         if (!remainingTexts[key]) continue;
         const translated = typeof aiReply.clinicalTexts[key] === 'string'
           ? scrubTextForAi(aiReply.clinicalTexts[key], 800, bannedTokens)
           : '';
-        if (translated && translated !== clinicalTexts[key]) {
+        if (translated && translated !== localTexts[key]) {
           finalTexts[key] = translated;
           changed = true;
         }
@@ -1607,8 +1671,9 @@ export async function ingestClinicalData(input = {}, { env = null, userAi = null
       userAi,
       task: 'ingest-data',
       reasoningEffort: 'low',
+      disableThinking: true,
       fetchImpl,
-      maxTokens: 4000,
+      maxTokens: 1400,
       messages: [
         { role: 'system', content: systemPrompt },
         { role: 'user', content: withImages },
@@ -1627,8 +1692,9 @@ export async function ingestClinicalData(input = {}, { env = null, userAi = null
         userAi,
         task: 'ingest-data',
         reasoningEffort: 'low',
+        disableThinking: true,
         fetchImpl,
-        maxTokens: 4000,
+        maxTokens: 1400,
         messages: [
           { role: 'system', content: systemPrompt },
           { role: 'user', content: payload },

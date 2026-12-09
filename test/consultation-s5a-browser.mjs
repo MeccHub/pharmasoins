@@ -337,17 +337,18 @@ try {
   await signin.locator('#case-detail').waitFor({ state: 'visible' });
 
   // Phase 2 dossier: fixed 6-step rail, grouped Tech AI guidance, Tech AI ingest, consolidated
-  // pharmacist evaluation and Intervention sections, and removed legacy documentation/closure.
-  assert.equal(await signin.locator('#workflow-progress-list li').count(), 6);
+  // 5-step workflow rail (Formulaire patient, Tech / ATP, Intervention pharmacien, Suivi, Terminé)
+  // and removed legacy documentation/closure/section-intervention.
+  assert.equal(await signin.locator('#workflow-progress-list li').count(), 5);
   const railLabels = await signin.evaluate(() => Array.from(document.querySelectorAll('#workflow-progress-list li'))
     .map((li) => li.querySelector('.workflow-step-label')?.childNodes?.[0]?.textContent?.trim() ?? ''));
   assert.deepEqual(railLabels, [
-    'Formulaire patient', 'Tech / ATP', 'Pharmacien',
-    'Intervention', 'Suivi', 'Terminé',
+    'Formulaire patient', 'Tech / ATP', 'Intervention pharmacien',
+    'Suivi', 'Terminé',
   ]);
   assert.equal(await signin.locator('#workflow-progress-list li[data-state="done"] .workflow-step-sub').count(), 0);
-  for (const absentId of ['section-documentation', 'section-closure', 'workflow-jump-ai',
-    'tech-complements-none-missing', 'patient-link-select']) {
+  for (const absentId of ['section-documentation', 'section-closure', 'section-intervention', 'workflow-jump-ai',
+    'tech-complements-none-missing', 'patient-link-select', 'ai-plan-details', 'calc-optional-details']) {
     assert.equal(await signin.locator(`#${absentId}`).count(), 0, `#${absentId} must be absent`);
   }
   // Right-rail utilities live under the progression list.
@@ -373,7 +374,7 @@ try {
   assert.ok((await signin.locator('#ai-disclaimer').innerText()).length < 240, 'AI disclaimer must stay short');
   assert.equal(await signin.locator('#ai-explainer-details').evaluate((el) => el.open), false);
 
-  await signin.locator('#section-intervention').waitFor({ state: 'visible' });
+  await signin.locator('#section-pharmacist-eval #intervention-block').waitFor({ state: 'visible' });
   assert.equal((await signin.locator('#intervention-ai-draft-btn').innerText()).trim(), 'Affiner résumé (IA)');
   for (const presentId of ['eval-assessment', 'intervention-patient-summary', 'copy-local-btn', 'copy-ai-btn', 'print-case-btn']) {
     assert.equal(await signin.locator(`#${presentId}`).count(), 1, `#${presentId} must exist`);
@@ -385,7 +386,7 @@ try {
   assert.match(summaryText, /100 Rue Exemple, H2X 1Y4/);
   assert.match(summaryText, /Pénicilline/);
   assert.match(summaryText, /5 cig\/jour/);
-  assert.equal(await signin.locator('#workflow-progress-list li').count(), 6);
+  assert.equal(await signin.locator('#workflow-progress-list li').count(), 5);
   assert.equal(await signin.locator('#workflow-progress-list button', { hasText: 'Rouvrir' }).count(), 0);
   const railText = await signin.locator('#workflow-progress-list').innerText();
   assert.match(railText, /\bSuivi\b/);
@@ -405,9 +406,10 @@ try {
   await signin.waitForFunction(() => document.getElementById('case-urgent-toggle')?.getAttribute('aria-pressed') === 'true');
   assert.equal((await signin.locator('#case-detail-urgency-badge').innerText()).trim(), 'Urgent');
 
-  assert.equal(await signin.locator('#tech-vitals-details').evaluate((el) => el.open), false);
-  await signin.locator('#tech-vitals-summary').click();
-  assert.equal(await signin.locator('#tech-vitals-details').evaluate((el) => el.open), true);
+  assert.equal(await signin.locator('#collecte-tab-vitals').getAttribute('aria-selected'), 'false');
+  await signin.locator('#collecte-tab-vitals').click();
+  assert.equal(await signin.locator('#collecte-tab-vitals').getAttribute('aria-selected'), 'true');
+  assert.equal(await signin.locator('#tech-collecte-pane-vitals').isVisible(), true);
   await signin.locator('#vital-date').fill('2026-12-01');
   await signin.locator('#vital-sbp').fill('128');
   await signin.locator('#vital-dbp').fill('82');
@@ -426,7 +428,7 @@ try {
 
   await signin.locator('#intervention-patient-summary').fill('Conseil patient lecture seule');
   await signin.locator('#intervention-save-btn').click();
-  await signin.waitForFunction(() => document.querySelector('#workflow-progress-list li:nth-child(4)')?.getAttribute('data-state') === 'done');
+  await signin.waitForFunction(() => document.querySelector('#workflow-progress-list li:nth-child(3)')?.getAttribute('data-state') === 'done');
 
   // Nouveau suivi (RAMQ live-formatted primary ID, binary Urgent toggle, no Vaccination actType)
   await signin.locator('button[data-panel="schedule"]').click();
@@ -882,7 +884,8 @@ try {
   await allergy.locator('#private-allergies-choice').waitFor();
   assert.equal(await allergy.locator('#lang').isDisabled(), true);
   assert.equal(await allergy.locator('#intake-preferences').isVisible(), false);
-  assert.equal(await allergy.locator('#private-allergies-choice button[data-value="none"]').getAttribute('aria-pressed'), 'true');
+  assert.equal(await allergy.locator('#private-allergies-choice button[data-value="none"]').getAttribute('aria-pressed'), 'false');
+  assert.equal(await allergy.locator('#private-allergies-choice button[data-value="yes"]').getAttribute('aria-pressed'), 'false');
   assert.equal(await allergy.locator('#private-allergies').isVisible(), false);
   for (const lang of ['en', 'zh-Hans', 'el', 'fr']) {
     await allergy.locator('#stage-back').click();
@@ -892,7 +895,7 @@ try {
     await allergy.locator('#stage-next').click();
     await allergy.locator('#stage-next').click();
     await allergy.locator('#private-allergies-choice').waitFor();
-    assert.equal(await allergy.locator('#private-allergies-choice button[data-value="none"]').getAttribute('aria-pressed'), 'true', lang);
+    assert.equal(await allergy.locator('#private-allergies-choice button[data-value="none"]').getAttribute('aria-pressed'), 'false', lang);
     assert.equal(await allergy.locator('#private-allergies').isVisible(), false, lang);
   }
   await allergy.locator('#private-allergies-choice button[data-value="yes"]').click();

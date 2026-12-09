@@ -478,6 +478,76 @@ function buildCombinableHint(codes, chronicCase) {
   return '';
 }
 
+function buildContextualRegle31(safeBlob, safeCategory, safeTopic) {
+  const universalBullet = 'Couverture universelle (avec ou sans prescription) ; si non admissible : service assuré tarifé à 0 $';
+  if (
+    safeCategory === 'voyage'
+    || safeTopic === 'voyage'
+    || /\b(voyage|diarrhee du voyageur|paludisme|malaria|altitude|tourista|vietnam|tropiq|prophylaxie.*voyage)\b/.test(safeBlob)
+  ) {
+    return {
+      matchReason: 'Santé voyage : amorce préventive visée par la Règle 31 (prophylaxie annexe I ou exception nommée diarrhée du voyageur).',
+      conditionsToVerify: [
+        'Collecte de données confirmant que le pharmacien est le bon professionnel et motif hors article 6.2.4.1',
+        'Admissible si médicament d’annexe I (ex. prophylaxie paludisme/altitude) OU exception nommée diarrhée du voyageur (même hors annexe I)',
+        universalBullet,
+      ],
+    };
+  }
+  if (
+    safeCategory === 'cou'
+    || safeTopic === 'cou'
+    || /\b(contraception.*urgence|levonorgestrel|ulipristal|plan b|ella|cou)\b/.test(safeBlob)
+  ) {
+    return {
+      matchReason: 'Contraception orale d’urgence (COU) : amorce préventive annexe I visée par la Règle 31.',
+      conditionsToVerify: [
+        'Collecte de données confirmant l’éligibilité et absence d’exclusion (art. 6.2.4.1)',
+        'Évaluation d’une contraception orale d’urgence (annexe I au Québec : lévonorgestrel ou ulipristal)',
+        universalBullet,
+      ],
+    };
+  }
+  if (/\b(cessation tabagique|tabac|fumeur|timbre|nicotin)\b/.test(safeBlob)) {
+    return {
+      matchReason: 'Cessation tabagique : exception nommée permettant l’amorce sous la Règle 31.',
+      conditionsToVerify: [
+        'Collecte de données confirmant l’admissibilité (hors article 6.2.4.1)',
+        'Exception nommée cessation tabagique (max 1x/type de produit/an même si annexe II/III)',
+        universalBullet,
+      ],
+    };
+  }
+  if (/\b(perinatal|acide folique|vitamines.*grossesse|prenatal)\b/.test(safeBlob)) {
+    return {
+      matchReason: 'Vitamines périnatales : exception nommée permettant l’amorce sous la Règle 31.',
+      conditionsToVerify: [
+        'Collecte de données confirmant l’admissibilité et le besoin périnatal',
+        'Exception nommée vitamines périnatales / acide folique (même hors annexe I)',
+        universalBullet,
+      ],
+    };
+  }
+  if (/\b(nausees?\s+de\s+grossesse|vomissements?\s+de\s+grossesse|nvg)\b/.test(safeBlob)) {
+    return {
+      matchReason: 'Nausées et vomissements de grossesse : exception nommée visée par la Règle 31.',
+      conditionsToVerify: [
+        'Collecte de données confirmant l’origine gestationnelle (hors mal des transports)',
+        'Exception nommée nausées et vomissements de grossesse (annexe I ou exception nommée)',
+        universalBullet,
+      ],
+    };
+  }
+  return {
+    matchReason: 'Amorce d’une thérapie médicamenteuse à titre préventif visée par la Règle 31 (PL 67).',
+    conditionsToVerify: [
+      'Collecte de données confirmant que le pharmacien est le bon professionnel et motif hors article 6.2.4.1',
+      'Vérifier si le médicament visé est d’annexe I ou relève d’une exception nommée applicable à ce motif',
+      universalBullet,
+    ],
+  };
+}
+
 /**
  * Score AQPP/RAMQ claimability rules from strictly de-identified clinical payload + topic.
  * Never echoes patient identifiers and enforces Centrale PL 67 decision-tree guardrails.
@@ -611,6 +681,12 @@ export function matchAqppClaimabilityRules(scrubbed = {}, topic = '') {
       } else {
         defaultStatusOverride = 'verify-criteria';
         matchReason = 'Volet cessation (Règle 38) : vérifier initiative du pharmacien, traitement débuté + justification clinique (ou exception 7 j / 90 j) et absence d’acte R30/31/37/38 préalable.';
+      }
+    } else if (entry.code === '31' && !isMotionSickness && !isListe6241Excluded && !isVaccination) {
+      const ctx31 = buildContextualRegle31(safeBlob, safeCategory, safeTopic);
+      if (ctx31) {
+        matchReason = ctx31.matchReason;
+        overrides = { conditionsToVerify: ctx31.conditionsToVerify };
       }
     } else if (entry.code === '32' && specializedHfClinic) {
       defaultStatusOverride = 'non-claimable';

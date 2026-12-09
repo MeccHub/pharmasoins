@@ -9,6 +9,44 @@ const LOCALES = new Set(['fr', 'en', 'vi', 'es', 'el', 'it', 'zh-Hans', 'zh-Hant
 const HEX32 = /^[a-f0-9]{32}$/;
 const HEX16_64 = /^[a-f0-9]{16,64}$/;
 const HEX64 = /^[a-f0-9]{64}$/;
+const SUMMARY_ACT_LABELS = {
+  fr: {
+    consultation: 'Consultation',
+    adaptation: 'Ajustement / modification',
+    prolongation: 'Prolongation d’ordonnance',
+    'minor-ailment': 'Condition mineure (PL 31 / Règle 30)',
+    'otc-recommendation': 'Recommandation MVL',
+    referral: 'Référence médicale',
+    vaccination: 'Vaccination',
+    other: 'Intervention',
+  },
+  en: {
+    consultation: 'Consultation',
+    adaptation: 'Therapy adjustment',
+    prolongation: 'Prescription prolongation',
+    'minor-ailment': 'Minor ailment assessment',
+    'otc-recommendation': 'OTC recommendation',
+    referral: 'Medical referral',
+    vaccination: 'Vaccination',
+    other: 'Intervention',
+  },
+};
+const FOLLOWUP_ACT_LABELS = {
+  fr: {
+    'suivi-clinique': 'Suivi clinique',
+    vaccination: 'Suivi vaccinal',
+    labo: 'Suivi laboratoire',
+    ajustement: 'Ajustement',
+    autre: 'Suivi',
+  },
+  en: {
+    'suivi-clinique': 'Clinical follow-up',
+    vaccination: 'Vaccine follow-up',
+    labo: 'Lab follow-up',
+    ajustement: 'Adjustment follow-up',
+    autre: 'Follow-up',
+  },
+};
 
 const fragment = new URLSearchParams(location.hash.slice(1));
 const mailboxId = fragment.get('mb') ?? '';
@@ -109,12 +147,55 @@ function renderStatus(data) {
   } else {
     $('suivi-appointment').hidden = true;
   }
-  const summary = data.interventionSummary?.text;
+  const summary = typeof data.interventionSummary?.text === 'string'
+    ? data.interventionSummary.text.trim()
+    : '';
+  const summaryBlock = $('suivi-summary-block');
+  const summaryTextEl = $('suivi-summary-text');
+  const summaryActEl = $('suivi-summary-act');
+  const lang = locale === 'en' ? 'en' : 'fr';
   if (summary) {
     $('suivi-summary').hidden = false;
     $('suivi-summary').textContent = summary;
+    if (summaryBlock && summaryTextEl) {
+      if ($('suivi-summary-title')) $('suivi-summary-title').textContent = lang === 'en' ? 'Pharmacist summary' : 'Résumé de votre pharmacien';
+      if ($('suivi-summary-copy')) $('suivi-summary-copy').textContent = lang === 'en' ? 'Copy summary' : 'Copier le résumé';
+      if ($('suivi-summary-print')) $('suivi-summary-print').textContent = lang === 'en' ? 'Print' : 'Imprimer';
+      summaryTextEl.textContent = summary;
+      const actType = data.interventionSummary?.actType || '';
+      const actLabel = (SUMMARY_ACT_LABELS[lang] ?? SUMMARY_ACT_LABELS.fr)[actType] || '';
+      if (summaryActEl) {
+        summaryActEl.textContent = actLabel;
+        summaryActEl.hidden = !actLabel;
+      }
+      summaryBlock.hidden = false;
+    }
   } else {
     $('suivi-summary').hidden = true;
+    $('suivi-summary').textContent = '';
+    if (summaryBlock) summaryBlock.hidden = true;
+    if (summaryTextEl) summaryTextEl.textContent = '';
+    if (summaryActEl) {
+      summaryActEl.textContent = '';
+      summaryActEl.hidden = true;
+    }
+  }
+  const fuBlock = $('suivi-followups-block');
+  const fuList = $('suivi-followups-list');
+  if (fuBlock && fuList) {
+    fuList.replaceChildren();
+    if ($('suivi-followups-title')) $('suivi-followups-title').textContent = lang === 'en' ? 'Scheduled follow-ups' : 'Suivis prévus';
+    const followUps = Array.isArray(data.followUps) ? data.followUps : [];
+    for (const fu of followUps) {
+      if (!fu || typeof fu !== 'object' || fu.status === 'cancelled') continue;
+      const li = document.createElement('li');
+      const fuLabel = (FOLLOWUP_ACT_LABELS[lang] ?? FOLLOWUP_ACT_LABELS.fr)[fu.actType] || (lang === 'en' ? 'Follow-up' : 'Suivi');
+      const dateStr = fu.dueOn ? (lang === 'en' ? `Planned ${fu.dueOn}` : `Prévu le ${fu.dueOn}`) : '';
+      const occStr = fu.plannedCount > 1 && fu.occurrenceIndex ? `(${fu.occurrenceIndex}/${fu.plannedCount})` : '';
+      li.textContent = [fuLabel, occStr, dateStr].filter(Boolean).join(' · ');
+      fuList.append(li);
+    }
+    fuBlock.hidden = fuList.children.length === 0;
   }
   const updated = data.updatedAt ? new Date(data.updatedAt) : null;
   $('suivi-updated').textContent = updated && Number.isFinite(updated.getTime())
@@ -179,6 +260,22 @@ async function poll() {
   }
 }
 
+$('suivi-refresh')?.addEventListener('click', () => { void poll(); });
+$('suivi-summary-copy')?.addEventListener('click', async () => {
+  const value = $('suivi-summary-text')?.textContent?.trim() ?? '';
+  const status = $('suivi-summary-status');
+  if (!value) return;
+  try {
+    await navigator.clipboard.writeText(value);
+    if (status) status.textContent = locale === 'en' ? 'Summary copied.' : 'Résumé copié.';
+  } catch {
+    if (status) status.textContent = locale === 'en' ? 'Copy unavailable.' : 'Copie impossible.';
+  }
+});
+$('suivi-summary-print')?.addEventListener('click', () => {
+  globalThis.print?.();
+});
+
 if (!valid) {
   showError(locale === 'en'
     ? 'This tracking link is incomplete or invalid. Open the link from your receipt.'
@@ -186,7 +283,7 @@ if (!valid) {
   stopPolling();
 } else {
   void poll();
-  timer = setInterval(() => { void poll(); }, 30_000);
+  timer = setInterval(() => { void poll(); }, 15_000);
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) void poll();
   });

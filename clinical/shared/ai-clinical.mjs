@@ -1340,7 +1340,7 @@ function computeClinicalSignals(scrubbed, topic) {
   const attentionPoints = [...redFlagsPresent];
   if (!scrubbed.allergies || /voir dossier|non pr|unknown/i.test(scrubbed.allergies)) {
     attentionPoints.push(scrubbed.locale === 'en' ? 'Verify allergies in pharmacy profile' : 'Allergies à valider au dossier pharmacie');
-  } else if (!/aucun|none|non/i.test(scrubbed.allergies)) {
+  } else if (!/(?:aucun|none|non|khong|οχι|sin\b|ningun|nessun|无|無)/i.test(fold(scrubbed.allergies))) {
     attentionPoints.push(`${scrubbed.locale === 'en' ? 'Reported allergy' : 'Allergie déclarée'} : ${scrubbed.allergies}`);
   }
   if (/oui|yes/i.test(scrubbed.pregnant)) {
@@ -1599,6 +1599,86 @@ function inferAiRelevantCalculators(scrubbed, topic, routineNewFile = false) {
   return AI_CALCULATOR_IDS.filter((id) => relevant.has(id));
 }
 
+function buildCompactTechGuidance(scrubbed, topic, routineNewFile = false) {
+  const textBlob = fold([
+    scrubbed.motif,
+    scrubbed.pharmacistClarification,
+    ...(Array.isArray(scrubbed.conditions) ? scrubbed.conditions : []),
+    ...(Array.isArray(scrubbed.meds) ? scrubbed.meds : []),
+  ].join(' '));
+  const suggestedVitals = [];
+  const suggestedLabs = [];
+  const hasCardioRisk = /(hta|tension|pression|hypertens|palpit|etourdis|vertig|cardiaq|dyslipid|cholesterol)/.test(textBlob);
+  const hasDiabetes = /(diabet|glycem|insuline|metform|sglt2|glp1|hba1c)/.test(textBlob);
+
+  if (hasCardioRisk) {
+    suggestedVitals.push('Tension artérielle assise (2 mesures)', 'Pouls / FC', 'Poids', 'Tour de taille');
+    suggestedLabs.push('Créatinine / DFGe', 'Électrolytes (Na, K)', 'Glycémie / HbA1c', 'Bilan lipidique');
+  }
+  if (hasDiabetes) {
+    suggestedVitals.push('Glycémie capillaire', 'Poids', 'Tour de taille');
+    suggestedLabs.push('HbA1c', 'Créatinine / DFGe', 'RAC urinaire', 'Bilan lipidique');
+  }
+  if (topic === 'pharyngitis' || /(fievre|infection|strep|angine|otite|sinus|urinaire|cystite)/.test(textBlob)) {
+    suggestedVitals.push('Température (°C)');
+    if (topic === 'uti' || /(renal|rein|warfarin|anticoag|antibi)/.test(textBlob)) {
+      suggestedLabs.push('Créatinine / DFGe');
+    }
+  }
+  if (/(asthme|mpoc|essouffl|bronch|dyspnee)/.test(textBlob)) {
+    suggestedVitals.push('Fréquence respiratoire / SpO2');
+  }
+  if (/(antibi|ajustement|prolong|renouvel|chronique|anticoag|doac|apixaban|rivaroxaban)/.test(textBlob) && !suggestedLabs.length) {
+    suggestedLabs.push('Créatinine / DFGe');
+  }
+
+  const uniqueVitals = [...new Set(suggestedVitals)].slice(0, 4);
+  const uniqueLabs = [...new Set(suggestedLabs)].slice(0, 4);
+  const needsCollection = uniqueVitals.length > 0 || uniqueLabs.length > 0;
+  const isEn = scrubbed.locale === 'en';
+
+  if ((scrubbed.category === 'nouveau-dossier' && !needsCollection) || routineNewFile) {
+    return {
+      ok: true,
+      source: 'protocol-local',
+      needsCollection: false,
+      summary: isEn
+        ? 'New patient file: Tech/ATP confirms file opening, allergies, prior pharmacy transfer and DSQ profile; no vitals or labs needed.'
+        : 'Nouveau dossier : Tech/ATP valide ouverture, allergies, transfert de pharmacie et profil DSQ ; aucun signe vital ni bilan requis.',
+      suggestedVitals: [],
+      suggestedLabs: [],
+      rationale: isEn
+        ? 'No acute clinical concern or red flag: administrative and global-profile verification only.'
+        : 'Aucun motif clinique aigu ni drapeau rouge : vérification administrative et du profil global seulement.',
+    };
+  }
+
+  const summary = needsCollection
+    ? (isEn
+        ? `Targeted data collection recommended (${[...uniqueVitals, ...uniqueLabs].slice(0, 3).join('; ')}).`
+        : `Collecte ciblée recommandée avant validation pharmacien (${[...uniqueVitals, ...uniqueLabs].slice(0, 3).join(' ; ')}).`)
+    : (isEn
+        ? 'No vital signs or lab panel needed upfront: confirm allergies, weight PRN and DSQ profile.'
+        : 'Aucun signe vital ni bilan de laboratoire indispensable d’emblée : valider allergies, poids au besoin et DSQ avant transfert au pharmacien.');
+  const rationale = needsCollection
+    ? (isEn
+        ? 'These parameters support triage, renal dosing safety and pharmacist assessment.'
+        : 'Ces paramètres orientent rapidement le triage, l’ajustement sécuritaire selon la fonction rénale et l’évaluation du pharmacien.')
+    : (isEn
+        ? 'Routine or preventive presentation not requiring systematic technical measurements without red flags.'
+        : 'Motif courant ou préventif ne requérant pas de mesure technique systématique sans drapeau rouge.');
+
+  return {
+    ok: true,
+    source: 'protocol-local',
+    needsCollection,
+    summary,
+    suggestedVitals: uniqueVitals,
+    suggestedLabs: uniqueLabs,
+    rationale,
+  };
+}
+
 function deterministicAnalysis(scrubbed, topic, signals, candidateRefs, aqppCandidates = [], dkgCitations = []) {
   const isEn = scrubbed.locale === 'en';
   const hasRedFlag = signals.redFlagsPresent.length > 0;
@@ -1768,6 +1848,7 @@ function deterministicAnalysis(scrubbed, topic, signals, candidateRefs, aqppCand
     },
     references: routineNewFile ? [] : verifyCatalogReferences([], candidateRefs, scrubbed.motif, dkgCitations),
     relevantCalculators,
+    techGuidance: buildCompactTechGuidance(scrubbed, topic, routineNewFile),
   };
 }
 
@@ -1926,8 +2007,8 @@ export async function analyzeConsultation(input = {}, { env = null, userAi = nul
   }));
 
   let systemPrompt = scrubbed.locale === 'en'
-    ? 'You assist a Quebec community pharmacist. From de-identified clinical facts, optional images, closed `catalogCandidates` and `aqppCandidates`, output STRICT JSON ONLY: patientSummary (concise string), decisionRapide ({ triage: "pharmacy-treatable"|"further-assessment"|"medical-referral"|"emergency-911", headline (<=85 chars), rationale (1-2 crisp sentences, <=160 chars), attentionPoints (max 3 short strings) }), claimability ({ status: "potentially-claimable"|"verify-criteria"|"non-claimable", rule, title, rationale (<=200 chars), conditionsToVerify (max 3 strings), combinableHint (optional short string) }), planRapide (3-4 short items { id, category, label (<=105 chars), detail (<=95 chars) }), explainer ({ factsUsed, reasoningSteps, missingInfo }), relevantCalculators (array selecting ONLY warranted clinical calculators from ["bmi","clcr","egfr","frs"] — return [] for simple acute minor ailments like sore throat, cold, mild allergy, mild rash or routine new file with no chronic/renal/CV indication), extractedVitals ([{ kind: "blood-pressure"|"glycemia"|"heart-rate"|"temperature", sbp, dbp, pulse, glucose, measuredOn, note }]), extractedLabs ([{ key, name, value, unit, date }]), extractedBiometrics ({ weightKg, heightCm }), references ([{ id, whyRelevant }] choosing ONLY ids from catalogCandidates).'
-    : 'Tu assistes un pharmacien communautaire au Québec (INESSS / OPQ / PL 67 / RAMQ). Tu reçois UNIQUEMENT des faits dépersonnalisés, des images optionnelles, `catalogCandidates` (Boîte à outils) et `aqppCandidates` (règles PL 67 / RAMQ). Sois TRÈS CONCIS dans Décision rapide. Réponds UNIQUEMENT en JSON valide : patientSummary (court résumé), decisionRapide ({ triage: "pharmacy-treatable"|"further-assessment"|"medical-referral"|"emergency-911", headline (max 85 car.), rationale (1-2 phrases courtes max 160 car.), attentionPoints (max 3 points brefs) }), claimability ({ status: "potentially-claimable"|"verify-criteria"|"non-claimable", rule (ex. "Règle 30"), title, rationale (max 200 car.), conditionsToVerify (max 3 conditions brèves), combinableHint (facultatif, court) }), planRapide (3 à 4 actions { id, category, label (max 105 car.), detail (max 95 car.) }), explainer ({ factsUsed, reasoningSteps, missingInfo }), relevantCalculators (liste contenant UNIQUEMENT les calculateurs cliniquement pertinents parmi ["bmi","clcr","egfr","frs"] — retourne [] pour une condition mineure aiguë simple comme mal de gorge, rhume, allergie bénigne ou nouveau dossier de routine sans contexte rénal/cardio/poids), extractedVitals ([{ kind: "blood-pressure"|"glycemia"|"heart-rate"|"temperature", sbp, dbp, pulse, glucose, measuredOn, note }]), extractedLabs ([{ key, name, value, unit, date }]), extractedBiometrics ({ weightKg, heightCm }), references ([{ id, whyRelevant }] en choisissant UNIQUEMENT des `id` de catalogCandidates).';
+    ? 'You assist a Quebec community pharmacist. From de-identified clinical facts, optional images, closed `catalogCandidates` and `aqppCandidates`, output STRICT JSON ONLY: patientSummary (concise string), decisionRapide ({ triage: "pharmacy-treatable"|"further-assessment"|"medical-referral"|"emergency-911", headline (<=85 chars), rationale (1-2 crisp sentences, <=160 chars), attentionPoints (max 3 short strings) }), claimability ({ status: "potentially-claimable"|"verify-criteria"|"non-claimable", rule, title, rationale (<=200 chars), conditionsToVerify (max 3 strings), combinableHint (optional short string) }), planRapide (3-4 short items { id, category, label (<=105 chars), detail (<=95 chars) }), explainer ({ factsUsed, reasoningSteps, missingInfo }), relevantCalculators (array selecting ONLY warranted clinical calculators from ["bmi","clcr","egfr","frs"] — return [] for simple acute minor ailments like sore throat, cold, mild allergy, mild rash or routine new file with no chronic/renal/CV indication), extractedVitals ([{ kind: "blood-pressure"|"glycemia"|"heart-rate"|"temperature", sbp, dbp, pulse, glucose, measuredOn, note }]), extractedLabs ([{ key, name, value, unit, date }]), extractedBiometrics ({ weightKg, heightCm }), references ([{ id, whyRelevant }] choosing ONLY ids from catalogCandidates). For claimability, give ONLY brief motif-specific criteria without unrelated drug examples or lists of irrelevant exceptions.'
+    : 'Tu assistes un pharmacien communautaire au Québec (INESSS / OPQ / PL 67 / RAMQ). Tu reçois UNIQUEMENT des faits dépersonnalisés, des images optionnelles, `catalogCandidates` (Boîte à outils) et `aqppCandidates` (règles PL 67 / RAMQ). Sois TRÈS CONCIS dans Décision rapide. Réponds UNIQUEMENT en JSON valide : patientSummary (court résumé), decisionRapide ({ triage: "pharmacy-treatable"|"further-assessment"|"medical-referral"|"emergency-911", headline (max 85 car.), rationale (1-2 phrases courtes max 160 car.), attentionPoints (max 3 points brefs) }), claimability ({ status: "potentially-claimable"|"verify-criteria"|"non-claimable", rule (ex. "Règle 30"), title, rationale (max 200 car.), conditionsToVerify (max 3 conditions brèves), combinableHint (facultatif, court) }), planRapide (3 à 4 actions { id, category, label (max 105 car.), detail (max 95 car.) }), explainer ({ factsUsed, reasoningSteps, missingInfo }), relevantCalculators (liste contenant UNIQUEMENT les calculateurs cliniquement pertinents parmi ["bmi","clcr","egfr","frs"] — retourne [] pour une condition mineure aiguë simple comme mal de gorge, rhume, allergie bénigne ou nouveau dossier de routine sans contexte rénal/cardio/poids), extractedVitals ([{ kind: "blood-pressure"|"glycemia"|"heart-rate"|"temperature", sbp, dbp, pulse, glucose, measuredOn, note }]), extractedLabs ([{ key, name, value, unit, date }]), extractedBiometrics ({ weightKg, heightCm }), references ([{ id, whyRelevant }] en choisissant UNIQUEMENT des `id` de catalogCandidates). Pour claimability, donne UNIQUEMENT les critères brefs propres au motif sans exemples sans rapport ni liste d’autres exceptions.';
 
   if (scrubbed.category === 'nouveau-dossier') {
     systemPrompt += scrubbed.locale === 'en'
@@ -2030,7 +2111,7 @@ export async function analyzeConsultation(input = {}, { env = null, userAi = nul
     reasoningEffort: effortRes.effort,
     reasoningReasons: effortRes.reasons,
     fetchImpl,
-    maxTokens: 3200,
+    maxTokens: 2400,
     messages: [
       { role: 'system', content: systemPrompt },
       { role: 'user', content: userContent },
@@ -2138,6 +2219,7 @@ export async function analyzeConsultation(input = {}, { env = null, userAi = nul
         : (Array.isArray(aiReply.relevantCalculators)
             ? AI_CALCULATOR_IDS.filter((id) => aiReply.relevantCalculators.map((v) => String(v ?? '').trim().toLowerCase()).filter((v) => AI_CALCULATOR_SET.has(v)).includes(id))
             : fallback.relevantCalculators),
+      techGuidance: fallback.techGuidance,
       ...extraction,
       ...visionBlockedFields,
       ...(dkgContext?.knowledgeMeta ? { knowledgeMeta: dkgContext.knowledgeMeta } : {}),

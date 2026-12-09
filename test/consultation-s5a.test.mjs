@@ -505,6 +505,16 @@ test('changing intake locale preserves both allergy choices and the detail field
     state.locale = locale;
     state.copy = copy[locale];
     attach();
+    assert.equal(choice.value, '', locale);
+    assert.equal(input.hidden, true, locale);
+    assert.equal(state.privateAnswers.allergies, undefined, locale);
+  }
+  choice.value = 'none';
+  choice.change();
+  for (const locale of LOCALES) {
+    state.locale = locale;
+    state.copy = copy[locale];
+    attach();
     assert.equal(choice.value, 'none', locale);
     assert.equal(input.hidden, true, locale);
     assert.equal(state.privateAnswers.allergies, copy[locale].allergyNone, locale);
@@ -1737,7 +1747,7 @@ test('a COU category preview shows its localized motif and the relay ai-translat
   assert.equal(translated.targetLocale, 'en');
   assert.equal(translated.dynamicQa[0].question, 'How long ago did the unprotected intercourse (or contraceptive failure) occur?');
   assert.equal(translated.dynamicQa[0].answer, 'No');
-  assert.equal(translated.clinicalTexts.intolerances, 'Aucune intolérance connue');
+  assert.equal(translated.clinicalTexts.intolerances, 'None');
 
   const badLocale = await send('/relay/v1/handoff/ai-translate', { sourceLocale: 'fr', targetLocale: 'de' });
   assert.equal(badLocale.status, 400);

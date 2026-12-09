@@ -57,8 +57,7 @@ const ACT_LABELS = {
 const PROGRESS_STEPS = [
   { id: 'patient_form', label: 'Formulaire patient', target: 'section-patient-form' },
   { id: 'tech_confirmed', label: 'Tech / ATP', target: 'section-tech-intake' },
-  { id: 'pharmacist_eval', label: 'Pharmacien', target: 'section-pharmacist-eval' },
-  { id: 'intervention', label: 'Intervention', target: 'section-intervention' },
+  { id: 'intervention', label: 'Intervention pharmacien', target: 'section-pharmacist-eval' },
   { id: 'follow_up', label: 'Suivi', target: 'section-followups' },
   { id: 'completed', label: 'Terminé', target: 'section-followups' },
 ];
@@ -493,6 +492,7 @@ let selectedCase = null;
 let selectedCaseDefinition = null;
 const caseTranslationCache = new Map();
 const caseTranslationInflight = new Map();
+const caseAnalysisCache = new Map();
 let busy = false;
 let allCases = [];
 let allFollowUps = [];
@@ -501,6 +501,7 @@ let monthCursor = new Date();
 let selectedSlotStartsAt = 0;
 let caseUrgencyFilter = 'all';
 let activeLabPanel = null;
+let activeCollecteTab = 'general';
 let techCompDraft = {};
 let techCompTimer = null;
 let techCompDirty = false;
@@ -549,9 +550,12 @@ let incomingPollTimer = null;
 let incomingToastTimer = null;
 let incomingVisibilityBound = false;
 let currentAiAnalysis = null;
-let currentAiPlanItems = [];
 let currentAiCaseId = '';
 let currentAiRequestSeq = 0;
+let caseOpenSeq = 0;
+let techGuidanceSeq = 0;
+let activeCaseAbortController = null;
+let activeSpeechRecognition = null;
 let toolboxCatalog = null;
 let toolboxModule = null;
 let toolboxActiveCategory = 'all';
@@ -772,7 +776,7 @@ const validIsoDate = (value) => (typeof isValidIsoDate === 'function'
   ? isValidIsoDate(value)
   : /^\d{4}-\d{2}-\d{2}$/.test(String(value ?? '')));
 const normSearch = (value) => String(value ?? '').normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().trim();
-const NONE_PATTERNS = /^(aucune?|aucune\s+(allergie|intolerance)\s+connue|aucun\s+connu|none|no\s+known.*|non|nil|ras|sans|s\/o|n\/?a)$/i;
+const NONE_PATTERNS = /^(aucune?|aucune\s+(allergie|intolerance)\s+connue|aucun\s+connu|none|no\s+known.*|non|nil|ras|sans|s\/o|n\/?a|khong(?:\s+(?:co(?:\s+(?:di\s+ung|khong\s+dung\s+nap|bat\s+dung\s+nap))?|biet|di\s+ung))?|οχι|sin\b.*|ningun[oa]?|nessun[oa]?|无|無)$/i;
 const isNoneAnswerText = (value) => NONE_PATTERNS.test(normSearch(value));
 const updatedMs = (item) => {
   const time = new Date(item?.updatedAt ?? item?.createdAt ?? 0).getTime();
@@ -1723,16 +1727,16 @@ function renderCaseWorkflow(reply) {
   const auto = {
     patient_form: true,
     tech_confirmed: Boolean(overrides.tech_confirmed || reply?.approach === 'assisted'),
-    pharmacist_eval: Boolean(overrides.pharmacist_eval || reply?.status === 'callback' || reply?.status === 'done'),
-    // Legacy `documentation` progress is consolidated into the intervention step.
-    intervention: Boolean(overrides.intervention || clinical.intervention?.summary || clinical.intervention?.patientSummary
-      || documentationDone || (reply?.notes?.length ?? 0) > 0),
+    intervention: Boolean(overrides.intervention || overrides.pharmacist_eval || clinical.intervention?.summary || clinical.intervention?.patientSummary
+      || documentationDone || (reply?.notes?.length ?? 0) > 0 || reply?.status === 'callback' || reply?.status === 'done'),
     follow_up: Boolean(overrides.follow_up || clinical.noFollowUpRequired === true || allFollowUps.some((f) => f.caseId === selected)),
     completed: reply?.status === 'done' || Boolean(overrides.completed),
   };
   const states = PROGRESS_STEPS.map((step) => ({
     ...step,
-    done: typeof overrides[step.id] === 'boolean' ? overrides[step.id] : auto[step.id],
+    done: step.id === 'intervention'
+      ? (typeof overrides.intervention === 'boolean' ? overrides.intervention : auto.intervention)
+      : (typeof overrides[step.id] === 'boolean' ? overrides[step.id] : auto[step.id]),
   }));
   const firstPending = states.findIndex((step) => !step.done);
   states.forEach((step, index) => {
@@ -1777,10 +1781,25 @@ function effectiveTechComplements(reply = selectedCase) {
   return { ...(reply?.clinical?.techComplements ?? {}), ...techCompDraft };
 }
 
+function setCollecteTab(tab = 'general') {
+  const normalized = ['general', 'vitals', 'labs'].includes(tab) ? tab : 'general';
+  activeCollecteTab = normalized;
+  for (const key of ['general', 'vitals', 'labs']) {
+    const btn = $(`collecte-tab-${key}`);
+    const pane = $(`tech-collecte-pane-${key}`);
+    const active = key === normalized;
+    if (btn) btn.setAttribute('aria-selected', String(active));
+    if (pane) pane.hidden = !active;
+  }
+}
+
 function techCompState(item, reply = selectedCase) {
   const merged = effectiveTechComplements(reply);
+  const tr = reply?.id ? (caseTranslationCache.get(caseTranslationKey(reply.id, dashLang())) ?? null) : null;
   if (item.type === 'text') {
-    const raw = Object.hasOwn(merged, item.key) ? merged[item.key] : item.fromForm(reply?.form);
+    const raw = Object.hasOwn(merged, item.key)
+      ? merged[item.key]
+      : (tr?.clinicalTexts?.[item.key] || item.fromForm(reply?.form));
     const trimmed = String(raw ?? '').trim();
     if (!trimmed) {
       if (techExpandedDetail.has(item.key)) return { value: 'yes', detail: '' };
@@ -1794,7 +1813,9 @@ function techCompState(item, reply = selectedCase) {
     ? (['yes', 'no', 'former'].includes(val) ? val : null)
     : (val === 'yes' || val === 'no' ? val : null);
   const detail = item.detailKey
-    ? String(Object.hasOwn(merged, item.detailKey) ? (merged[item.detailKey] ?? '') : (item.detailFromForm?.(reply?.form) ?? ''))
+    ? String(Object.hasOwn(merged, item.detailKey)
+        ? (merged[item.detailKey] ?? '')
+        : (tr?.clinicalTexts?.[item.detailKey] || item.detailFromForm?.(reply?.form) || ''))
     : '';
   return { value: normalized, detail };
 }
@@ -1831,21 +1852,22 @@ function renderTechValidationAlerts(reply = selectedCase) {
   box.hidden = !needsId && missing.length === 0;
 }
 
-function syncTechBiometricsDetails(reply = selectedCase, { resetOpen = false } = {}) {
-  const details = $('tech-biometrics-details');
+function syncTechBiometricsDetails(reply = selectedCase, _opts = {}) {
   const summary = $('tech-biometrics-summary');
-  if (!details || !reply) return;
+  const status = $('tech-bio-status');
+  if (!reply) return;
   const clinical = reply.clinical ?? {};
   const identity = reply.form?.identity ?? {};
   const w = bioWeightKg('tech-weight') ?? clinical.techBiometrics?.weightKg ?? identity.weightKg ?? null;
   const h = bioHeightCm('tech-height') ?? clinical.techBiometrics?.heightCm ?? identity.heightCm ?? null;
   const hasBoth = Boolean(w && h);
-  // Biométrie stays compact by default; the user opens it explicitly when needed.
-  if (resetOpen) details.open = false;
   if (summary) {
     summary.textContent = hasBoth
-      ? `Biométrie — ${w} kg · ${h} cm (modifier)`
+      ? `Biométrie — ${w} kg · ${h} cm`
       : 'Biométrie (Poids / Taille — à compléter)';
+  }
+  if (status) {
+    status.textContent = hasBoth ? 'Complet' : 'À compléter';
   }
 }
 
@@ -1854,11 +1876,16 @@ function syncTechComplementsDetails(reply = selectedCase) {
   const summary = $('tech-complements-summary');
   if (!details || !reply) return;
   const anyMissing = TECH_COMPLEMENT_ITEMS.some((item) => techCompState(item, reply).value === null);
-  details.open = anyMissing;
+  const clinical = reply.clinical ?? {};
+  const identity = reply.form?.identity ?? {};
+  const hasW = Boolean(bioWeightKg('tech-weight') ?? clinical.techBiometrics?.weightKg ?? identity.weightKg);
+  const hasH = Boolean(bioHeightCm('tech-height') ?? clinical.techBiometrics?.heightCm ?? identity.heightCm);
+  const bioMissing = !hasW || !hasH;
+  details.open = anyMissing || bioMissing;
   if (summary) {
-    summary.textContent = anyMissing
-      ? 'Vérifications cliniques (à compléter)'
-      : 'Vérifications cliniques (complet)';
+    summary.textContent = (anyMissing || bioMissing)
+      ? 'Collecte de données (à compléter)'
+      : 'Collecte de données (complet)';
   }
 }
 
@@ -1913,6 +1940,9 @@ function renderTechComplements(reply = selectedCase) {
     const state = techCompState(item, reply);
     const wrap = el('div', 'collecte-item');
     wrap.dataset.techCompKey = item.key;
+    if (item.key === 'allergies' || item.key === 'intolerances') {
+      wrap.dataset.safety = item.key;
+    }
     wrap.append(el('span', '', item.label));
 
     const btns = el('div', 'collecte-btns');
@@ -2109,16 +2139,13 @@ function makeCalcCardElement(card, treatedChecked, frsAcked = false) {
 }
 
 function renderCalcScores(reply = selectedCase) {
+  const wrap = $('calc-scores-wrap');
   const host = $('calc-scores-grid');
   if (!host) return;
-  const optHost = $('calc-optional-grid');
-  const optDetails = $('calc-optional-details');
-  const optSummary = $('calc-optional-summary');
   const heading = $('calc-scores-heading');
   const treatedChecked = reply?.clinical?.evaluation?.treatedHta === true;
   const frsAcked = reply?.clinical?.evaluation?.frsModelAcknowledged === true;
   host.replaceChildren();
-  optHost?.replaceChildren?.();
   const metrics = metricsFor(reply);
   const format = (value, unit) => (value === null || value === undefined || value === '' ? 'Non disponible' : `${value}${unit ? ` ${unit}` : ''}`);
   const egfr = metrics?.egfrCkdEpi?.value;
@@ -2146,18 +2173,37 @@ function renderCalcScores(reply = selectedCase) {
       shortLabel: 'IMC',
       label: 'IMC (BMI)',
       value: format(bmi?.value, 'kg/m²'),
+      available: bmi?.value !== null && bmi?.value !== undefined,
       short: bmiCategory ?? 'À compléter',
       info: bmiIsPediatric
         ? 'Courbe de croissance pédiatrique requise (< 18 ans) — seuils adultes OMS non applicables.'
         : (bmiCategory ? `Catégorie : ${bmiCategory} (poids/taille²).` : 'Requis : poids et taille.'),
     },
-    clcr: { id: 'clcr', shortLabel: 'ClCr', label: 'ClCr (Cockcroft-Gault)', value: format(metrics?.clcr?.value, 'mL/min'), short: metrics?.clcrAdjusted?.value ? `Ajustée ${metrics.clcrAdjusted.value}` : (metrics?.clcr?.value ? 'Adulte' : 'À compléter'), info: clcrNote },
-    egfr: { id: 'egfr', shortLabel: 'DFGe', label: 'DFG / DFGe', value: format(egfr ?? labDfge, 'mL/min/1,73m²'), short: ckdStage ? `Stade ${ckdStage}` : (egfr || labDfge ? 'Calculé' : 'À compléter'), info: dfgParts.join(' · ') },
+    clcr: {
+      id: 'clcr',
+      shortLabel: 'ClCr',
+      label: 'ClCr (Cockcroft-Gault)',
+      value: format(metrics?.clcr?.value, 'mL/min'),
+      available: metrics?.clcr?.value !== null && metrics?.clcr?.value !== undefined,
+      short: metrics?.clcrAdjusted?.value ? `Ajustée ${metrics.clcrAdjusted.value}` : (metrics?.clcr?.value ? 'Adulte' : 'À compléter'),
+      info: clcrNote,
+    },
+    egfr: {
+      id: 'egfr',
+      shortLabel: 'DFGe',
+      label: 'DFG / DFGe',
+      value: format(egfr ?? labDfge, 'mL/min/1,73m²'),
+      available: (egfr ?? labDfge) !== null && (egfr ?? labDfge) !== undefined,
+      short: ckdStage ? `Stade ${ckdStage}` : (egfr || labDfge ? 'Calculé' : 'À compléter'),
+      info: dfgParts.join(' · '),
+    },
     frs: {
       id: 'frs',
       shortLabel: 'FRS 10 ans (CHD)',
       label: 'FRS 10 ans (CHD)',
       value: format(metrics?.frs?.score, '%'),
+      available: metrics?.frs?.score !== null && metrics?.frs?.score !== undefined,
+      onlyMissingAck: metrics?.frs?.missing?.length === 1 && metrics.frs.missing[0] === 'model-not-acknowledged',
       short: frsCategoryLabel
         ? `${frsCategoryLabel} · CHD non validé`
         : (metrics?.frs?.missing?.includes('model-not-acknowledged') ? 'Confirmation requise' : 'Données manquantes'),
@@ -2167,9 +2213,10 @@ function renderCalcScores(reply = selectedCase) {
     },
   };
 
+  const weightDosingCards = [];
   const secondaryCards = [];
   if (metrics?.ibw?.value) {
-    secondaryCards.push({
+    weightDosingCards.push({
       label: 'Poids idéal (Devine)',
       value: format(metrics.ibw.value, 'kg'),
       short: metrics.ibw.adjBwKg ? `Ajusté ${metrics.ibw.adjBwKg} kg` : 'Devine',
@@ -2177,7 +2224,7 @@ function renderCalcScores(reply = selectedCase) {
     });
   }
   if (metrics?.bsa?.value) {
-    secondaryCards.push({ label: 'Surface corporelle', value: format(metrics.bsa.value, 'm²'), short: 'Mosteller', info: 'Surface corporelle calculée par formule de Mosteller.' });
+    weightDosingCards.push({ label: 'Surface corporelle', value: format(metrics.bsa.value, 'm²'), short: 'Mosteller', info: 'Surface corporelle calculée par formule de Mosteller.' });
   }
   if (metrics?.nonHdl?.value !== null && metrics?.nonHdl?.value !== undefined) {
     secondaryCards.push({
@@ -2226,34 +2273,30 @@ function renderCalcScores(reply = selectedCase) {
     ? inferRelevantCalculators({ form: reply?.form ?? {}, clinical: effectiveClinical, metrics, aiRelevantCalculators: aiRelevant })
     : { visible: ['bmi', 'clcr', 'egfr', 'frs'], optional: [] };
 
+  const visibleCoreIds = new Set(relevance.visible ?? []);
+  const orderedIds = [...new Set([...(relevance.visible ?? []), ...(relevance.optional ?? [])])];
+  const visibleCore = orderedIds
+    .map((id) => coreById[id])
+    .filter((card) => {
+      if (!card) return false;
+      if (card.available) return visibleCoreIds.has(card.id) || secondaryCards.length > 0 || (Array.isArray(reply?.followUps) && reply.followUps.length > 0);
+      return card.id === 'frs' && visibleCoreIds.has('frs') && card.onlyMissingAck;
+    });
+  const includeWeightDosing = visibleCore.length > 0 || secondaryCards.length > 0;
   const visibleCards = [
-    ...relevance.visible.map((id) => coreById[id]).filter(Boolean),
+    ...visibleCore,
+    ...(includeWeightDosing ? weightDosingCards : []),
     ...secondaryCards,
   ];
-  const optionalCards = relevance.optional.map((id) => coreById[id]).filter(Boolean);
 
   for (const card of visibleCards) {
     host.append(makeCalcCardElement(card, treatedChecked, frsAcked));
-  }
-  if (optHost) {
-    for (const card of optionalCards) {
-      optHost.append(makeCalcCardElement(card, treatedChecked, frsAcked));
-    }
   }
 
   const hasVisible = visibleCards.length > 0;
   if (heading) heading.hidden = !hasVisible;
   host.hidden = !hasVisible;
-  if (optDetails) {
-    optDetails.hidden = optionalCards.length === 0;
-    if (!hasVisible) optDetails.open = false;
-    if (optSummary) {
-      const names = optionalCards.map((c) => c.shortLabel).join(', ');
-      optSummary.textContent = hasVisible
-        ? `Autres calculateurs (${names})`
-        : `Calculateurs cliniques (${names || 'optionnels'} — non requis pour ce motif)`;
-    }
-  }
+  if (wrap) wrap.hidden = !hasVisible;
 }
 
 function renderMetricsPreview(reply = selectedCase) {
@@ -2265,7 +2308,11 @@ function renderMetricsPreview(reply = selectedCase) {
 // ---- technician collection: vitals, labs ------------------------------------------------------
 function renderVitals(vitals = []) {
   const host = $('vitals-list');
-  text('vital-count-badge', vitals.length ? `(${vitals.length})` : '');
+  const badge = $('collecte-vitals-count');
+  if (badge) {
+    badge.textContent = vitals.length ? String(vitals.length) : '';
+    badge.hidden = !vitals.length;
+  }
   if (!host) return;
   host.replaceChildren();
   if (!vitals.length) {
@@ -2325,8 +2372,10 @@ function updateLabPanelCounts() {
 }
 
 function renderLabs(labs = []) {
-  if ($('tech-labs-summary-label')) {
-    $('tech-labs-summary-label').textContent = labs.length ? `Laboratoires (${labs.length})` : 'Laboratoires';
+  const badge = $('collecte-labs-count');
+  if (badge) {
+    badge.textContent = labs.length ? String(labs.length) : '';
+    badge.hidden = !labs.length;
   }
   const host = $('labs-list');
   if (!host) return;
@@ -2882,7 +2931,7 @@ function scrubClientExtraForAi(extra = {}, identity = {}) {
   return scrubbed;
 }
 
-async function callZeroPiiAssist(mode, extra = {}, caseObj = selectedCase) {
+async function callZeroPiiAssist(mode, extra = {}, caseObj = selectedCase, { signal = activeCaseAbortController?.signal } = {}) {
   if (!caseObj && !Object.keys(extra).length) return null;
   const identity = caseObj?.form?.identity ?? {};
   const rawClar = ($('pharmacist-clarification')?.value ?? caseObj?.clinical?.pharmacistClarification ?? '').trim();
@@ -2899,7 +2948,7 @@ async function callZeroPiiAssist(mode, extra = {}, caseObj = selectedCase) {
       pharmacistClarification: clar,
       metrics: metricsFor(caseObj),
       ...safeExtra,
-    }, { headers: { ...byokHeaders, ...croppedHeaders } });
+    }, { headers: { ...byokHeaders, ...croppedHeaders }, ...(signal ? { signal } : {}) });
     if (reply?.ok) return reply;
   }
   if (typeof fetch !== 'function') return null;
@@ -2909,17 +2958,21 @@ async function callZeroPiiAssist(mode, extra = {}, caseObj = selectedCase) {
       method: 'POST',
       headers: { 'content-type': 'application/json', ...byokHeaders, ...croppedHeaders },
       cache: 'no-store',
+      ...(signal ? { signal } : {}),
       body: JSON.stringify({ ...base, mode, metrics: metricsFor(caseObj), ...safeExtra }),
     });
     if (resp.ok) return await resp.json();
-  } catch { /* fallback null */ }
+  } catch (err) {
+    if (err?.name === 'AbortError') return null;
+  }
   return null;
 }
 
-function renderTechGuidance(reply) {
+function renderTechGuidance(reply, caseId = selected) {
   const box = $('tech-ai-guidance');
   const chips = $('tech-ai-guidance-chips');
   if (!box) return;
+  if (caseId && selected !== caseId) return;
   if (!reply?.ok) {
     box.hidden = true;
     return;
@@ -2950,8 +3003,11 @@ function renderTechGuidance(reply) {
 async function requestTechGuidanceForSelected(caseObj = selectedCase) {
   if (!caseObj || !$('tech-ai-guidance')) return;
   const caseId = selected;
-  const reply = await callZeroPiiAssist('tech-guidance', {}, caseObj);
-  if (selected === caseId && reply?.ok) renderTechGuidance(reply);
+  const seq = ++techGuidanceSeq;
+  const openSeq = caseOpenSeq;
+  const reply = await callZeroPiiAssist('tech-guidance', {}, caseObj, { signal: activeCaseAbortController?.signal });
+  if (selected !== caseId || seq !== techGuidanceSeq || openSeq !== caseOpenSeq) return;
+  if (reply?.ok) renderTechGuidance(reply, caseId);
 }
 
 // ---- capture dropzones: paste / drag-drop / file import + AI ingestion ------------------------
@@ -3294,7 +3350,8 @@ function formatEvaluationDraft(reply) {
   return lines.join('\n');
 }
 
-async function applyAiExtractedClinical(reply, messageId = 'tech-message') {
+async function applyAiExtractedClinical(reply, messageId = 'tech-message', caseId = selected, openSeq = caseOpenSeq) {
+  if (caseId && (selected !== caseId || openSeq !== caseOpenSeq)) return false;
   const patch = buildAiClinicalPatch(reply);
   if (!patch) {
     renderVitals(Array.isArray(selectedCase?.clinical?.vitals) ? selectedCase.clinical.vitals : []);
@@ -3303,6 +3360,7 @@ async function applyAiExtractedClinical(reply, messageId = 'tech-message') {
     return false;
   }
   await clinicalFetch(patch, messageId, { quiet: true });
+  if (caseId && (selected !== caseId || openSeq !== caseOpenSeq)) return false;
   const bio = patch.techBiometrics;
   if (bio) {
     if (bio.weightKg !== undefined && $('tech-weight')) {
@@ -3320,7 +3378,8 @@ async function applyAiExtractedClinical(reply, messageId = 'tech-message') {
       };
     }
     refreshBioPreviews();
-    syncTechBiometricsDetails(selectedCase, { resetOpen: false });
+    syncTechBiometricsDetails(selectedCase);
+    syncTechComplementsDetails(selectedCase);
     renderTechValidationAlerts(selectedCase);
   }
   renderVitals(Array.isArray(selectedCase?.clinical?.vitals) ? selectedCase.clinical.vitals : []);
@@ -3332,8 +3391,10 @@ async function applyAiExtractedClinical(reply, messageId = 'tech-message') {
 
 async function persistCaseNote(note) {
   if (!selected || !String(note ?? '').trim()) return null;
-  const reply = await api('pharmacy-case-meta', { id: selected, note });
-  if (reply?.ok) {
+  const caseId = selected;
+  const openSeq = caseOpenSeq;
+  const reply = await api('pharmacy-case-meta', { id: caseId, note });
+  if (reply?.ok && selected === caseId && openSeq === caseOpenSeq) {
     const notes = reply.notes ?? selectedCase?.notes ?? [];
     if (selectedCase) selectedCase = { ...selectedCase, notes };
     renderCaseNotes(notes);
@@ -3357,18 +3418,20 @@ async function ingestCaseData() {
     }
   }
   const caseId = selected;
+  const openSeq = caseOpenSeq;
   text(statusId, 'Analyse des données en cours…');
   const reply = await callZeroPiiAssist('ingest-data', {
     role: 'tech',
     text: note,
     images,
     ...(images.length > 0 ? { imagesDeidentifiedConfirmed: true } : {}),
-  }, selectedCase);
-  if (selected !== caseId) return;
+  }, selectedCase, { signal: activeCaseAbortController?.signal });
+  if (selected !== caseId || openSeq !== caseOpenSeq) return;
   if (!reply?.ok) {
     // Preserve the previous plain-note behaviour when the AI ingestion endpoint is unavailable.
     if (note) {
       const saved = await persistCaseNote(note);
+      if (selected !== caseId || openSeq !== caseOpenSeq) return;
       if (saved?.ok) {
         if ($('case-note-input')) $('case-note-input').value = '';
         clearCaptureImages('tech');
@@ -3381,18 +3444,20 @@ async function ingestCaseData() {
   }
   const summary = String(reply.summaryNote ?? '').trim();
   if (summary) await persistCaseNote(summary);
+  if (selected !== caseId || openSeq !== caseOpenSeq) return;
   if (note && !summary) await persistCaseNote(note);
-  await applyAiExtractedClinical(reply, statusId);
+  if (selected !== caseId || openSeq !== caseOpenSeq) return;
+  await applyAiExtractedClinical(reply, statusId, caseId, openSeq);
+  if (selected !== caseId || openSeq !== caseOpenSeq) return;
   if ($('case-note-input')) $('case-note-input').value = '';
   clearCaptureImages('tech');
   renderVitals(Array.isArray(selectedCase?.clinical?.vitals) ? selectedCase.clinical.vitals : []);
   renderLabs(Array.isArray(selectedCase?.clinical?.labs) ? selectedCase.clinical.labs : []);
   renderCalcScores(selectedCase);
   renderTechValidationAlerts(selectedCase);
-  text(statusId, 'Données ajoutées.');
+  syncTechComplementsDetails(selectedCase);
+  text(statusId, 'Données ajoutées — cliquez sur « Actualiser IA » si besoin.');
   result('Données cliniques ajoutées.');
-  void requestTechGuidanceForSelected(selectedCase);
-  void requestAiAnalysisForSelected();
 }
 
 async function saveEvaluation() {
@@ -3456,10 +3521,20 @@ async function saveIntervention() {
   if (selectedCase && selected === caseId) {
     selectedCase = {
       ...selectedCase,
+      clinical: {
+        ...(selectedCase.clinical ?? {}),
+        intervention: {
+          ...(selectedCase.clinical?.intervention ?? {}),
+          actType,
+          summary: selectedCase?.clinical?.intervention?.summary ?? '',
+          patientSummary: $('intervention-patient-summary')?.value ?? '',
+        },
+      },
       workflowSteps: { ...(selectedCase.workflowSteps ?? {}), pharmacist_eval: true, intervention: true },
     };
   }
   renderCaseWorkflow(selectedCase);
+  syncPatientSummaryBadge(selectedCase);
   if ($('ai-brief-preview')) {
     $('ai-brief-preview').textContent = reply.aiBriefText ?? selectedCase?.aiBriefText ?? '';
   }
@@ -3498,10 +3573,20 @@ async function validateNewDossier() {
   if (selectedCase && selected === caseId) {
     selectedCase = {
       ...selectedCase,
+      clinical: {
+        ...(selectedCase.clinical ?? {}),
+        intervention: {
+          ...(selectedCase.clinical?.intervention ?? {}),
+          actType: 'consultation',
+          summary: 'Ouverture / validation globale de nouveau dossier complétée.',
+          patientSummary,
+        },
+      },
       workflowSteps: { ...(selectedCase.workflowSteps ?? {}), pharmacist_eval: true, intervention: true },
     };
   }
   renderCaseWorkflow(selectedCase);
+  syncPatientSummaryBadge(selectedCase);
   await loadCases();
   listCases();
   renderPatientsPanel();
@@ -4084,7 +4169,10 @@ async function copyText(value, messageId, done) {
 }
 
 const DASH_LANG_STORAGE_KEY = 'pharmasoins:lang';
-const CASE_TRANSLATION_TEXT_KEYS = ['allergies', 'intolerances', 'onset', 'location', 'quality', 'associated', 'tried', 'other', 'product'];
+const CASE_TRANSLATION_TEXT_KEYS = [
+  'allergies', 'intolerances', 'onset', 'location', 'quality', 'associated', 'tried', 'other', 'product',
+  'smokingAmount', 'vapingDetails', 'alcoholDetails', 'cannabisDetails', 'otherPharmacyDetails',
+];
 
 function normalizeDashLang(value) {
   return String(value ?? '').trim().toLowerCase() === 'en' ? 'en' : 'fr';
@@ -4179,6 +4267,11 @@ function buildCaseTranslationPayload(caseData, sourceLocale, targetLocale) {
     tried: answers.tried,
     other: answers.other,
     product: answers.product,
+    smokingAmount: complements.smokingAmount || answers.smokingAmount,
+    vapingDetails: complements.vapingDetails || answers.vapingDetails,
+    alcoholDetails: complements.alcoholDetails || answers.alcoholDetails,
+    cannabisDetails: complements.cannabisDetails || answers.cannabisDetails,
+    otherPharmacyDetails: complements.otherPharmacyDetails || answers.otherPharmacyDetails,
   };
   const clinicalTexts = {};
   for (const key of CASE_TRANSLATION_TEXT_KEYS) {
@@ -4239,7 +4332,23 @@ function normalizeCaseTranslation(response, payload) {
   };
 }
 
-async function fetchCaseTranslation(payload) {
+const TRANSLATION_SOURCE_LABELS = {
+  vi: 'Vietnamien',
+  en: 'Anglais',
+  fr: 'Français',
+  es: 'Espagnol',
+  el: 'Grec',
+  it: 'Italien',
+  'zh-Hans': 'Chinois simplifié',
+  'zh-Hant': 'Chinois traditionnel',
+  ar: 'Arabe',
+};
+
+function translationLanguageLabel(locale) {
+  return TRANSLATION_SOURCE_LABELS[locale] || String(locale || 'patient').toUpperCase();
+}
+
+async function fetchCaseTranslation(payload, signal = activeCaseAbortController?.signal) {
   let response = null;
   const byokHeaders = getByokHeaders();
   try {
@@ -4248,48 +4357,69 @@ async function fetchCaseTranslation(payload) {
         method: 'POST',
         headers: { 'content-type': 'application/json', ...byokHeaders },
         cache: 'no-store',
+        ...(signal ? { signal } : {}),
         body: JSON.stringify(payload),
       });
       if (reply?.ok) response = await reply.json();
     }
-  } catch { response = null; }
-  if ((!response || response.ok === false) && typeof handoffFetch === 'function') {
-    try { response = await handoffFetch('ai-translate', payload, { headers: byokHeaders }); } catch { response = null; }
+  } catch (err) {
+    if (err?.name === 'AbortError') return null;
+    response = null;
+  }
+  if ((!response || response.ok === false) && typeof handoffFetch === 'function' && !signal?.aborted) {
+    try { response = await handoffFetch('ai-translate', payload, { headers: byokHeaders, ...(signal ? { signal } : {}) }); } catch { response = null; }
   }
   return normalizeCaseTranslation(response, payload);
 }
 
 // Async, zero-PII translation of the immutable clinical summary only. Identifiers, photos and
 // addenda are never part of the payload; the caller re-renders only if the case and language still match.
-async function ensureCaseTranslation(caseId = selected, lang = dashLang()) {
+async function ensureCaseTranslation(caseId = selected, lang = dashLang(), openSeq = caseOpenSeq) {
   const targetLang = normalizeDashLang(lang);
-  if (!caseId || selected !== caseId || !selectedCase || !selectedCaseDefinition) return null;
+  if (!caseId || selected !== caseId || openSeq !== caseOpenSeq || !selectedCase || !selectedCaseDefinition) return null;
   const sourceLocale = caseSourceLocale(selectedCase);
   if (sourceLocale === targetLang) return null;
 
   const key = caseTranslationKey(caseId, targetLang);
   let translation = caseTranslationCache.get(key) ?? null;
   if (!translation) {
-    let pending = caseTranslationInflight.get(key);
-    if (!pending) {
-      const payload = buildCaseTranslationPayload(selectedCase, sourceLocale, targetLang);
-      pending = fetchCaseTranslation(payload)
-        .then((result) => {
-          if (result) caseTranslationCache.set(key, result);
-          return result;
-        })
-        .catch(() => null);
-      caseTranslationInflight.set(key, pending);
-      pending.finally(() => {
-        if (caseTranslationInflight.get(key) === pending) caseTranslationInflight.delete(key);
-      });
+    const banner = $('case-translation-banner');
+    const targetName = targetLang === 'en' ? 'Anglais' : 'Français';
+    if (banner) {
+      text('case-translation-banner-text', `Traduction IA du formulaire (${translationLanguageLabel(sourceLocale)} → ${targetName}) en cours…`);
+      banner.hidden = false;
     }
-    translation = await pending;
+    try {
+      let pending = caseTranslationInflight.get(key);
+      if (!pending) {
+        const payload = buildCaseTranslationPayload(selectedCase, sourceLocale, targetLang);
+        const signal = activeCaseAbortController?.signal;
+        pending = fetchCaseTranslation(payload, signal)
+          .then((result) => {
+            if (result) caseTranslationCache.set(key, result);
+            return result;
+          })
+          .catch(() => null);
+        caseTranslationInflight.set(key, pending);
+        pending.finally(() => {
+          if (caseTranslationInflight.get(key) === pending) caseTranslationInflight.delete(key);
+        });
+      }
+      translation = await pending;
+    } finally {
+      if (selected === caseId && openSeq === caseOpenSeq && $('case-translation-banner')) {
+        $('case-translation-banner').hidden = true;
+        text('case-translation-banner-text', '');
+      }
+    }
   }
   if (!translation) return null;
-  if (selected !== caseId || dashLang() !== targetLang || !selectedCase || !selectedCaseDefinition) return translation;
+  if (selected !== caseId || openSeq !== caseOpenSeq || dashLang() !== targetLang || !selectedCase || !selectedCaseDefinition) return translation;
   renderCaseSummary(selectedCase, selectedCaseDefinition, targetLang, translation);
   renderCaseAddenda(selectedCase, targetLang);
+  renderTechComplements(selectedCase);
+  syncTechComplementsDetails(selectedCase);
+  renderTechValidationAlerts(selectedCase);
   return translation;
 }
 
@@ -4384,8 +4514,201 @@ function startCaseTimer(reply = selectedCase) {
   caseTimerHandle = globalThis.setInterval?.(() => renderCaseElapsed(reply, true), 1000) ?? null;
 }
 
+function abortActiveCaseRequests() {
+  if (activeCaseAbortController) {
+    try { activeCaseAbortController.abort(); } catch { /* ignore */ }
+    activeCaseAbortController = null;
+  }
+  if (activeSpeechRecognition) {
+    try { activeSpeechRecognition.abort?.(); } catch { /* ignore */ }
+    activeSpeechRecognition = null;
+  }
+}
+
+function resetCaseAiAndTransientUi({ clearCaptures = true } = {}) {
+  currentAiRequestSeq += 1;
+  techGuidanceSeq += 1;
+  abortActiveCaseRequests();
+  currentAiAnalysis = null;
+  currentAiCaseId = '';
+  pendingAiFollowUpItems = [];
+
+  if ($('case-translation-banner')) $('case-translation-banner').hidden = true;
+  text('case-translation-banner-text', '');
+
+  if ($('tech-ai-guidance')) $('tech-ai-guidance').hidden = true;
+  text('tech-ai-guidance-summary', '');
+  text('tech-ai-guidance-rationale', '');
+  $('tech-ai-guidance-chips')?.replaceChildren?.();
+  if ($('tech-ai-guidance-chips')) $('tech-ai-guidance-chips').hidden = true;
+
+  if ($('ai-decision-card')) $('ai-decision-card').hidden = true;
+  if ($('ai-triage-pill')) {
+    $('ai-triage-pill').textContent = '';
+    delete $('ai-triage-pill').dataset.triage;
+  }
+  if ($('ai-source-badge')) {
+    $('ai-source-badge').textContent = '';
+    $('ai-source-badge').hidden = true;
+  }
+  if ($('ai-engine-meta')) $('ai-engine-meta').hidden = true;
+  text('ai-engine-meta-text', '');
+  text('ai-decision-headline', '');
+  text('ai-decision-rationale', '');
+  text('ai-panel-status', '');
+  if ($('ai-attention-box')) $('ai-attention-box').hidden = true;
+  $('ai-attention-list')?.replaceChildren?.();
+  if ($('ai-scores-box')) {
+    $('ai-scores-box').replaceChildren?.();
+    $('ai-scores-box').hidden = true;
+  }
+
+  if ($('ai-claimability-box')) $('ai-claimability-box').hidden = true;
+  if ($('ai-claimability-status-pill')) {
+    $('ai-claimability-status-pill').textContent = '';
+    delete $('ai-claimability-status-pill').dataset.claimStatus;
+  }
+  text('ai-claimability-rule', '');
+  text('ai-claimability-rationale', '');
+  if ($('ai-claimability-conditions')) {
+    $('ai-claimability-conditions').replaceChildren?.();
+    $('ai-claimability-conditions').hidden = true;
+  }
+  text('ai-claimability-disclaimer', '');
+
+  if ($('ai-references-card')) $('ai-references-card').hidden = true;
+  $('ai-references-list')?.replaceChildren?.();
+
+  if ($('ai-explainer-details')) {
+    $('ai-explainer-details').hidden = true;
+    $('ai-explainer-details').open = false;
+  }
+  for (const id of ['ai-facts-list', 'ai-reasoning-list', 'ai-missing-list']) $(id)?.replaceChildren?.();
+  if ($('ai-missing-wrap')) $('ai-missing-wrap').hidden = true;
+  text('ai-disclaimer', '');
+
+  if ($('calc-scores-wrap')) $('calc-scores-wrap').hidden = true;
+  $('calc-scores-grid')?.replaceChildren?.();
+  $('calc-frs-controls')?.remove?.();
+
+  if ($('followup-ai-box')) $('followup-ai-box').hidden = true;
+  text('followup-ai-rationale', '');
+  $('followup-ai-items')?.replaceChildren?.();
+  if ($('followup-ai-items')) $('followup-ai-items').hidden = true;
+  if ($('followup-ai-apply-btn')) $('followup-ai-apply-btn').hidden = true;
+
+  if ($('patient-summary-sync-badge')) {
+    $('patient-summary-sync-badge').hidden = true;
+    $('patient-summary-sync-badge').textContent = '';
+    delete $('patient-summary-sync-badge').dataset.syncState;
+  }
+
+  if ($('case-note-input')) $('case-note-input').value = '';
+  text('tech-ingest-status', '');
+  for (const id of ['vital-sbp', 'vital-dbp', 'vital-pulse', 'vital-glycemia', 'vital-note']) {
+    if ($(id)) $(id).value = '';
+  }
+  if ($('case-fu-nl-input')) $('case-fu-nl-input').value = '';
+  if ($('case-fu-note')) $('case-fu-note').value = '';
+  if ($('case-fu-date')) $('case-fu-date').value = '';
+  if ($('case-fu-interval')) $('case-fu-interval').value = '14';
+  if ($('case-fu-count')) $('case-fu-count').value = '1';
+  if ($('case-fu-act')) $('case-fu-act').value = 'suivi-clinique';
+  if ($('case-fu-manual-details')) $('case-fu-manual-details').open = false;
+  text('ai-brief-preview', '');
+
+  for (const btnId of [
+    'ai-analyze-btn', 'pharmacist-reanalyze-btn', 'eval-ai-generate-btn',
+    'intervention-ai-draft-btn', 'followup-ai-suggest-btn', 'case-fu-ai-plan-btn',
+  ]) {
+    if ($(btnId)) $(btnId).disabled = false;
+  }
+  if (clearCaptures) {
+    clearCaptureImages('tech');
+    clearCaptureImages('pharm');
+  }
+}
+
+function syncPatientSummaryBadge(reply = selectedCase) {
+  const badge = $('patient-summary-sync-badge');
+  if (!badge) return;
+  if (!reply) {
+    badge.hidden = true;
+    badge.textContent = '';
+    delete badge.dataset.syncState;
+    return;
+  }
+  const savedText = String(reply.clinical?.intervention?.patientSummary ?? '').trim();
+  const draftText = String($('intervention-patient-summary')?.value ?? '').trim();
+  const canTrack = Boolean(reply.hasPublicStatus || reply.publicStatus?.key);
+  if (!draftText && !savedText) {
+    badge.hidden = true;
+    badge.textContent = '';
+    delete badge.dataset.syncState;
+    return;
+  }
+  if (draftText && draftText !== savedText) {
+    badge.dataset.syncState = 'pending';
+    badge.textContent = 'Modifications non enregistrées — cliquez sur Enregistrer pour publier au code QR / suivi du patient.';
+  } else if (savedText) {
+    badge.dataset.syncState = canTrack ? 'published' : 'saved';
+    badge.textContent = canTrack
+      ? 'Attaché et synchronisé sur la page QR / suivi du patient.'
+      : 'Enregistré au dossier (disponible sur la remise / suivi en ligne).';
+  }
+  badge.hidden = false;
+}
+
+function applyMergedFollowUpSuggestion(suggestion, caseId = selected) {
+  if (!caseId || selected !== caseId || !suggestion || typeof suggestion !== 'object') return;
+  const items = normalizeFollowUpAiItems(suggestion);
+  pendingAiFollowUpItems = items;
+  const first = items[0] ?? null;
+  if ($('case-fu-act') && (first?.actType || suggestion.actType)) {
+    $('case-fu-act').value = first?.actType || suggestion.actType;
+  }
+  if ($('case-fu-date')) {
+    const dueIn = first?.firstDueInDays ?? suggestion.firstDueInDays ?? 7;
+    $('case-fu-date').value = addIsoDays(dayKey(new Date()), dueIn);
+    markTableauFieldInvalid($('case-fu-date'), false);
+  }
+  if ($('case-fu-interval')) $('case-fu-interval').value = String(first?.intervalDays ?? suggestion.intervalDays ?? 14);
+  if ($('case-fu-count')) $('case-fu-count').value = String(first?.plannedCount ?? suggestion.plannedCount ?? 1);
+  if ($('case-fu-note') && (first?.note || suggestion.note)) {
+    $('case-fu-note').value = first?.note || suggestion.note;
+  }
+  if ($('case-fu-nl-input') && !$('case-fu-nl-input').value.trim()) {
+    $('case-fu-nl-input').value = String(first?.note ?? suggestion.note ?? '').trim();
+  }
+  renderFollowUpAiItems(items);
+  if ($('followup-ai-box')) $('followup-ai-box').hidden = false;
+  text('followup-ai-rationale', `${suggestion.recommended ? 'Suivi recommandé' : 'Suivi conditionnel'} : ${suggestion.rationale || ''}`);
+  if ($('followup-ai-apply-btn')) $('followup-ai-apply-btn').hidden = items.length === 0;
+}
+
+function caseAnalysisFingerprint(caseObj, tr = null) {
+  if (!caseObj?.id) return '';
+  const clin = caseObj.clinical ?? {};
+  const clarification = ($('pharmacist-clarification')?.value ?? clin.pharmacistClarification ?? '').trim();
+  return JSON.stringify([
+    caseObj.id,
+    caseObj.status ?? '',
+    tr?.motif || caseObj.form?.answers?.reason || '',
+    tr?.clinicalTexts?.allergies || clin.techComplements?.allergies || caseObj.form?.identity?.allergies || '',
+    tr?.clinicalTexts?.intolerances || clin.techComplements?.intolerances || caseObj.form?.identity?.intolerances || '',
+    clarification,
+    clin.techBiometrics?.weightKg ?? caseObj.form?.identity?.weightKg ?? '',
+    clin.techBiometrics?.heightCm ?? caseObj.form?.identity?.heightCm ?? '',
+    clin.techComplements ?? null,
+    Array.isArray(clin.vitals) ? clin.vitals.length : 0,
+    Array.isArray(clin.labs) ? clin.labs.length : 0,
+  ]);
+}
+
 async function closeCaseDetail() {
+  caseOpenSeq += 1;
   stopCaseTimer();
+  resetCaseAiAndTransientUi({ clearCaptures: true });
   await flushPendingClinicalSaves();
   selected = null;
   selectedCase = null;
@@ -4397,7 +4720,6 @@ async function closeCaseDetail() {
   activeEvalTemplate = 'soap';
   lastAppliedTemplateText = '';
   pendingTemplateKey = '';
-  pendingAiFollowUpItems = [];
   if ($('new-dossier-validate-btn')) $('new-dossier-validate-btn').hidden = true;
   if ($('case-detail')) $('case-detail').hidden = true;
   if ($('eval-template-confirm')) $('eval-template-confirm').hidden = true;
@@ -4407,41 +4729,40 @@ async function closeCaseDetail() {
 }
 
 async function openCase(id) {
+  const openSeq = ++caseOpenSeq;
   const switchingCase = selected !== id;
   stopCaseTimer();
+  abortActiveCaseRequests();
   if (selected && selected !== id) {
     await flushPendingClinicalSaves();
+    if (openSeq !== caseOpenSeq) return;
   }
   selected = id;
   if (switchingCase) {
-    currentAiAnalysis = null;
-    currentAiPlanItems = [];
-    currentAiCaseId = '';
+    selectedCase = null;
     selectedCaseDefinition = null;
   }
+  resetCaseAiAndTransientUi({ clearCaptures: switchingCase });
+  activeCaseAbortController = typeof globalThis.AbortController === 'function'
+    ? new globalThis.AbortController()
+    : null;
   techCompDraft = {};
   techExpandedDetail.clear();
   labsDirty = false;
   techCompDirty = false;
   bioDirty = false;
-  if (switchingCase) {
-    clearCaptureImages('tech');
-    clearCaptureImages('pharm');
-  }
   if (labSaveTimer) { globalThis.clearTimeout?.(labSaveTimer); labSaveTimer = null; }
   if (techCompTimer) { globalThis.clearTimeout?.(techCompTimer); techCompTimer = null; }
   if (bioSaveTimer) { globalThis.clearTimeout?.(bioSaveTimer); bioSaveTimer = null; }
   if ($('case-detail')) $('case-detail').hidden = true;
   $('case-answers')?.replaceChildren();
   const reply = await api('pharmacy-case', { id });
-  if (selected !== id) return;
+  if (selected !== id || openSeq !== caseOpenSeq) return;
   if (!reply.ok) {
     selected = null;
     selectedCase = null;
     selectedCaseDefinition = null;
-    currentAiAnalysis = null;
-    currentAiPlanItems = [];
-    currentAiCaseId = '';
+    resetCaseAiAndTransientUi({ clearCaptures: true });
     syncCaseRefuseButton();
     stopCaseTimer();
     if ($('new-dossier-validate-btn')) $('new-dossier-validate-btn').hidden = true;
@@ -4452,7 +4773,7 @@ async function openCase(id) {
   }
   const configLang = dashLang();
   const details = await api(`config?lang=${configLang}`);
-  if (selected !== id || !details.ok) return;
+  if (selected !== id || openSeq !== caseOpenSeq || !details.ok) return;
   selectedCase = reply;
   syncCaseRefuseButton();
   setCaseDetailMinimized(false);
@@ -4465,7 +4786,7 @@ async function openCase(id) {
   let lang = dashLang();
   if (lang !== configLang) {
     const refreshed = await api(`config?lang=${lang}`);
-    if (selected !== id) return;
+    if (selected !== id || openSeq !== caseOpenSeq) return;
     if (refreshed.ok) definition = refreshed.definition;
     lang = dashLang();
   }
@@ -4494,14 +4815,15 @@ async function openCase(id) {
   renderCaseWorkflow(reply);
   renderCaseNotes(reply.notes ?? []);
 
-  // 1. Validation Technicien(ne) / ATP
+  // 1. Collecte de données (Tech / ATP)
   if ($('tech-weight')) { $('tech-weight').value = clinical.techBiometrics?.weightKg ?? identity.weightKg ?? ''; delete $('tech-weight').dataset.unitOverride; }
   if ($('tech-height')) { $('tech-height').value = clinical.techBiometrics?.heightCm ?? identity.heightCm ?? ''; delete $('tech-height').dataset.unitOverride; }
   refreshBioPreviews();
-  syncTechBiometricsDetails(reply, { resetOpen: true });
+  syncTechBiometricsDetails(reply);
   renderTechComplements(reply);
   renderTechValidationAlerts(reply);
   syncTechComplementsDetails(reply);
+  setCollecteTab('general');
   text('tech-complements-status', '');
   if ($('tech-initials')) $('tech-initials').value = clinical.techInitials ?? '';
   setVitalKind('blood-pressure');
@@ -4509,11 +4831,6 @@ async function openCase(id) {
   if ($('vital-date') && !$('vital-date').value) $('vital-date').value = today;
   if ($('lab-date')) $('lab-date').value = today;
   if ($('lab-search')) $('lab-search').value = '';
-  if ($('tech-labs-details')) $('tech-labs-details').open = false;
-  if ($('tech-vitals-details')) $('tech-vitals-details').open = false;
-  if ($('tech-ai-guidance')) $('tech-ai-guidance').hidden = true;
-  if ($('followup-ai-box')) $('followup-ai-box').hidden = true;
-  if ($('followup-ai-apply-btn')) $('followup-ai-apply-btn').hidden = true;
   if ($('case-fu-missing-alert')) $('case-fu-missing-alert').hidden = true;
   markTableauFieldInvalid($('case-fu-date'), false);
   setLabSaveStatus('', '');
@@ -4523,7 +4840,7 @@ async function openCase(id) {
   renderLabPanelBody();
   text('tech-message', '');
 
-  // 2. Validation pharmacien
+  // 2. Intervention pharmacien
   const evaluation = clinical.evaluation ?? {};
   activeEvalTemplate = evaluation.template || 'soap';
   lastAppliedTemplateText = '';
@@ -4534,14 +4851,14 @@ async function openCase(id) {
   if ($('eval-pharm-initials')) $('eval-pharm-initials').value = evaluation.pharmInitials ?? '';
   text('eval-message', '');
 
-  // 3. Intervention + documentation
   const intervention = clinical.intervention ?? {};
   const actVal = intervention.actType && INTERVENTION_ACT_LABELS[intervention.actType] ? intervention.actType : 'consultation';
   if ($('intervention-act')) $('intervention-act').value = actVal;
   if ($('intervention-patient-summary')) $('intervention-patient-summary').value = intervention.patientSummary ?? '';
+  syncPatientSummaryBadge(reply);
   text('intervention-message', '');
 
-  // 4. Suivis + historique patient
+  // 3. Suivis + historique patient
   renderFollowUps(reply.followUps ?? []);
   text('case-fu-message', '');
   renderPatientHistory(reply);
@@ -4549,9 +4866,8 @@ async function openCase(id) {
 
   if ($('pharmacist-clarification')) $('pharmacist-clarification').value = clinical.pharmacistClarification ?? '';
   text('pharmacist-dictate-status', '');
-  text('ai-plan-status', '');
 
-  for (const sid of ['section-patient-form', 'section-tech-intake', 'section-pharmacist-eval', 'section-intervention', 'section-followups']) {
+  for (const sid of ['section-patient-form', 'section-tech-intake', 'section-pharmacist-eval', 'section-followups']) {
     setStageCollapsed(sid, false);
   }
   if ($('case-detail')) {
@@ -4561,9 +4877,24 @@ async function openCase(id) {
   $('cases-panel')?.classList?.add('has-open-case');
   listCases();
   if (typeof globalThis.scrollTo === 'function') globalThis.scrollTo({ top: 0, behavior: 'auto' });
-  void ensureCaseTranslation(id, lang);
-  void requestAiAnalysisForSelected();
-  void requestTechGuidanceForSelected(reply);
+
+  const isTerminal = TERMINAL_CASE_STATUSES.has(reply.status);
+  const sourceLang = caseSourceLocale(reply);
+  if (sourceLang !== normalizeDashLang(lang) && !caseTranslationCache.has(caseTranslationKey(id, lang)) && $('ai-panel-status')) {
+    text('ai-panel-status', 'Traduction du formulaire avant analyse clinique…');
+  }
+  const translated = await ensureCaseTranslation(id, lang, openSeq);
+  if (selected !== id || openSeq !== caseOpenSeq) return;
+
+  const fp = caseAnalysisFingerprint(selectedCase, translated);
+  const cached = caseAnalysisCache.get(id);
+  if (cached && cached.caseId === id && cached.fingerprint === fp) {
+    renderAiAnalysis(cached.analysis, id);
+  } else if (!isTerminal) {
+    void requestAiAnalysisForSelected({ caseId: id, openSeq, translated });
+  } else {
+    text('ai-panel-status', 'Dossier terminé — cliquez sur « Actualiser IA » si besoin.');
+  }
 }
 
 const TRIAGE_FALLBACK_LABELS = {
@@ -4573,25 +4904,40 @@ const TRIAGE_FALLBACK_LABELS = {
   'emergency-911': 'Urgence — 911 / urgence médicale',
 };
 
-function buildZeroPiiCasePayloadForAi(caseObj, clarification = '') {
+function buildZeroPiiCasePayloadForAi(caseObj, clarification = '', translation = null) {
   const form = caseObj?.form ?? {};
   const answers = form.answers ?? {};
   const identity = form.identity ?? {};
   const clinical = caseObj?.clinical ?? {};
+  const tr = translation ?? (caseObj?.id ? (caseTranslationCache.get(caseTranslationKey(caseObj.id, dashLang())) ?? null) : null);
+  const trTexts = tr?.clinicalTexts ?? {};
+  const trQaById = new Map();
+  const trQaList = Array.isArray(tr?.dynamicQa) ? tr.dynamicQa : [];
+  trQaList.forEach((entry, idx) => {
+    if (!entry || typeof entry !== 'object') return;
+    if (entry.id !== undefined && entry.id !== null) trQaById.set(String(entry.id), entry);
+    trQaById.set(`idx:${idx}`, entry);
+  });
   const ageRaw = typeof calculateAge === 'function' ? calculateAge(identity.dateOfBirth) : null;
   const ageYears = Number.isInteger(ageRaw) && ageRaw >= 0 && ageRaw <= 120 ? ageRaw : null;
   const { photoAttachment: _omitPhoto, ...rawAnswers } = answers;
   const safeAnswers = {};
   for (const [k, v] of Object.entries(rawAnswers)) {
-    if (typeof v === 'string') safeAnswers[k] = scrubClientCaseText(v, identity);
-    else if (k === 'dynamicQa' && Array.isArray(v)) {
-      safeAnswers.dynamicQa = v.map((qa) => (qa && typeof qa === 'object'
-        ? {
-            ...qa,
-            question: typeof qa.question === 'string' ? scrubClientCaseText(qa.question, identity) : qa.question,
-            answer: typeof qa.answer === 'string' ? scrubClientCaseText(qa.answer, identity) : qa.answer,
-          }
-        : qa));
+    if (typeof v === 'string') {
+      const overlay = trTexts[k] || v;
+      safeAnswers[k] = scrubClientCaseText(overlay, identity);
+    } else if (k === 'dynamicQa' && Array.isArray(v)) {
+      safeAnswers.dynamicQa = v.map((qa, idx) => {
+        if (!qa || typeof qa !== 'object') return qa;
+        const matched = (qa.id !== undefined && qa.id !== null ? trQaById.get(String(qa.id)) : null) ?? trQaById.get(`idx:${idx}`) ?? null;
+        const q = matched?.question || qa.question;
+        const a = matched?.answer || qa.answer;
+        return {
+          ...qa,
+          question: typeof q === 'string' ? scrubClientCaseText(q, identity) : q,
+          answer: typeof a === 'string' ? scrubClientCaseText(a, identity) : a,
+        };
+      });
     } else {
       safeAnswers[k] = v;
     }
@@ -4604,20 +4950,21 @@ function buildZeroPiiCasePayloadForAi(caseObj, clarification = '') {
         value: typeof l.value === 'string' ? scrubClientCaseText(l.value, identity) : l.value,
       }
     : l));
+  const resolvedLocale = tr?.targetLocale === 'en' ? 'en' : (tr ? 'fr' : (form.locale === 'en' ? 'en' : 'fr'));
   return {
-    locale: form.locale === 'en' ? 'en' : 'fr',
+    locale: resolvedLocale,
     category: answers.category || 'consultation',
-    motif: scrubClientCaseText(answers.reason || '', identity),
+    motif: scrubClientCaseText(tr?.motif || answers.reason || '', identity),
     ageYears,
     sex: identity.sex || '',
     weightKg: clinical.techBiometrics?.weightKg ?? identity.weightKg ?? null,
     heightCm: clinical.techBiometrics?.heightCm ?? identity.heightCm ?? null,
     pregnant: scrubClientCaseText(clinical.techComplements?.pregnant ?? identity.pregnant ?? '', identity),
     breastfeeding: scrubClientCaseText(clinical.techComplements?.breastfeeding ?? identity.breastfeeding ?? '', identity),
-    allergies: scrubClientCaseText(clinical.techComplements?.allergies ?? identity.allergies ?? '', identity),
-    intolerances: scrubClientCaseText(clinical.techComplements?.intolerances ?? identity.intolerances ?? '', identity),
+    allergies: scrubClientCaseText(clinical.techComplements?.allergies || trTexts.allergies || identity.allergies || '', identity),
+    intolerances: scrubClientCaseText(clinical.techComplements?.intolerances || trTexts.intolerances || identity.intolerances || '', identity),
     form: {
-      locale: form.locale === 'en' ? 'en' : 'fr',
+      locale: resolvedLocale,
       intent: form.intent ?? null,
       answers: safeAnswers,
     },
@@ -4637,43 +4984,11 @@ function buildZeroPiiCasePayloadForAi(caseObj, clarification = '') {
   };
 }
 
-function renderAiPlanChecklist() {
-  const host = $('ai-plan-list');
-  if (!host) return;
-  host.replaceChildren();
-  for (const item of currentAiPlanItems) {
-    const label = document.createElement('label');
-    label.className = 'ai-plan-item';
-    const cb = document.createElement('input');
-    cb.type = 'checkbox';
-    cb.checked = item.selected !== false;
-    cb.addEventListener('change', () => {
-      item.selected = cb.checked;
-    });
-    const textCol = document.createElement('span');
-    textCol.className = 'ai-plan-item-text';
-    textCol.append(el('strong', '', item.label || ''));
-    if (item.detail) textCol.append(el('span', 'small muted', item.detail));
-    label.append(cb, textCol);
-    host.append(label);
-  }
-}
-
 function renderAiAnalysis(analysis, caseId = selected) {
-  const targetCaseId = caseId || selected || '';
-  const customKept = targetCaseId && currentAiCaseId === targetCaseId
-    ? currentAiPlanItems.filter((item) => String(item?.id ?? '').startsWith('custom-'))
-    : [];
+  const targetCaseId = caseId || '';
+  if (!targetCaseId || selected !== targetCaseId) return;
   currentAiAnalysis = analysis;
   currentAiCaseId = targetCaseId;
-  const generatedItems = (Array.isArray(analysis?.planRapide) ? analysis.planRapide : []).map((item, idx) => ({
-    id: item.id || `plan-${idx + 1}`,
-    category: item.category || 'action',
-    label: item.label || '',
-    detail: item.detail || '',
-    selected: item.selected !== false,
-  }));
-  currentAiPlanItems = [...generatedItems, ...customKept];
 
   const decision = analysis?.decisionRapide ?? {};
   const triage = TRIAGE_FALLBACK_LABELS[decision.triage] ? decision.triage : 'further-assessment';
@@ -4758,14 +5073,6 @@ function renderAiAnalysis(analysis, caseId = selected) {
   text('ai-disclaimer', exp.disclaimer || 'Aide à la décision clinique — la validation finale relève du pharmacien.');
   if ($('ai-explainer-details')) $('ai-explainer-details').hidden = false;
 
-  renderAiPlanChecklist();
-  const hasPlanItems = currentAiPlanItems.length > 0;
-  const analysisRefs = Array.isArray(analysis?.references) ? analysis.references : [];
-  const hasReferences = analysisRefs.length > 0;
-  if ($('ai-plan-details')) $('ai-plan-details').hidden = !hasPlanItems && !hasReferences;
-  if ($('ai-plan-card')) $('ai-plan-card').hidden = !hasPlanItems;
-  if (!hasPlanItems && $('ai-references-card')) $('ai-references-card').hidden = true;
-
   const claimBox = $('ai-claimability-box');
   const claim = analysis?.claimability ?? null;
   if (claimBox && claim && (claim.rule || claim.statusLabel)) {
@@ -4795,27 +5102,38 @@ function renderAiAnalysis(analysis, caseId = selected) {
     for (const ref of refs) {
       if (!ref?.title || typeof ref.url !== 'string' || !ref.url.startsWith('https://')) continue;
       const li = document.createElement('li');
-      const link = document.createElement('a');
+      const link = el('a', 'ai-ref-chip');
       link.href = ref.url;
       link.target = '_blank';
       link.rel = 'noopener noreferrer';
-      link.textContent = ref.title;
+      if (ref.whyRelevant) link.title = ref.whyRelevant;
+      link.append(el('span', 'ai-ref-chip-title', ref.title));
+      if (ref.authority) link.append(el('span', 'ai-ref-chip-auth', ref.authority));
       li.append(link);
-      const meta = [ref.authority, ref.accessType === 'restricted' ? 'Professionnel' : 'Accès libre'].filter(Boolean).join(' · ');
-      if (meta) li.append(el('span', 'small muted ai-ref-meta', meta));
-      if (ref.whyRelevant) li.append(el('p', 'small muted ai-ref-why', ref.whyRelevant));
       refsList.append(li);
     }
   }
   if ($('ai-references-card')) $('ai-references-card').hidden = !refsList?.children?.length;
+  if (analysis?.techGuidance?.ok) renderTechGuidance(analysis.techGuidance, targetCaseId);
   renderCalcScores(selectedCase);
 }
 
-async function requestAiAnalysisForSelected() {
+async function requestAiAnalysisForSelected({ caseId = selected, openSeq = caseOpenSeq, translated = null, force = false } = {}) {
   if (!selected || !selectedCase || !$('ai-clinical-panel')) return;
-  const caseId = selected;
+  if (caseId !== selected || openSeq !== caseOpenSeq) return;
+  const targetCase = selectedCase;
+  const tr = translated ?? (targetCase?.id ? (caseTranslationCache.get(caseTranslationKey(targetCase.id, dashLang())) ?? null) : null);
+  const fp = caseAnalysisFingerprint(targetCase, tr);
+  if (!force) {
+    const cached = caseAnalysisCache.get(caseId);
+    if (cached && cached.caseId === caseId && cached.fingerprint === fp) {
+      renderAiAnalysis(cached.analysis, caseId);
+      return;
+    }
+  }
   const seq = ++currentAiRequestSeq;
-  const clarification = ($('pharmacist-clarification')?.value ?? selectedCase.clinical?.pharmacistClarification ?? '').trim();
+  const signal = activeCaseAbortController?.signal;
+  const clarification = ($('pharmacist-clarification')?.value ?? targetCase.clinical?.pharmacistClarification ?? '').trim();
   const images = pharmImages.slice();
   if (images.length > 0) {
     if (!hasActiveByokKey()) {
@@ -4841,66 +5159,42 @@ async function requestAiAnalysisForSelected() {
         id: caseId,
         pharmacistClarification: clarification,
         ...(images.length ? { images, imagesDeidentifiedConfirmed: true } : {}),
-      }, { headers: { ...byokHeaders, ...croppedHeaders } });
+      }, { headers: { ...byokHeaders, ...croppedHeaders }, ...(signal ? { signal } : {}) });
     }
-    if ((!reply || !reply.ok) && typeof fetch === 'function') {
+    if ((!reply || !reply.ok) && typeof fetch === 'function' && !signal?.aborted) {
       const resp = await fetch('/api/ai/analyze', {
         method: 'POST',
         headers: { 'content-type': 'application/json', ...byokHeaders, ...croppedHeaders },
         cache: 'no-store',
+        ...(signal ? { signal } : {}),
         body: JSON.stringify({
-          ...buildZeroPiiCasePayloadForAi(selectedCase, clarification),
+          ...buildZeroPiiCasePayloadForAi(targetCase, clarification, tr),
           ...(images.length ? { images, imagesDeidentifiedConfirmed: true } : {}),
         }),
       });
       if (resp.ok) reply = await resp.json();
     }
-  } catch {
+  } catch (err) {
+    if (err?.name === 'AbortError') return;
     reply = null;
   } finally {
-    if ($('ai-analyze-btn')) $('ai-analyze-btn').disabled = false;
-    if ($('pharmacist-reanalyze-btn')) $('pharmacist-reanalyze-btn').disabled = false;
+    if (seq === currentAiRequestSeq) {
+      if ($('ai-analyze-btn')) $('ai-analyze-btn').disabled = false;
+      if ($('pharmacist-reanalyze-btn')) $('pharmacist-reanalyze-btn').disabled = false;
+    }
   }
-  if (selected !== caseId || seq !== currentAiRequestSeq) return;
+  if (selected !== caseId || seq !== currentAiRequestSeq || openSeq !== caseOpenSeq) return;
   if (!reply?.ok) {
     text('ai-panel-status', 'Analyse clinique indisponible pour ce dossier.');
     return;
   }
   text('ai-panel-status', '');
-  const applied = await applyAiExtractedClinical(reply, 'ai-panel-status');
+  const applied = await applyAiExtractedClinical(reply, 'ai-panel-status', caseId, openSeq);
+  if (selected !== caseId || seq !== currentAiRequestSeq || openSeq !== caseOpenSeq) return;
   if (applied && images.length) clearCaptureImages('pharm');
-  if (selected !== caseId) return;
+  const finalFp = caseAnalysisFingerprint(selectedCase, tr);
+  caseAnalysisCache.set(caseId, { caseId, fingerprint: finalFp, analysis: reply });
   renderAiAnalysis(reply, caseId);
-}
-
-function documentAiPlanIntoCase() {
-  if (!currentAiAnalysis) return;
-  const checked = currentAiPlanItems.filter((item) => item.selected !== false && item.label);
-  const dec = currentAiAnalysis.decisionRapide ?? {};
-  const lines = [
-    `Décision rapide : ${dec.triageLabel || ''}${dec.headline ? ` — ${dec.headline}` : ''}`,
-    dec.rationale || '',
-  ].filter(Boolean);
-  if (Array.isArray(dec.attentionPoints) && dec.attentionPoints.length) {
-    lines.push('', `Points d’attention : ${dec.attentionPoints.join(' ; ')}`);
-  }
-  const clar = ($('pharmacist-clarification')?.value ?? '').trim();
-  if (clar) lines.push('', `Précision du pharmacien : ${clar}`);
-  if (checked.length) {
-    lines.push('', 'Plan rapide retenu :');
-    for (const item of checked) {
-      lines.push(`- ${item.label}${item.detail ? ` (${item.detail})` : ''}`);
-    }
-  }
-  const blockText = lines.join('\n');
-  const evalArea = $('eval-assessment');
-  if (evalArea) {
-    const existing = evalArea.value.trim();
-    if (!existing || existing.startsWith('Décision rapide :')) evalArea.value = blockText;
-    else evalArea.value = `${existing}\n\n${blockText}`;
-    evalArea.dispatchEvent?.(new Event('input', { bubbles: true }));
-  }
-  text('ai-plan-status', 'Plan documenté dans Évaluation clinique.');
 }
 
 function readLocalToolboxRefs() {
@@ -6841,7 +7135,7 @@ async function loadVaultModules() {
   if (!vaultModules) {
     const [adapters, engine, qr, crypto] = await Promise.all([
       import('/vault-adapters.js'),
-      import('/pharmacy-vault.js?v=20261216-suivis'),
+      import('/pharmacy-vault.js?v=20261219-consult'),
       import('/relay/v1/qr.js'),
       import('/relay/v1/vault-crypto.js'),
     ]);
@@ -7120,14 +7414,16 @@ function clearSensitiveDashboardDom() {
     }
   }
   text('case-detail-title', '');
-  for (const id of ['ai-decision-card', 'ai-plan-card', 'ai-references-card', 'ai-claimability-box', 'assisted-ai-wrap', 'patient-dossier-drawer']) {
+  caseOpenSeq += 1;
+  resetCaseAiAndTransientUi({ clearCaptures: false });
+  for (const id of ['ai-decision-card', 'ai-references-card', 'ai-claimability-box', 'assisted-ai-wrap', 'patient-dossier-drawer']) {
     if ($(id)) $(id).hidden = true;
   }
   for (const id of [
     'case-answers', 'case-list', 'schedule-list', 'history-list',
     'assisted-ai-list', 'vitals-list', 'labs-list', 'case-notes-list', 'case-followups-list',
-    'ai-references-list', 'ai-plan-list', 'ai-attention-list', 'ai-claimability-conditions',
-    'ai-facts-list', 'ai-reasoning-list', 'ai-missing-list', 'calc-scores-grid', 'calc-optional-grid',
+    'ai-references-list', 'ai-attention-list', 'ai-claimability-conditions',
+    'ai-facts-list', 'ai-reasoning-list', 'ai-missing-list', 'calc-scores-grid',
     'tech-ai-guidance-chips', 'followup-ai-items', 'patient-history-list',
     'patients-list', 'patient-dossier-cases', 'quick-ai-items',
   ]) {
@@ -7149,8 +7445,8 @@ async function handleVaultLock(reason = 'manual') {
   stopClaimScanner();
   stopCaseTimer();
   clearSensitiveDashboardDom();
+  caseAnalysisCache.clear();
   currentAiAnalysis = null;
-  currentAiPlanItems = [];
   currentAiCaseId = '';
   currentAiRequestSeq += 1;
   customPosterLabel = '';
@@ -9780,16 +10076,26 @@ function bindDashboardOnce() {
   for (const id of ['tech-weight', 'tech-height']) {
     $(id)?.addEventListener('input', () => {
       syncTechBiometricsDetails(selectedCase, { resetOpen: false });
+      syncTechComplementsDetails(selectedCase);
       renderTechValidationAlerts(selectedCase);
       renderCalcScores(selectedCase);
     });
     $(id)?.addEventListener('change', () => {
       syncTechBiometricsDetails(selectedCase, { resetOpen: false });
+      syncTechComplementsDetails(selectedCase);
       renderTechValidationAlerts(selectedCase);
       renderCalcScores(selectedCase);
       scheduleBiometricsSave();
     });
   }
+  $('tech-collecte-tabs')?.addEventListener('click', (event) => {
+    const tab = event.target?.closest?.('[role="tab"][data-collecte-tab]');
+    if (!tab) return;
+    setCollecteTab(tab.dataset.collecteTab);
+  });
+  $('intervention-patient-summary')?.addEventListener('input', () => {
+    syncPatientSummaryBadge(selectedCase);
+  });
 
   for (const btn of document.querySelectorAll?.('#eval-template-bar button[data-eval-template]') ?? []) {
     btn.addEventListener('click', () => applyEvaluationTemplate(btn.dataset.evalTemplate));
@@ -9803,24 +10109,26 @@ function bindDashboardOnce() {
   $('print-case-btn')?.addEventListener('click', () => globalThis.print?.());
 
   $('ai-analyze-btn')?.addEventListener('click', () => {
-    void requestAiAnalysisForSelected();
+    void requestAiAnalysisForSelected({ force: true });
   });
   $('tech-ai-refresh-btn')?.addEventListener('click', () => {
     void requestTechGuidanceForSelected(selectedCase);
   });
   $('eval-ai-generate-btn')?.addEventListener('click', async () => {
     if (!selected || !selectedCase) return;
+    const caseId = selected;
+    const openSeq = caseOpenSeq;
     const btn = $('eval-ai-generate-btn');
     if (btn) btn.disabled = true;
     text('eval-message', 'Rédaction clinique en cours…');
     try {
-      const selectedPlan = currentAiPlanItems.filter((p) => p.selected !== false);
       const reply = await callZeroPiiAssist('evaluation', {
         template: activeEvalTemplate || 'soap',
         evalNotes: $('eval-assessment')?.value ?? '',
         assessment: $('eval-assessment')?.value ?? '',
-        selectedPlan,
-      }, selectedCase);
+        selectedPlan: [],
+      }, selectedCase, { signal: activeCaseAbortController?.signal });
+      if (selected !== caseId || openSeq !== caseOpenSeq) return;
       const draft = formatEvaluationDraft(reply);
       if (reply?.ok && draft && $('eval-assessment')) {
         $('eval-assessment').value = draft;
@@ -9831,29 +10139,35 @@ function bindDashboardOnce() {
         }
         if ($('intervention-patient-summary') && reply.patientSummary) {
           $('intervention-patient-summary').value = reply.patientSummary;
+          syncPatientSummaryBadge(selectedCase);
+        }
+        if (reply.followUpSuggestion) {
+          applyMergedFollowUpSuggestion(reply.followUpSuggestion, caseId);
         }
         text('eval-message', 'Ébauche générée avec résumé patient — révisez avant d’enregistrer.');
       } else {
         text('eval-message', 'Impossible de générer l’ébauche IA.');
       }
     } finally {
-      if (btn) btn.disabled = false;
+      if (openSeq === caseOpenSeq && btn) btn.disabled = false;
     }
   });
   $('intervention-ai-draft-btn')?.addEventListener('click', async () => {
     if (!selected || !selectedCase) return;
+    const caseId = selected;
+    const openSeq = caseOpenSeq;
     const btn = $('intervention-ai-draft-btn');
     if (btn) btn.disabled = true;
     text('intervention-message', 'Rédaction du résumé patient…');
     try {
-      const selectedPlan = currentAiPlanItems.filter((p) => p.selected !== false);
       const assessment = $('eval-assessment')?.value ?? '';
       const reply = await callZeroPiiAssist('intervention', {
         assessment,
         evalNotes: assessment,
         interventionNotes: selectedCase?.clinical?.intervention?.summary ?? '',
-        selectedPlan,
-      }, selectedCase);
+        selectedPlan: [],
+      }, selectedCase, { signal: activeCaseAbortController?.signal });
+      if (selected !== caseId || openSeq !== caseOpenSeq) return;
       if (reply?.ok) {
         const actVal = reply.actType && INTERVENTION_ACT_LABELS[reply.actType] ? reply.actType : 'consultation';
         if ($('intervention-act')) $('intervention-act').value = actVal;
@@ -9864,17 +10178,23 @@ function bindDashboardOnce() {
         }
         if ($('intervention-patient-summary') && reply.patientSummary) {
           $('intervention-patient-summary').value = reply.patientSummary;
+          syncPatientSummaryBadge(selectedCase);
+        }
+        if (reply.followUpSuggestion) {
+          applyMergedFollowUpSuggestion(reply.followUpSuggestion, caseId);
         }
         text('intervention-message', 'Résumé patient et acte suggérés.');
       } else {
         text('intervention-message', 'Impossible de générer le résumé patient.');
       }
     } finally {
-      if (btn) btn.disabled = false;
+      if (openSeq === caseOpenSeq && btn) btn.disabled = false;
     }
   });
   $('followup-ai-suggest-btn')?.addEventListener('click', async () => {
     if (!selected || !selectedCase) return;
+    const caseId = selected;
+    const openSeq = caseOpenSeq;
     const btn = $('followup-ai-suggest-btn');
     if (btn) btn.disabled = true;
     text('case-fu-message', 'Analyse du suivi recommandé…');
@@ -9887,45 +10207,34 @@ function bindDashboardOnce() {
         interventionNotes: selectedCase?.clinical?.intervention?.summary ?? '',
         finalizedIntervention: $('eval-assessment')?.value || selectedCase?.clinical?.intervention?.summary || '',
         patientSummary: $('intervention-patient-summary')?.value ?? '',
-      }, selectedCase);
+      }, selectedCase, { signal: activeCaseAbortController?.signal });
+      if (selected !== caseId || openSeq !== caseOpenSeq) return;
       if (reply?.ok) {
-        const items = normalizeFollowUpAiItems(reply);
-        pendingAiFollowUpItems = items;
-        const first = items[0] ?? null;
-        if ($('case-fu-act') && (first?.actType || reply.actType)) $('case-fu-act').value = first?.actType || reply.actType;
-        if ($('case-fu-date')) {
-          const dueIn = first?.firstDueInDays ?? reply.firstDueInDays ?? 7;
-          $('case-fu-date').value = addIsoDays(dayKey(new Date()), dueIn);
-          markTableauFieldInvalid($('case-fu-date'), false);
-        }
-        if ($('case-fu-interval')) $('case-fu-interval').value = String(first?.intervalDays ?? reply.intervalDays ?? 14);
-        if ($('case-fu-count')) $('case-fu-count').value = String(first?.plannedCount ?? reply.plannedCount ?? 1);
-        if ($('case-fu-note') && (first?.note || reply.note)) $('case-fu-note').value = first?.note || reply.note;
-        if ($('case-fu-nl-input') && !$('case-fu-nl-input').value.trim()) {
-          $('case-fu-nl-input').value = String(reply.naturalRequest ?? first?.note ?? '').trim();
-        }
-        renderFollowUpAiItems(items);
-        if ($('followup-ai-box')) $('followup-ai-box').hidden = false;
-        text('followup-ai-rationale', `${reply.recommended ? 'Suivi recommandé' : 'Suivi conditionnel'} : ${reply.rationale || ''}`);
-        if ($('followup-ai-apply-btn')) $('followup-ai-apply-btn').hidden = items.length === 0;
-        text('case-fu-message', items.length
+        applyMergedFollowUpSuggestion({
+          ...reply,
+          note: reply.naturalRequest ?? reply.note,
+        }, caseId);
+        text('case-fu-message', pendingAiFollowUpItems.length
           ? 'Suggestion IA chargée — vérifiez puis enregistrez.'
           : 'Suggestion IA chargée dans le formulaire ci-dessous.');
       } else {
         text('case-fu-message', 'Suggestion indisponible.');
       }
     } finally {
-      if (btn) btn.disabled = false;
+      if (openSeq === caseOpenSeq && btn) btn.disabled = false;
     }
   });
   $('case-fu-ai-plan-btn')?.addEventListener('click', async () => {
     if (!selected || !selectedCase) return;
+    const caseId = selected;
+    const openSeq = caseOpenSeq;
     const btn = $('case-fu-ai-plan-btn');
     const naturalRequest = $('case-fu-nl-input')?.value.trim() || '';
     if (btn) btn.disabled = true;
     text('case-fu-message', 'Génération du suivi…');
     try {
-      const reply = await callZeroPiiAssist('followup', { naturalRequest }, selectedCase);
+      const reply = await callZeroPiiAssist('followup', { naturalRequest }, selectedCase, { signal: activeCaseAbortController?.signal });
+      if (selected !== caseId || openSeq !== caseOpenSeq) return;
       if (!reply?.ok) {
         text('case-fu-message', 'Génération IA indisponible — utilisez la planification manuelle.');
         return;
@@ -9945,11 +10254,13 @@ function bindDashboardOnce() {
           return;
         }
         const created = await createCaseFollowUpItems(items, 'case-fu-message');
-        if (!created) return;
+        if (!created || selected !== caseId || openSeq !== caseOpenSeq) return;
         pendingAiFollowUpItems = [];
         if ($('case-fu-nl-input')) $('case-fu-nl-input').value = '';
         await refreshAll();
-        if (selected) await openCase(selected);
+        if (selected !== caseId || openSeq !== caseOpenSeq) return;
+        await openCase(caseId);
+        if (selected !== caseId) return;
         renderFollowUpAiItems(items);
         if ($('followup-ai-box')) $('followup-ai-box').hidden = false;
         text('followup-ai-rationale', `${reply.rationale || 'Suivi planifié par IA.'}`);
@@ -9957,6 +10268,7 @@ function bindDashboardOnce() {
         result('Suivi(s) enregistré(s) dans l’horaire.', true);
       } else if (reply.recommended === false) {
         const saved = await clinicalFetch({ noFollowUpRequired: true }, 'case-fu-message');
+        if (selected !== caseId || openSeq !== caseOpenSeq) return;
         if (saved) {
           text('case-fu-message', 'Aucun suivi requis.');
           askCompleteConsultation();
@@ -9965,10 +10277,13 @@ function bindDashboardOnce() {
         text('case-fu-message', 'Aucun suivi n’a pu être généré.');
       }
     } finally {
-      if (btn) btn.disabled = false;
+      if (openSeq === caseOpenSeq && btn) btn.disabled = false;
     }
   });
   $('followup-ai-apply-btn')?.addEventListener('click', async () => {
+    if (!selected || !selectedCase) return;
+    const caseId = selected;
+    const openSeq = caseOpenSeq;
     if (pendingAiFollowUpItems.length) {
       if (!ensureFollowUpIdentity(selectedCase)) {
         const manual = $('case-fu-manual-details');
@@ -9983,12 +10298,13 @@ function bindDashboardOnce() {
       }
       const items = pendingAiFollowUpItems.slice();
       const created = await createCaseFollowUpItems(items, 'case-fu-message');
-      if (!created) return;
+      if (!created || selected !== caseId || openSeq !== caseOpenSeq) return;
       pendingAiFollowUpItems = [];
       if ($('case-fu-nl-input')) $('case-fu-nl-input').value = '';
-      const id = selected;
       await refreshAll();
-      if (id && selected === id) await openCase(id);
+      if (selected !== caseId || openSeq !== caseOpenSeq) return;
+      await openCase(caseId);
+      if (selected !== caseId) return;
       renderFollowUpAiItems(items);
       if ($('followup-ai-box')) $('followup-ai-box').hidden = false;
       text('case-fu-message', 'Suivi(s) enregistré(s) dans l’horaire.');
@@ -10001,24 +10317,34 @@ function bindDashboardOnce() {
     if ($('case-fu-missing-alert')) $('case-fu-missing-alert').hidden = true;
   });
   $('pharmacist-reanalyze-btn')?.addEventListener('click', async () => {
-    if (selected) {
-      const clar = ($('pharmacist-clarification')?.value ?? '').trim();
-      await clinicalFetch({ pharmacistClarification: clar }, 'pharmacist-dictate-status', { quiet: true });
-    }
-    await requestAiAnalysisForSelected();
+    if (!selected) return;
+    const caseId = selected;
+    const openSeq = caseOpenSeq;
+    const clar = ($('pharmacist-clarification')?.value ?? '').trim();
+    await clinicalFetch({ pharmacistClarification: clar }, 'pharmacist-dictate-status', { quiet: true });
+    if (selected !== caseId || openSeq !== caseOpenSeq) return;
+    await requestAiAnalysisForSelected({ caseId, openSeq, force: true });
   });
   $('pharmacist-dictate-btn')?.addEventListener('click', () => {
+    if (!selected) return;
+    const caseId = selected;
+    const openSeq = caseOpenSeq;
     const Ctor = globalThis.SpeechRecognition || globalThis.webkitSpeechRecognition;
     if (!Ctor) {
       text('pharmacist-dictate-status', 'La dictée vocale n’est pas disponible sur ce navigateur.');
       return;
     }
+    if (activeSpeechRecognition) {
+      try { activeSpeechRecognition.abort?.(); } catch { /* ignore */ }
+    }
     const recognition = new Ctor();
+    activeSpeechRecognition = recognition;
     recognition.lang = 'fr-CA';
     recognition.interimResults = false;
     recognition.maxAlternatives = 1;
     text('pharmacist-dictate-status', 'Écoute en cours…');
     recognition.onresult = (event) => {
+      if (selected !== caseId || openSeq !== caseOpenSeq) return;
       const transcript = String(event?.results?.[0]?.[0]?.transcript ?? '').trim();
       const box = $('pharmacist-clarification');
       if (transcript && box) {
@@ -10026,24 +10352,14 @@ function bindDashboardOnce() {
         text('pharmacist-dictate-status', 'Dictée ajoutée.');
       }
     };
-    recognition.onerror = () => text('pharmacist-dictate-status', 'Dictée interrompue.');
+    recognition.onerror = () => {
+      if (selected === caseId && openSeq === caseOpenSeq) text('pharmacist-dictate-status', 'Dictée interrompue.');
+    };
+    recognition.onend = () => {
+      if (activeSpeechRecognition === recognition) activeSpeechRecognition = null;
+    };
     try { recognition.start(); } catch { text('pharmacist-dictate-status', 'Dictée indisponible.'); }
   });
-  $('ai-plan-custom-add')?.addEventListener('click', () => {
-    const input = $('ai-plan-custom-input');
-    const val = (input?.value ?? '').trim();
-    if (!val) return;
-    currentAiPlanItems.push({
-      id: `custom-${Date.now()}`,
-      category: 'action',
-      label: val,
-      detail: 'Ajout du pharmacien',
-      selected: true,
-    });
-    if (input) input.value = '';
-    renderAiPlanChecklist();
-  });
-  $('ai-document-plan-btn')?.addEventListener('click', () => documentAiPlanIntoCase());
 
   $('settings-qr-open')?.addEventListener('click', () => {
     showModal($('settings-qr-dialog'), true);

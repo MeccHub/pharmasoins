@@ -7,7 +7,7 @@
   <meta name="description" content="Suivi de votre demande de consultation Pharmasoins.">
   <title>Suivi de votre demande — Pharmasoins</title>
   <link rel="icon" href="/favicon.svg?v=20261204-logo" type="image/svg+xml">
-  <link rel="stylesheet" href="/intake.css?v=20261213-word">
+  <link rel="stylesheet" href="/intake.css?v=20261219-consult">
   <script src="/theme.js?v=20261207-audit"></script>
 </head>
 <body class="suivi-body">
@@ -23,15 +23,31 @@
       <ol id="suivi-progress" class="patient-progress"></ol>
       <p id="suivi-updated" class="small muted"></p>
       <p id="suivi-appointment" hidden></p>
-      <p id="suivi-summary" hidden></p>
+      <p id="suivi-summary" class="sr-only" hidden></p>
+      <section id="suivi-summary-block" class="intervention-summary-card" hidden aria-labelledby="suivi-summary-title">
+        <div class="summary-card-head">
+          <h3 id="suivi-summary-title">Résumé de votre pharmacien</h3>
+          <span id="suivi-summary-act" class="patient-case-badge" hidden></span>
+        </div>
+        <p id="suivi-summary-text" class="intervention-summary-body"></p>
+        <div class="actions summary-card-actions">
+          <button type="button" id="suivi-summary-copy" class="secondary compact-btn">Copier le résumé</button>
+          <button type="button" id="suivi-summary-print" class="secondary compact-btn">Imprimer</button>
+        </div>
+        <p id="suivi-summary-status" class="note small" role="status" aria-live="polite"></p>
+      </section>
+      <section id="suivi-followups-block" class="patient-followups-card" hidden aria-labelledby="suivi-followups-title">
+        <h3 id="suivi-followups-title">Suivis prévus</h3>
+        <ul id="suivi-followups-list" class="patient-followups-list"></ul>
+      </section>
     </section>
     <p id="suivi-error" class="error" role="alert" hidden></p>
     <div class="actions suivi-actions">
-      <a id="suivi-refresh" class="secondary" href="/suivi">Actualiser</a>
+      <button type="button" id="suivi-refresh" class="secondary">Actualiser</button>
       <a id="suivi-new-request" class="secondary" href="/formulaire">Nouvelle demande</a>
     </div>
     <p class="small muted">Urgence : 911 · Info-Santé : 811, option 1.</p>
   </main>
-  <script type="module" src="/suivi.js?v=20261213-word"></script>
+  <script type="module" src="/suivi.js?v=20261219-consult"></script>
 </body>
 </html>

@@ -8,8 +8,8 @@
   <meta name="theme-color" content="#0B141B" media="(prefers-color-scheme: dark)">
   <meta name="referrer" content="no-referrer">
   <title>Demande de consultation — Pharmasoins</title>
-  <link rel="stylesheet" href="/intake.css?v=20261213-word">
-  <link rel="modulepreload" href="/intake.js?v=20261213-word">
+  <link rel="stylesheet" href="/intake.css?v=20261219-consult">
+  <link rel="modulepreload" href="/intake.js?v=20261219-consult">
   <link rel="modulepreload" href="/relay/v1/central/handoff-definition.js">
   <script src="/theme.js?v=20261208-a11y"></script>
   <meta name="description" content="Formulaire de consultation Pharmasoins : choisissez votre pharmacie, décrivez votre besoin et transmettez votre demande de façon sécurisée.">
@@ -280,6 +280,22 @@
           <h2 id="handoff-progress-title"></h2>
         </div>
         <ol id="handoff-progress-list" class="patient-progress"></ol>
+        <section id="handoff-summary-block" class="intervention-summary-card" hidden aria-labelledby="handoff-summary-title">
+          <div class="summary-card-head">
+            <h3 id="handoff-summary-title">Résumé de votre pharmacien</h3>
+            <span id="handoff-summary-act" class="patient-case-badge" hidden></span>
+          </div>
+          <p id="handoff-summary-text" class="intervention-summary-body"></p>
+          <div class="actions summary-card-actions">
+            <button type="button" id="handoff-summary-copy" class="secondary compact-btn">Copier le résumé</button>
+            <button type="button" id="handoff-summary-print" class="secondary compact-btn">Imprimer</button>
+          </div>
+          <p id="handoff-summary-status" class="note small" role="status" aria-live="polite"></p>
+        </section>
+        <section id="handoff-followups-block" class="patient-followups-card" hidden aria-labelledby="handoff-followups-title">
+          <h3 id="handoff-followups-title">Suivis prévus</h3>
+          <ul id="handoff-followups-list" class="patient-followups-list"></ul>
+        </section>
         <div id="handoff-notify-box" class="email-receipt-row" hidden>
           <button type="button" id="handoff-notify-btn" class="secondary"></button>
           <p id="handoff-notify-status" class="note" role="status" aria-live="polite"></p>
@@ -366,6 +382,6 @@
       </div>
     </dialog>
   </main>
-  <script type="module" src="/intake.js?v=20261213-word"></script>
+  <script type="module" src="/intake.js?v=20261219-consult"></script>
 </body>
 </html>

@@ -2508,3 +2508,71 @@ test('PharmacyVault supports Rx-only follow-ups, chunked >250 legacy import, ide
   const occ3B = listB.find((f) => f.id === seriesItems[2].id);
   assert.equal(occ3B?.patientRamq, 'TREM80010101');
 });
+
+test('PharmacyVault trailing-edge status coalesce publishes latest interventionSummary and followUps reliably', async () => {
+  const published = [];
+  const store = createSharedMemoryStore();
+  const fakeClient = {
+    async listSubmissions() { return []; },
+    async ackSubmissions() { return true; },
+    async publishStatus(submissionId, envelope) {
+      published.push({ submissionId, envelope });
+      return true;
+    },
+  };
+  const adapter = new MemoryVaultAdapter(store, 'Poste Coalesce');
+  const { vault } = await PharmacyVault.create({
+    adapter,
+    pharmacy: { id: 'rx-coalesce', name: 'Pharmacie Coalesce' },
+    passphrase: 'secret passphrase coalesce 2026',
+    iterations: 310_000,
+    modules: { crypto: vaultCrypto, metrics: clinicalMetrics, definitions: { fr: standaloneDefinition('fr') }, vaccDomain },
+    publicInboxClient: fakeClient,
+    idleTimeoutMs: 0,
+  });
+
+  const pubJwk = vault.meta.inboxIdentity.publicJwk;
+  const submissionId = 'd4'.repeat(16);
+  const statusKey = vaultCrypto.createPublicStatusKey();
+  const statusAuth = await vaultCrypto.publicStatusAuth(statusKey);
+  const envelope = await vaultCrypto.sealInboxSubmission(pubJwk, vault.meta.vaultId, {
+    submissionId,
+    statusKey,
+    statusAuth,
+    form: { version: 1, locale: 'fr', identity: { firstName: 'Claire', lastName: 'Suivi', phone: '5145550999' }, answers: { reason: 'Voyage' } },
+    approach: 'web',
+  });
+  await vault._ingestSealedSubmission(envelope, []);
+  const caseId = [...vault.cases.keys()][0];
+  published.length = 0;
+
+  // Trigger rapid back-to-back updates (tech complements + clinical intervention + follow-up).
+  const clinRes1 = await vault.dispatch('pharmacy-case-clinical', { id: caseId, techComplements: { allergies: 'Aucune' } });
+  assert.equal(clinRes1.ok, true);
+  const clinRes2 = await vault.dispatch('pharmacy-case-clinical', {
+    id: caseId,
+    intervention: { actType: 'minor-ailment', summary: 'Prophylaxie remise', patientSummary: 'Prenez 1 comprimé avant le départ.' },
+  });
+  assert.equal(clinRes2.ok, true);
+  const fuRes = await vault.dispatch('pharmacy-followup-create-by-case', {
+    id: caseId,
+    firstDueOn: '2026-12-20',
+    intervalDays: 14,
+    plannedCount: 1,
+    actType: 'suivi-clinique',
+  });
+  assert.equal(fuRes.ok, true);
+
+  // Allow any asynchronous fire-and-forget microtasks to finish, then confirm the latest summary + follow-up landed.
+  await new Promise((r) => setTimeout(r, 80));
+  assert.ok(published.length >= 1, 'critical intervention and follow-up updates publish immediately');
+  const latest = await vaultCrypto.openPublicStatus(statusKey, submissionId, published[published.length - 1].envelope);
+  assert.equal(latest.interventionSummary?.text, 'Prenez 1 comprimé avant le départ.');
+  assert.equal(latest.interventionSummary?.actType, 'minor-ailment');
+  assert.equal(Array.isArray(latest.followUps), true);
+  assert.equal(latest.followUps.length, 1);
+  assert.equal(latest.followUps[0].dueOn, '2026-12-20');
+  const detail = await vault.dispatch('pharmacy-case', { id: caseId });
+  assert.equal(detail.hasPublicStatus, true);
+  vault.lock('done');
+});

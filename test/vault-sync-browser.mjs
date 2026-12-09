@@ -670,6 +670,8 @@ try {
   await ipad.locator('#public-reason').fill('Fièvre tablette');
   await ipad.locator('#stage-next').click();
   await ipad.locator('#stage-next').click();
+  assert.equal(await ipad.locator('#private-intolerances-choice button[data-value="none"]').getAttribute('aria-pressed'), 'false');
+  await ipad.locator('#private-intolerances-choice button[data-value="none"]').click();
   assert.equal(await ipad.locator('#private-intolerances-choice button[data-value="none"]').getAttribute('aria-pressed'), 'true');
   await ipad.locator('#stage-next').click();
   await fillStageZeroPatient(ipad, {
@@ -713,9 +715,8 @@ try {
 
   const detailHeadings = await ws1.locator('#case-detail').innerText();
   assert.doesNotMatch(detailHeadings, /Dossier de consultation|Collecte technicien|Évaluation du pharmacien|Conditions \/ problèmes actifs|Progression du dossier/);
-  assert.match(detailHeadings, /Validation Technicien\(ne\) \/ ATP/);
-  assert.match(detailHeadings, /Évaluation pharmacien/);
-  assert.match(detailHeadings, /Calculs cliniques|Calculateurs cliniques/);
+  assert.match(detailHeadings, /Collecte de données/);
+  assert.match(detailHeadings, /Intervention pharmacien/);
   assert.match(detailHeadings, /Précisions cliniques/);
   assert.equal((await ws1.locator('#progress-title').innerText()).trim(), 'Progression');
   assert.equal(
@@ -723,17 +724,17 @@ try {
     'static',
   );
 
-  // Phase 2 dossier: fixed 6-step rail, grouped Tech AI guidance, consolidated AI/intervention
-  // panels, and removed documentation/closure/jump sections.
-  assert.equal(await ws1.locator('#workflow-progress-list li').count(), 6);
+  // 5-step rail, grouped Tech AI guidance, consolidated Intervention pharmacien panel,
+  // and removed documentation/closure/jump/section-intervention/plan-rapide sections.
+  assert.equal(await ws1.locator('#workflow-progress-list li').count(), 5);
   const railLabels = await ws1.evaluate(() => Array.from(document.querySelectorAll('#workflow-progress-list li'))
     .map((li) => li.querySelector('.workflow-step-label')?.childNodes?.[0]?.textContent?.trim() ?? ''));
   assert.deepEqual(railLabels, [
-    'Formulaire patient', 'Tech / ATP', 'Pharmacien',
-    'Intervention', 'Suivi', 'Terminé',
+    'Formulaire patient', 'Tech / ATP', 'Intervention pharmacien',
+    'Suivi', 'Terminé',
   ]);
-  for (const absentId of ['section-documentation', 'section-closure', 'workflow-jump-ai',
-    'tech-complements-none-missing', 'patient-link-select']) {
+  for (const absentId of ['section-documentation', 'section-closure', 'section-intervention', 'workflow-jump-ai',
+    'tech-complements-none-missing', 'patient-link-select', 'ai-plan-details', 'calc-optional-details']) {
     assert.equal(await ws1.locator(`#${absentId}`).count(), 0, `#${absentId} must be absent`);
   }
   await ws1.locator('#tech-ai-guidance').waitFor({ state: 'visible' });
@@ -747,7 +748,7 @@ try {
   assert.doesNotMatch(await ws1.locator('#ai-clinical-panel').innerText(), /Sans PII|IA OpenCode Go/);
   assert.ok((await ws1.locator('#ai-disclaimer').innerText()).length < 240, 'AI disclaimer must stay short');
   assert.equal(await ws1.locator('#ai-explainer-details').evaluate((el) => el.open), false);
-  await ws1.locator('#section-intervention').waitFor({ state: 'visible' });
+  await ws1.locator('#section-pharmacist-eval #intervention-block').waitFor({ state: 'visible' });
   assert.equal((await ws1.locator('#intervention-ai-draft-btn').innerText()).trim(), 'Affiner résumé (IA)');
   for (const presentId of ['eval-assessment', 'intervention-patient-summary', 'copy-local-btn', 'copy-ai-btn', 'print-case-btn']) {
     assert.equal(await ws1.locator(`#${presentId}`).count(), 1, `#${presentId} must exist`);
@@ -801,19 +802,18 @@ try {
   await ws1.locator('#tech-complements-grid [data-tech-comp-key="smoking"] button[data-val="yes"]').click();
   await ws1.waitForFunction(() => /Vérifications enregistrées/.test(document.getElementById('tech-complements-status')?.textContent ?? ''));
 
-  // Biométrie starts collapsed by default, even when empty.
-  assert.equal(await ws1.locator('#tech-biometrics-details').evaluate((el) => el.open), false);
-  await ws1.locator('#tech-biometrics-summary').click();
-  assert.equal(await ws1.locator('#tech-biometrics-details').evaluate((el) => el.open), true);
+  // Biométrie lives inline inside Collecte de données -> Données générales.
+  assert.equal(await ws1.locator('#tech-biometrics-inline').isVisible(), true);
   await ws1.locator('#tech-weight').fill('110');
   await ws1.locator('#tech-weight').dispatchEvent('change');
   await ws1.locator('#tech-height').fill('175');
   await ws1.locator('#tech-height').dispatchEvent('change');
 
-  // Signes vitaux minimized by default; open -> 1-click vital toggle: BP (TAs/TAd) <-> Glycemia, plus smart date formatting.
-  assert.equal(await ws1.locator('#tech-vitals-details').evaluate((el) => el.open), false);
-  await ws1.locator('#tech-vitals-summary').click();
-  assert.equal(await ws1.locator('#tech-vitals-details').evaluate((el) => el.open), true);
+  // Signes vitaux & Laboratoires live as colored tabs inside Collecte de données.
+  assert.equal(await ws1.locator('#collecte-tab-vitals').getAttribute('aria-selected'), 'false');
+  await ws1.locator('#collecte-tab-vitals').click();
+  assert.equal(await ws1.locator('#collecte-tab-vitals').getAttribute('aria-selected'), 'true');
+  assert.equal(await ws1.locator('#tech-collecte-pane-vitals').isVisible(), true);
   assert.equal(await ws1.locator('#vital-bp-fields').isVisible(), true);
   assert.equal(await ws1.locator('#vital-glycemia-field').isVisible(), false);
   assert.match(await ws1.locator('label[for="vital-sbp"]').innerText(), /TAs \(mmHg\)/);
@@ -830,10 +830,10 @@ try {
   await ws1.locator('#vital-add').click();
   await ws1.waitForFunction(() => /TA 145\/90 mmHg/.test(document.getElementById('vitals-list')?.textContent ?? ''));
 
-  // Labs minimized by default; open on demand -> 5-col table, auto-save across panel switch, #lab-date propagation.
-  assert.equal(await ws1.locator('#tech-labs-details').evaluate((el) => el.open), false);
-  await ws1.locator('#tech-labs-summary').click();
-  assert.equal(await ws1.locator('#tech-labs-details').evaluate((el) => el.open), true);
+  assert.equal(await ws1.locator('#collecte-tab-labs').getAttribute('aria-selected'), 'false');
+  await ws1.locator('#collecte-tab-labs').click();
+  assert.equal(await ws1.locator('#collecte-tab-labs').getAttribute('aria-selected'), 'true');
+  assert.equal(await ws1.locator('#tech-collecte-pane-labs').isVisible(), true);
   const labHeaders = await ws1.locator('#lab-panel-body thead th').allTextContents();
   assert.deepEqual(labHeaders, ['Analyte', 'Valeur', 'Unité', 'Valeurs de référence', 'Date']);
   assert.equal(await ws1.locator('#lab-panel-body .lab-add').count(), 0);

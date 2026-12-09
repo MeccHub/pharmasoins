@@ -140,10 +140,11 @@ try {
   assert.equal(await page.locator('#private-lastName').inputValue(), 'Browser');
   assert.equal(await page.locator('#draft-notice').innerText(), 'Vos réponses restent dans votre navigateur.');
   assert.doesNotMatch(await page.locator('#draft-notice').innerText(), /RAMQ/);
-  // The default intolerance answer survives the draft reload and a Santé round trip.
+  // Intolerance starts unselected until explicitly chosen, then click Non and check round-trip.
   await page.locator('#form-progress li[data-done="true"] button').nth(2).click();
   await page.locator('#stage-2').waitFor();
-  assert.equal(await page.locator('#private-intolerances-choice button[data-value="none"]').getAttribute('aria-pressed'), 'true');
+  assert.equal(await page.locator('#private-intolerances-choice button[data-value="none"]').getAttribute('aria-pressed'), 'false');
+  assert.equal(await page.locator('#private-intolerances-choice button[data-value="yes"]').getAttribute('aria-pressed'), 'false');
   await page.locator('#stage-next').click();
   await page.locator('#stage-3').waitFor();
   await page.locator('#private-ramq').fill(ramq);

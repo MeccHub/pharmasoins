@@ -35,6 +35,7 @@ import {
 import {
   formatStructuredClinicalNote,
   generateFollowUpSuggestion,
+  generateTechGuidance,
   ingestClinicalData,
 } from '../clinical/shared/ai-workflow-assist.mjs';
 import { DEFAULT_PHARMASOINS_DKG_GRAPH_ID } from '../clinical/shared/dkg-rag.mjs';
@@ -2357,4 +2358,94 @@ test('Wave 3A: INESSS McIsaac thresholds, age < 3 exclusion, negated follow-up s
     assert.equal(groqHits, 1, `pool status ${status} should cool down after first failure`);
   }
   resetPoolState();
+});
+
+test('UX & speed: disableThinking for fast tasks, bundled techGuidance, merged followUpSuggestion, and Vietnamese negative cleanup', async () => {
+  const capturedBodies = [];
+  const fastFetch = async (_url, init) => {
+    const body = JSON.parse(init.body);
+    capturedBodies.push(body);
+    return new Response(JSON.stringify({
+      choices: [{
+        message: {
+          content: JSON.stringify({
+            needsCollection: false,
+            summary: 'Validation dossier',
+            suggestedVitals: [],
+            suggestedLabs: [],
+            rationale: 'Motif courant.',
+            template: 'soap',
+            actType: 'minor-ailment',
+            text: 'S — Subjectif : Voyage\nO — Objectif : RAS\nA — Analyse : Prévention\nP — Plan d’intervention : Conseils',
+            finalizedNote: 'S — Subjectif : Voyage\nO — Objectif : RAS\nA — Analyse : Prévention\nP — Plan d’intervention : Conseils',
+            internalNotes: 'Note interne',
+            patientSummary: 'Prenez vos comprimés selon nos instructions.',
+            followUpSuggestion: {
+              recommended: true,
+              actType: 'suivi-clinique',
+              firstDueInDays: 10,
+              intervalDays: 10,
+              plannedCount: 1,
+              note: 'Vérifier tolérance pré-départ.',
+              rationale: 'Contrôle recommandé avant le départ.',
+            },
+          }),
+        },
+      }],
+    }), { status: 200 });
+  };
+
+  // 1. generateTechGuidance sends low-temperature fast params
+  const guidance = await generateTechGuidance(
+    { locale: 'fr', category: 'voyage', form: { answers: { reason: 'Santé voyage Vietnam' } } },
+    { env: { OPENCODE_GO_API_KEY: 'sk-ocg-fast' }, fetchImpl: fastFetch },
+  );
+  assert.equal(guidance.ok, true);
+  assert.equal(capturedBodies[0].temperature, 0.1);
+  assert.equal(capturedBodies[0].reasoning_effort, 'low');
+
+  // 2. analyzeConsultation bundles techGuidance + keeps planRapide
+  const analyzed = await analyzeConsultation({
+    locale: 'fr',
+    category: 'voyage',
+    allergies: 'Không có',
+    form: { locale: 'fr', answers: { reason: 'Santé voyage Vietnam' } },
+  });
+  assert.equal(analyzed.ok, true);
+  assert.ok(analyzed.techGuidance?.ok, 'analyzeConsultation bundles techGuidance');
+  assert.ok(Array.isArray(analyzed.planRapide), 'analyzeConsultation preserves planRapide');
+  assert.equal(
+    analyzed.decisionRapide.attentionPoints.some((pt) => /Không/i.test(pt)),
+    false,
+    'Vietnamese negative allergy must not appear as reported allergy',
+  );
+
+  // 3. generateEvaluationDraft and generateInterventionDraft emit merged followUpSuggestion
+  const evalDraft = await generateEvaluationDraft(
+    { locale: 'fr', category: 'voyage', form: { answers: { reason: 'Santé voyage' } } },
+    { env: { OPENCODE_GO_API_KEY: 'sk-ocg-fast' }, fetchImpl: fastFetch },
+  );
+  assert.equal(evalDraft.followUpSuggestion?.recommended, true);
+  assert.equal(evalDraft.followUpSuggestion?.firstDueInDays, 10);
+  assert.equal(evalDraft.followUpSuggestion?.items?.length, 1);
+
+  const interDraft = await generateInterventionDraft(
+    { locale: 'fr', category: 'voyage', form: { answers: { reason: 'Santé voyage' } } },
+    { env: { OPENCODE_GO_API_KEY: 'sk-ocg-fast' }, fetchImpl: fastFetch },
+  );
+  assert.equal(interDraft.followUpSuggestion?.recommended, true);
+  assert.equal(interDraft.followUpSuggestion?.note, 'Vérifier tolérance pré-départ.');
+
+  // 4. translateClinicalSummary deterministically normalizes Vietnamese negative intolerances -> Aucune
+  const viTr = await translateClinicalSummary({
+    sourceLocale: 'vi',
+    targetLocale: 'fr',
+    motif: 'Tư vấn du lịch Việt Nam',
+    clinicalTexts: {
+      allergies: 'Không có dị ứng',
+      intolerances: 'Không',
+    },
+  });
+  assert.equal(viTr.clinicalTexts.allergies, 'Aucune');
+  assert.equal(viTr.clinicalTexts.intolerances, 'Aucune');
 });

@@ -414,3 +414,15 @@ test('la Règle 10 remonte en tête lorsque contre-indication ou escalade au pre
     assert.ok(index > indexTen, `${rule} doit suivre la Règle 10 en présence d’une escalade explicite`);
   }
 });
+
+test('Règle 31 pour santé voyage Vietnam est concise et cible diarrhée du voyageur sans exemples sans rapport', () => {
+  const matches = toMatches(matchAqppClaimabilityRules(
+    { locale: 'fr', category: 'voyage', motif: 'Santé voyage Vietnam' },
+    'voyage',
+  ));
+  assert.equal(matches[0].rule, 'Règle 31');
+  const combined = `${matches[0].matchReason}\n${matches[0].conditionsToVerify.join('\n')}`;
+  assert.match(combined, /diarrhée du voyageur/i);
+  assert.match(combined, /annexe I/i);
+  assert.doesNotMatch(combined, /lévonorgestrel|PrEP VIH|statine|cessation tabagique|vitamines périnatales|nausées\/vomissements/i);
+});

@@ -7,9 +7,9 @@
   <title>Tableau de la pharmacie — Pharmasoins</title>
   <link rel="icon" href="/favicon.svg?v=20261204-logo" type="image/svg+xml">
   <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="stylesheet" href="/intake.css?v=20261218-sms">
+  <link rel="stylesheet" href="/intake.css?v=20261219-consult">
   <link rel="stylesheet" href="/vaccination.css?v=20261210-tools">
-  <script src="/theme.js?v=20261217-ux"></script>
+  <script src="/theme.js?v=20261219-consult"></script>
 </head>
 <body class="consultation-dashboard">
   <a class="skip" href="#main">Aller au contenu</a>
@@ -474,6 +474,10 @@
                     </div>
                   </div>
                   <div class="dossier-section-body" id="section-patient-form-body">
+                    <div id="case-translation-banner" class="case-translation-banner" role="status" aria-live="polite" hidden>
+                      <span class="translation-spinner" aria-hidden="true"></span>
+                      <span id="case-translation-banner-text"></span>
+                    </div>
                     <div id="case-answers" class="pharmacist-summary"></div>
                     <section id="case-addenda-block" hidden aria-labelledby="case-addenda-title">
                       <h5 id="case-addenda-title">Ajouts datés</h5>
@@ -486,7 +490,7 @@
                   <div class="dossier-section-head">
                     <div class="dossier-section-title-wrap">
                       <span class="stage-step-num" aria-hidden="true">2</span>
-                      <h4 id="section-tech-intake-title">Validation Technicien(ne) / ATP</h4>
+                      <h4 id="section-tech-intake-title">Collecte de données · Tech / ATP</h4>
                     </div>
                     <div class="tech-head-controls">
                       <span class="section-role-badge" data-role="tech">Tech / ATP</span>
@@ -510,10 +514,107 @@
                     <p id="tech-ai-guidance-rationale" class="small muted"></p>
                   </div>
 
-                  <details id="tech-complements-details" class="details-compact">
-                    <summary id="tech-complements-summary">Vérifications cliniques (Tech / ATP)</summary>
-                    <div class="collecte-grid" id="tech-complements-grid"></div>
-                    <p class="status small" id="tech-complements-status" role="status" aria-live="polite"></p>
+                  <details id="tech-complements-details" class="details-compact collecte-card" open>
+                    <summary id="tech-complements-summary">Collecte de données (à compléter)</summary>
+                    <div id="tech-collecte-tabs" class="collecte-tabs" role="tablist" aria-label="Onglets de collecte de données">
+                      <button type="button" id="collecte-tab-general" class="collecte-tab" role="tab" data-collecte-tab="general" aria-selected="true" aria-controls="tech-collecte-pane-general">Données générales</button>
+                      <button type="button" id="collecte-tab-vitals" class="collecte-tab" role="tab" data-collecte-tab="vitals" aria-selected="false" aria-controls="tech-collecte-pane-vitals">Signes vitaux <span id="collecte-vitals-count" class="collecte-tab-count" hidden></span></button>
+                      <button type="button" id="collecte-tab-labs" class="collecte-tab" role="tab" data-collecte-tab="labs" aria-selected="false" aria-controls="tech-collecte-pane-labs">Laboratoires <span id="collecte-labs-count" class="collecte-tab-count" hidden></span></button>
+                    </div>
+                    <div id="tech-collecte-pane-general" class="collecte-pane" role="tabpanel" aria-labelledby="collecte-tab-general">
+                      <div class="collecte-grid" id="tech-complements-grid"></div>
+                      <div id="tech-biometrics-inline" class="bio-inline-block">
+                        <div class="bio-inline-head">
+                          <span id="tech-biometrics-summary" class="bio-inline-title">Biométrie (Poids / Taille)</span>
+                          <span id="tech-bio-status" class="small muted"></span>
+                        </div>
+                        <div class="bio-compact-strip">
+                          <div class="field">
+                            <label for="tech-weight">Poids (kg ou lb)</label>
+                            <input id="tech-weight" type="text" inputmode="decimal" maxlength="32" placeholder="ex. 72 kg ou 160 lb">
+                            <div class="bio-unit-row" data-bio-for="tech-weight" data-bio-kind="weight">
+                              <span class="bio-unit-pills">
+                                <button type="button" class="bio-unit-pill" data-bio-unit="kg" aria-pressed="false">kg</button>
+                                <button type="button" class="bio-unit-pill" data-bio-unit="lb" aria-pressed="false">lb</button>
+                              </span>
+                              <span class="bio-unit-live" id="tech-weight-live"></span>
+                            </div>
+                          </div>
+                          <div class="field">
+                            <label for="tech-height">Taille (cm, pi/po ou po)</label>
+                            <input id="tech-height" type="text" inputmode="decimal" maxlength="32" placeholder="ex. 175 cm, 5'10&quot; ou 69 po">
+                            <div class="bio-unit-row" data-bio-for="tech-height" data-bio-kind="height">
+                              <span class="bio-unit-pills">
+                                <button type="button" class="bio-unit-pill" data-bio-unit="cm" aria-pressed="false">cm</button>
+                                <button type="button" class="bio-unit-pill" data-bio-unit="in" aria-pressed="false">pi/po</button>
+                              </span>
+                              <span class="bio-unit-live" id="tech-height-live"></span>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                      <p class="status small" id="tech-complements-status" role="status" aria-live="polite"></p>
+                    </div>
+                    <div id="tech-collecte-pane-vitals" class="collecte-pane" role="tabpanel" aria-labelledby="collecte-tab-vitals" hidden>
+                      <div class="tech-subhead-row">
+                        <span class="small muted">Type de mesure</span>
+                        <div id="vital-kind-group" class="toggle-group compact-toggle-group" role="radiogroup" aria-label="Type de signe vital">
+                          <button type="button" class="toggle-pill" data-vital-kind="blood-pressure" role="radio" aria-checked="true">Tension artérielle</button>
+                          <button type="button" class="toggle-pill" data-vital-kind="glycemia" role="radio" aria-checked="false">Glycémie</button>
+                        </div>
+                        <input type="hidden" id="vital-kind" value="blood-pressure">
+                      </div>
+                      <ul id="vitals-list" class="vitals-list"></ul>
+                      <div class="vitals-entry-row">
+                        <div class="field">
+                          <label for="vital-date">Date</label>
+                          <input type="text" inputmode="numeric" maxlength="10" placeholder="AAAA-MM-JJ" data-smart-date="1" autocomplete="off" id="vital-date">
+                        </div>
+                        <div class="vitals-bp-fields" id="vital-bp-fields">
+                          <div class="field">
+                            <label for="vital-sbp">TAs (mmHg)</label>
+                            <input id="vital-sbp" type="number" min="40" max="300" inputmode="numeric">
+                          </div>
+                          <div class="field">
+                            <label for="vital-dbp">TAd (mmHg)</label>
+                            <input id="vital-dbp" type="number" min="20" max="200" inputmode="numeric">
+                          </div>
+                          <div class="field">
+                            <label for="vital-pulse">Pouls</label>
+                            <input id="vital-pulse" type="number" min="20" max="300" inputmode="numeric">
+                          </div>
+                        </div>
+                        <div class="field" id="vital-glycemia-field" hidden>
+                          <label for="vital-glycemia">Glycémie (mmol/L)</label>
+                          <input id="vital-glycemia" type="number" min="0.1" max="50" step="0.1" inputmode="decimal">
+                        </div>
+                        <div class="field vitals-note-field">
+                          <label for="vital-note">Note</label>
+                          <input id="vital-note" maxlength="500">
+                        </div>
+                        <div class="field field-aligned">
+                          <button type="button" id="vital-add" class="secondary">Ajouter</button>
+                        </div>
+                      </div>
+                    </div>
+                    <div id="tech-collecte-pane-labs" class="collecte-pane" role="tabpanel" aria-labelledby="collecte-tab-labs" hidden>
+                      <div class="lab-pane-head">
+                        <span id="lab-save-status" class="lab-save-status" role="status" aria-live="polite"></span>
+                      </div>
+                      <div class="chips" id="lab-panels"></div>
+                      <div class="lab-toolbar">
+                        <div class="field">
+                          <label for="lab-search">Recherche</label>
+                          <input id="lab-search" type="search" autocomplete="off" placeholder="Créatinine, HbA1c, TSH…">
+                        </div>
+                        <div class="field">
+                          <label for="lab-date">Date de l’analyse</label>
+                          <input id="lab-date" type="text" inputmode="numeric" maxlength="10" placeholder="AAAA-MM-JJ" data-smart-date="1" autocomplete="off">
+                        </div>
+                      </div>
+                      <div class="table-wrap" id="lab-panel-body"></div>
+                      <ul id="labs-list" class="vitals-list labs-summary-list"></ul>
+                    </div>
                   </details>
 
                   <div id="tech-ingest-block">
@@ -542,103 +643,12 @@
                     <p id="tech-ingest-status" class="status small" role="status" aria-live="polite"></p>
                   </div>
 
-                  <details id="tech-biometrics-details" class="details-compact">
-                    <summary id="tech-biometrics-summary">Biométrie (Poids / Taille — à compléter)</summary>
-                    <div class="bio-compact-strip">
-                      <div class="field">
-                        <label for="tech-weight">Poids (kg ou lb)</label>
-                        <input id="tech-weight" type="text" inputmode="decimal" maxlength="32" placeholder="ex. 72 kg ou 160 lb">
-                        <div class="bio-unit-row" data-bio-for="tech-weight" data-bio-kind="weight">
-                          <span class="bio-unit-pills">
-                            <button type="button" class="bio-unit-pill" data-bio-unit="kg" aria-pressed="false">kg</button>
-                            <button type="button" class="bio-unit-pill" data-bio-unit="lb" aria-pressed="false">lb</button>
-                          </span>
-                          <span class="bio-unit-live" id="tech-weight-live"></span>
-                        </div>
-                      </div>
-                      <div class="field">
-                        <label for="tech-height">Taille (cm, pi/po ou po)</label>
-                        <input id="tech-height" type="text" inputmode="decimal" maxlength="32" placeholder="ex. 175 cm, 5'10&quot; ou 69 po">
-                        <div class="bio-unit-row" data-bio-for="tech-height" data-bio-kind="height">
-                          <span class="bio-unit-pills">
-                            <button type="button" class="bio-unit-pill" data-bio-unit="cm" aria-pressed="false">cm</button>
-                            <button type="button" class="bio-unit-pill" data-bio-unit="in" aria-pressed="false">pi/po</button>
-                          </span>
-                          <span class="bio-unit-live" id="tech-height-live"></span>
-                        </div>
-                      </div>
-                    </div>
-                  </details>
-
-                  <details id="tech-vitals-details" class="details-compact">
-                    <summary id="tech-vitals-summary"><span id="tech-vitals-summary-label">Signes vitaux</span> <span id="vital-count-badge" class="small muted"></span></summary>
-                    <div class="tech-subhead-row">
-                      <span class="small muted">Type de mesure</span>
-                      <div id="vital-kind-group" class="toggle-group compact-toggle-group" role="radiogroup" aria-label="Type de signe vital">
-                        <button type="button" class="toggle-pill" data-vital-kind="blood-pressure" role="radio" aria-checked="true">Tension artérielle</button>
-                        <button type="button" class="toggle-pill" data-vital-kind="glycemia" role="radio" aria-checked="false">Glycémie</button>
-                      </div>
-                      <input type="hidden" id="vital-kind" value="blood-pressure">
-                    </div>
-                    <ul id="vitals-list" class="vitals-list"></ul>
-                    <div class="vitals-entry-row">
-                      <div class="field">
-                        <label for="vital-date">Date</label>
-                        <input type="text" inputmode="numeric" maxlength="10" placeholder="AAAA-MM-JJ" data-smart-date="1" autocomplete="off" id="vital-date">
-                      </div>
-                      <div class="vitals-bp-fields" id="vital-bp-fields">
-                        <div class="field">
-                          <label for="vital-sbp">TAs (mmHg)</label>
-                          <input id="vital-sbp" type="number" min="40" max="300" inputmode="numeric">
-                        </div>
-                        <div class="field">
-                          <label for="vital-dbp">TAd (mmHg)</label>
-                          <input id="vital-dbp" type="number" min="20" max="200" inputmode="numeric">
-                        </div>
-                        <div class="field">
-                          <label for="vital-pulse">Pouls</label>
-                          <input id="vital-pulse" type="number" min="20" max="300" inputmode="numeric">
-                        </div>
-                      </div>
-                      <div class="field" id="vital-glycemia-field" hidden>
-                        <label for="vital-glycemia">Glycémie (mmol/L)</label>
-                        <input id="vital-glycemia" type="number" min="0.1" max="50" step="0.1" inputmode="decimal">
-                      </div>
-                      <div class="field vitals-note-field">
-                        <label for="vital-note">Note</label>
-                        <input id="vital-note" maxlength="500">
-                      </div>
-                      <div class="field field-aligned">
-                        <button type="button" id="vital-add" class="secondary">Ajouter</button>
-                      </div>
-                    </div>
-                  </details>
-
-                  <details id="tech-labs-details" class="details-compact">
-                    <summary id="tech-labs-summary"><span id="tech-labs-summary-label">Laboratoires</span> <span id="lab-save-status" class="lab-save-status" role="status" aria-live="polite"></span></summary>
-                    <div class="chips" id="lab-panels"></div>
-                    <div class="lab-toolbar">
-                      <div class="field">
-                        <label for="lab-search">Recherche</label>
-                        <input id="lab-search" type="search" autocomplete="off" placeholder="Créatinine, HbA1c, TSH…">
-                      </div>
-                      <div class="field">
-                        <label for="lab-date">Date de l’analyse</label>
-                        <input id="lab-date" type="text" inputmode="numeric" maxlength="10" placeholder="AAAA-MM-JJ" data-smart-date="1" autocomplete="off">
-                      </div>
-                    </div>
-                    <div class="table-wrap" id="lab-panel-body"></div>
-                    <ul id="labs-list" class="vitals-list labs-summary-list"></ul>
-                  </details>
-
                   <div class="tech-confirm-stack">
-                    <div class="field">
+                    <div class="tech-confirm-initials-field">
                       <label for="tech-initials">Initiales Tech / ATP</label>
                       <input id="tech-initials" class="initials-input" maxlength="8" autocomplete="off" placeholder="ex. AB">
                     </div>
-                    <div class="actions">
-                      <button type="button" id="tech-confirm-btn" class="primary">Confirmer Tech / ATP</button>
-                    </div>
+                    <button type="button" id="tech-confirm-btn" class="primary">Confirmer Tech / ATP</button>
                   </div>
                   <p class="status" id="tech-message" role="status" aria-live="polite"></p>
                   </div>
@@ -648,7 +658,7 @@
                   <div class="dossier-section-head">
                     <div class="dossier-section-title-wrap">
                       <span class="stage-step-num" aria-hidden="true">3</span>
-                      <h4 id="section-pharmacist-eval-title">Évaluation pharmacien</h4>
+                      <h4 id="section-pharmacist-eval-title">Intervention pharmacien</h4>
                     </div>
                     <div class="tech-head-controls">
                       <span class="section-role-badge" data-role="pharmacist">Pharmacien</span>
@@ -690,24 +700,35 @@
                       <p id="ai-claimability-disclaimer" class="small muted"></p>
                     </div>
 
-                    <details id="ai-plan-details" class="clinixio-details" open>
-                      <summary>Plan rapide &amp; Références</summary>
-                      <div id="ai-plan-card" class="ai-plan-card" hidden>
-                        <div id="ai-plan-list" class="ai-plan-list"></div>
-                        <div class="ai-plan-add-row">
-                          <input id="ai-plan-custom-input" type="text" maxlength="160" placeholder="Ajouter une action…" aria-label="Ajouter une action au plan">
-                          <button type="button" id="ai-plan-custom-add" class="secondary compact-btn">Ajouter</button>
-                        </div>
+                    <div class="field pharmacist-clarification-box">
+                      <div class="eval-label-row">
+                        <label for="pharmacist-clarification">Précisions cliniques (DSQ, examens)</label>
                         <div class="actions">
-                          <button type="button" id="ai-document-plan-btn" class="primary compact-btn">Insérer au dossier →</button>
+                          <button type="button" id="pharmacist-dictate-btn" class="secondary compact-btn">Dicter</button>
+                          <button type="button" id="pharmacist-reanalyze-btn" class="secondary compact-btn">Actualiser IA</button>
                         </div>
-                        <p id="ai-plan-status" class="small muted" role="status" aria-live="polite"></p>
                       </div>
-                      <div id="ai-references-card" class="ai-references-card" hidden>
-                        <h6>Références officielles (Boîte à outils)</h6>
-                        <ul id="ai-references-list" class="ai-ref-list"></ul>
+                      <textarea id="pharmacist-clarification" rows="2" maxlength="2000" placeholder="Conditions, médication DSQ, observations cliniques…"></textarea>
+                      <span id="pharmacist-dictate-status" class="small muted" role="status" aria-live="polite"></span>
+                      <div id="pharm-capture-dropzone" class="capture-dropzone capture-dropzone-compact" tabindex="0">
+                        <div class="capture-dropzone-row">
+                          <span class="capture-dropzone-label">Captures DSQ / labos (Ctrl+V ou importer)</span>
+                          <div class="capture-actions">
+                            <button type="button" id="pharm-capture-browse" class="secondary compact-btn">Importer image</button>
+                            <input type="file" id="pharm-capture-file" accept="image/*" multiple hidden>
+                          </div>
+                        </div>
+                        <span id="pharm-capture-hint" class="small muted capture-shortcut-hint">Collez vos captures avant d’actualiser l’analyse IA.</span>
+                        <p id="pharm-capture-privacy-note" class="small capture-privacy-note">Les captures d’écran ne sont PAS nettoyées automatiquement — rognez ou masquez tout identifiant (nom, DDN, NAM/RAMQ, adresse, téléphone). Analyse d’images réservée aux clés API personnelles (BYOK).</p>
+                        <div id="pharm-capture-confirm-wrap" class="capture-crop-confirm-wrap" hidden><label class="inline-check small capture-crop-confirm"><input type="checkbox" id="pharm-capture-confirm"> Je confirme que les identifiants patient (nom, DDN, NAM/RAMQ, adresse, téléphone) ont été rognés ou masqués sur ces captures.</label></div>
+                        <div id="pharm-capture-previews" class="capture-previews" hidden></div>
                       </div>
-                    </details>
+                    </div>
+
+                    <div id="ai-references-card" class="ai-references-strip" hidden>
+                      <span class="ai-ref-label">Références</span>
+                      <ul id="ai-references-list" class="ai-ref-chips"></ul>
+                    </div>
 
                     <details id="ai-explainer-details" class="clinixio-details ai-explainer-details" hidden>
                       <summary>Raisonnement IA</summary>
@@ -732,57 +753,10 @@
                     </div>
                   </section>
 
-                  <div id="calc-scores-wrap" class="calc-scores-wrap">
+                  <div id="calc-scores-wrap" class="calc-scores-wrap" hidden>
                     <h5 id="calc-scores-heading">Calculs cliniques pertinents</h5>
                     <div class="calc-kpi-grid" id="calc-scores-grid"></div>
-                    <details id="calc-optional-details" class="details-compact calc-optional-details" hidden>
-                      <summary id="calc-optional-summary">Calculateurs cliniques optionnels</summary>
-                      <div class="calc-kpi-grid" id="calc-optional-grid"></div>
-                    </details>
                   </div>
-
-                  <div class="field pharmacist-clarification-box">
-                    <div class="eval-label-row">
-                      <label for="pharmacist-clarification">Précisions cliniques (DSQ, examens)</label>
-                      <div class="actions">
-                        <button type="button" id="pharmacist-dictate-btn" class="secondary compact-btn">Dicter</button>
-                        <button type="button" id="pharmacist-reanalyze-btn" class="secondary compact-btn">Actualiser IA</button>
-                      </div>
-                    </div>
-                    <textarea id="pharmacist-clarification" rows="2" maxlength="2000" placeholder="Conditions, médication DSQ, observations cliniques…"></textarea>
-                    <span id="pharmacist-dictate-status" class="small muted" role="status" aria-live="polite"></span>
-                    <div id="pharm-capture-dropzone" class="capture-dropzone capture-dropzone-compact" tabindex="0">
-                      <div class="capture-dropzone-row">
-                        <span class="capture-dropzone-label">Captures DSQ / labos (Ctrl+V ou importer)</span>
-                        <div class="capture-actions">
-                          <button type="button" id="pharm-capture-browse" class="secondary compact-btn">Importer image</button>
-                          <input type="file" id="pharm-capture-file" accept="image/*" multiple hidden>
-                        </div>
-                      </div>
-                      <span id="pharm-capture-hint" class="small muted capture-shortcut-hint">Collez vos captures avant d’actualiser l’analyse IA.</span>
-                      <p id="pharm-capture-privacy-note" class="small capture-privacy-note">Les captures d’écran ne sont PAS nettoyées automatiquement — rognez ou masquez tout identifiant (nom, DDN, NAM/RAMQ, adresse, téléphone). Analyse d’images réservée aux clés API personnelles (BYOK).</p>
-                      <div id="pharm-capture-confirm-wrap" class="capture-crop-confirm-wrap" hidden><label class="inline-check small capture-crop-confirm"><input type="checkbox" id="pharm-capture-confirm"> Je confirme que les identifiants patient (nom, DDN, NAM/RAMQ, adresse, téléphone) ont été rognés ou masqués sur ces captures.</label></div>
-                      <div id="pharm-capture-previews" class="capture-previews" hidden></div>
-                    </div>
-                  </div>
-
-                  <p class="status" id="eval-message" role="status" aria-live="polite"></p>
-                  </div>
-                </section>
-
-                <section class="dossier-section dossier-section-intervention" id="section-intervention" tabindex="-1" aria-labelledby="section-intervention-title">
-                  <div class="dossier-section-head">
-                    <div class="dossier-section-title-wrap">
-                      <span class="stage-step-num" aria-hidden="true">4</span>
-                      <h4 id="section-intervention-title">Intervention &amp; Note SOAP</h4>
-                    </div>
-                    <div class="tech-head-controls">
-                      <span class="section-role-badge" data-role="intervention">Intervention</span>
-                      <button type="button" class="secondary compact-btn stage-collapse-btn" data-collapse-section="section-intervention" aria-expanded="true" aria-controls="section-intervention-body">Réduire</button>
-                    </div>
-                    <input type="hidden" id="intervention-act" value="consultation">
-                  </div>
-                  <div class="dossier-section-body" id="section-intervention-body">
 
                   <div class="field structured-note-box">
                     <div class="eval-label-row">
@@ -807,46 +781,52 @@
                     <textarea id="eval-assessment" rows="10" maxlength="6000"></textarea>
                   </div>
 
-                  <div class="field">
-                    <div class="eval-label-row">
-                      <label for="intervention-patient-summary">Résumé simplifié pour le patient</label>
-                      <div class="actions">
-                        <button type="button" id="intervention-ai-draft-btn" class="secondary compact-btn">Affiner résumé (IA)</button>
-                        <button type="button" id="copy-patient-summary-btn" class="secondary compact-btn">Copier résumé</button>
+                  <p class="status" id="eval-message" role="status" aria-live="polite"></p>
+
+                  <div id="intervention-block" class="intervention-subsection">
+                    <input type="hidden" id="intervention-act" value="consultation">
+                    <div class="field patient-summary-field">
+                      <div class="eval-label-row">
+                        <label for="intervention-patient-summary">Résumé simplifié pour le patient</label>
+                        <div class="actions">
+                          <button type="button" id="intervention-ai-draft-btn" class="secondary compact-btn">Affiner résumé (IA)</button>
+                          <button type="button" id="copy-patient-summary-btn" class="secondary compact-btn">Copier résumé</button>
+                        </div>
                       </div>
+                      <textarea id="intervention-patient-summary" rows="3" maxlength="2000"></textarea>
+                      <p id="patient-summary-sync-badge" class="patient-summary-sync-badge small muted" role="status" aria-live="polite" hidden></p>
                     </div>
-                    <textarea id="intervention-patient-summary" rows="3" maxlength="2000"></textarea>
-                  </div>
 
-                  <div class="intervention-save-row">
-                    <div class="field">
-                      <label for="eval-pharm-initials">Initiales</label>
-                      <input id="eval-pharm-initials" class="initials-input" maxlength="8" autocomplete="off" placeholder="ex. PH">
+                    <div class="intervention-save-row">
+                      <div class="field">
+                        <label for="eval-pharm-initials">Initiales</label>
+                        <input id="eval-pharm-initials" class="initials-input" maxlength="8" autocomplete="off" placeholder="ex. PH">
+                      </div>
+                      <button type="button" id="new-dossier-validate-btn" class="primary compact-btn" hidden>Valider sans intervention</button>
+                      <button type="button" id="intervention-save-btn" class="primary">Enregistrer</button>
                     </div>
-                    <button type="button" id="new-dossier-validate-btn" class="primary compact-btn" hidden>Valider sans intervention</button>
-                    <button type="button" id="intervention-save-btn" class="primary">Enregistrer</button>
-                  </div>
 
-                  <div class="actions doc-actions intervention-utility-actions">
-                    <button type="button" id="copy-local-btn" class="secondary">Copier la note</button>
-                    <button type="button" id="copy-ai-btn" class="secondary">Copier (anonyme)</button>
-                    <button type="button" id="print-case-btn" class="secondary">Imprimer</button>
-                    <button type="button" id="email-summary-btn" class="secondary">Courriel patient</button>
-                  </div>
+                    <div class="actions doc-actions intervention-utility-actions">
+                      <button type="button" id="copy-local-btn" class="secondary">Copier la note</button>
+                      <button type="button" id="copy-ai-btn" class="secondary">Copier (anonyme)</button>
+                      <button type="button" id="print-case-btn" class="secondary">Imprimer</button>
+                      <button type="button" id="email-summary-btn" class="secondary">Courriel patient</button>
+                    </div>
 
-                  <p class="status" id="intervention-message" role="status" aria-live="polite"></p>
-                  <details class="details-card" id="ai-preview-details">
-                    <summary>Aperçu dépersonnalisé</summary>
-                    <pre class="preview-text" id="ai-brief-preview"></pre>
-                  </details>
-                  <button type="button" id="eval-save-btn" class="primary" hidden>Enregistrer l’évaluation</button>
+                    <p class="status" id="intervention-message" role="status" aria-live="polite"></p>
+                    <details class="details-card" id="ai-preview-details">
+                      <summary>Aperçu dépersonnalisé</summary>
+                      <pre class="preview-text" id="ai-brief-preview"></pre>
+                    </details>
+                    <button type="button" id="eval-save-btn" class="primary" hidden>Enregistrer l’évaluation</button>
+                  </div>
                   </div>
                 </section>
 
                 <section class="dossier-section dossier-section-followup" id="section-followups" tabindex="-1" aria-labelledby="section-followups-title">
                   <div class="dossier-section-head">
                     <div class="dossier-section-title-wrap">
-                      <span class="stage-step-num" aria-hidden="true">5</span>
+                      <span class="stage-step-num" aria-hidden="true">4</span>
                       <h4 id="section-followups-title">Suivi</h4>
                     </div>
                     <div class="tech-head-controls">
@@ -914,7 +894,7 @@
                 <div class="rail-nav-icons">
                   <button type="button" id="rail-scroll-top-btn" class="secondary rail-nav-btn" aria-label="Revenir en haut">↑ Haut</button>
                   <button type="button" id="rail-jump-tech-btn" class="secondary rail-nav-btn">Tech</button>
-                  <button type="button" id="rail-jump-eval-btn" class="secondary rail-nav-btn">Éval</button>
+                  <button type="button" id="rail-jump-eval-btn" class="secondary rail-nav-btn">Intervention</button>
                   <button type="button" id="rail-jump-followup-btn" class="secondary rail-nav-btn">Suivi</button>
                 </div>
               </aside>
@@ -2647,7 +2627,7 @@
     </details>
   </dialog>
 
-  <script type="module" src="/tableau.js?v=20261218-sms"></script>
-  <script type="module" src="/site-lang.js?v=20261218-sms"></script>
+  <script type="module" src="/tableau.js?v=20261219-consult"></script>
+  <script type="module" src="/site-lang.js?v=20261219-consult"></script>
 </body>
 </html>

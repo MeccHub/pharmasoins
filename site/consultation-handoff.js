@@ -175,17 +175,24 @@ const RECEIPT_EXTRA = {
 };
 const extraText = (locale) => RECEIPT_EXTRA[locale] ?? RECEIPT_EXTRA.fr;
 
-export async function handoffFetch(action, payload, { timeoutMs, headers } = {}) {
+export async function handoffFetch(action, payload, { timeoutMs, headers, signal } = {}) {
+  if (signal?.aborted) return { ok: false, code: 'aborted', aborted: true };
   const hasTimeout = Number.isFinite(timeoutMs) && timeoutMs > 0;
   const controller = hasTimeout && typeof AbortController === 'function' ? new AbortController() : null;
   let timer = null;
   let didTimeout = false;
+  let onExternalAbort = null;
   if (controller) {
     timer = globalThis.setTimeout(() => {
       didTimeout = true;
       controller.abort();
     }, timeoutMs);
+    if (signal && typeof signal.addEventListener === 'function') {
+      onExternalAbort = () => controller.abort();
+      signal.addEventListener('abort', onExternalAbort, { once: true });
+    }
   }
+  const fetchSignal = controller ? controller.signal : signal;
   const reqHeaders = {
     ...(headers && typeof headers === 'object' ? headers : {}),
     ...(payload === undefined ? {} : { 'content-type': 'application/json' }),
@@ -193,7 +200,7 @@ export async function handoffFetch(action, payload, { timeoutMs, headers } = {})
   try {
     const response = await fetch(root + action, {
       cache: 'no-store',
-      ...(controller ? { signal: controller.signal } : {}),
+      ...(fetchSignal ? { signal: fetchSignal } : {}),
       ...(Object.keys(reqHeaders).length ? { headers: reqHeaders } : {}),
       ...(payload === undefined ? {} : {
         method: 'POST', body: JSON.stringify(payload),
@@ -201,12 +208,18 @@ export async function handoffFetch(action, payload, { timeoutMs, headers } = {})
     });
     return await response.json();
   } catch (err) {
+    if (signal?.aborted && !didTimeout) {
+      return { ok: false, code: 'aborted', aborted: true };
+    }
     if (didTimeout || err?.name === 'TimeoutError' || err?.name === 'AbortError') {
       return { ok: false, code: 'timeout', timedOut: true };
     }
     return { ok: false, code: 'intake-unavailable' };
   } finally {
     if (timer !== null) globalThis.clearTimeout(timer);
+    if (onExternalAbort && signal && typeof signal.removeEventListener === 'function') {
+      signal.removeEventListener('abort', onExternalAbort);
+    }
   }
 }
 

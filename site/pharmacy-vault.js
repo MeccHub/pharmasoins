@@ -25,8 +25,7 @@ const WORKFLOW_STEPS = new Set([
 const PROGRESS_STEPS = [
   { id: 'patient_form', label: 'Formulaire patient', target: 'section-patient-form' },
   { id: 'tech_confirmed', label: 'Tech / ATP', target: 'section-tech-intake' },
-  { id: 'pharmacist_eval', label: 'Pharmacien', target: 'section-pharmacist-eval' },
-  { id: 'intervention', label: 'Intervention', target: 'section-intervention' },
+  { id: 'intervention', label: 'Intervention pharmacien', target: 'section-pharmacist-eval' },
   { id: 'follow_up', label: 'Suivi', target: 'section-followups' },
   { id: 'completed', label: 'Terminé', target: 'section-followups' },
 ];
@@ -1171,6 +1170,13 @@ export class PharmacyVault {
       clearTimeout(this._idleTimer);
       this._idleTimer = null;
     }
+    if (this._statusPublishTimers instanceof Map) {
+      for (const timer of this._statusPublishTimers.values()) clearTimeout(timer);
+      this._statusPublishTimers.clear();
+    }
+    this._statusPublishInflight?.clear?.();
+    this._statusPublishLastSig?.clear?.();
+    this._statusPublishAt?.clear?.();
     this.vmk = null;
     this.inboxPrivateJwk = null;
     this.cases.clear();
@@ -1426,7 +1432,18 @@ export class PharmacyVault {
       const followUp = this.followUps.get(entityId);
       touchedCase = followUp ? this.cases.get(followUp.caseId) ?? null : null;
     }
-    if (touchedCase?.publicStatus) void this.publishCaseStatus(touchedCase);
+    const isCriticalStatusChange = (
+      type === 'case.clinical' && (
+        Boolean(payload?.intervention)
+        || Object.hasOwn(payload ?? {}, 'noFollowUpRequired')
+        || Boolean(payload?.workflowSteps?.intervention)
+      )
+    )
+      || (type === 'case.meta' && (payload?.step === 'intervention' || payload?.step === 'completed'))
+      || type === 'case.state'
+      || type === 'followup.upsert'
+      || type === 'followup.update';
+    if (touchedCase?.publicStatus) void this.publishCaseStatus(touchedCase, { immediate: isCriticalStatusChange });
     if (this.uncompactedCount >= this.compactThreshold) {
       await this.compactNow({ quiet: true });
     }
@@ -1526,32 +1543,90 @@ export class PharmacyVault {
    * Publish a patient-safe, zero-knowledge status projection for a submission that arrived through
    * the public inbox. The relay stores only ciphertext under the patient's capability hash.
    */
-  async publishCaseStatus(caseRecord) {
+  async publishCaseStatus(caseRecord, { immediate = false } = {}) {
     const c = caseRecord ?? null;
     if (!c?.publicStatus?.key || !c.submissionId || !this.publicInboxClient) return false;
     if (this.kiosk?.offlineOnly) return false;
     if (typeof this.crypto.sealPublicStatus !== 'function') return false;
     const now = Date.now();
     this._statusPublishAt = this._statusPublishAt instanceof Map ? this._statusPublishAt : new Map();
+    this._statusPublishTimers = this._statusPublishTimers instanceof Map ? this._statusPublishTimers : new Map();
+    this._statusPublishLastSig = this._statusPublishLastSig instanceof Map ? this._statusPublishLastSig : new Map();
+    this._statusPublishInflight = this._statusPublishInflight instanceof Map ? this._statusPublishInflight : new Map();
     const last = this._statusPublishAt.get(c.id) ?? 0;
-    if (now - last < 1500) return false;
-    this._statusPublishAt.set(c.id, now);
-    const followUpCount = this.caseFollowUps(c.id).filter((f) => f.status !== 'cancelled').length;
+    const waitMs = Math.max(0, 1500 - (now - last));
+    const pendingTimer = this._statusPublishTimers.get(c.id);
+    if (!immediate && waitMs > 0) {
+      if (!pendingTimer) {
+        const timer = setTimeout(() => {
+          this._statusPublishTimers.delete(c.id);
+          const latest = this.cases.get(c.id) ?? null;
+          if (latest && !this.locked) void this.publishCaseStatus(latest, { immediate: true });
+        }, waitMs);
+        timer?.unref?.();
+        this._statusPublishTimers.set(c.id, timer);
+      }
+      return true;
+    }
+    if (pendingTimer) {
+      clearTimeout(pendingTimer);
+      this._statusPublishTimers.delete(c.id);
+    }
+    const followUps = this.caseFollowUps(c.id)
+      .filter((f) => f.status !== 'cancelled')
+      .slice(0, 8)
+      .map((f) => ({
+        actType: cleanStr(f.actType, 40) || 'suivi-clinique',
+        dueOn: cleanStr(f.dueOn, 16) || null,
+        appointmentAt: Number.isFinite(f.appointmentAt) ? f.appointmentAt : null,
+        plannedCount: Number.isInteger(f.plannedCount) ? f.plannedCount : 1,
+        occurrenceIndex: Number.isInteger(f.occurrenceIndex) ? f.occurrenceIndex : 1,
+        status: cleanStr(f.status, 24) || 'pending',
+      }));
     const summaryText = c.clinical?.intervention?.patientSummary;
+    const interventionSummary = summaryText
+      ? {
+          text: String(summaryText).slice(0, 4000),
+          actType: cleanStr(c.clinical?.intervention?.actType, 40) || null,
+          recordedAt: c.clinical?.intervention?.recordedAt ?? new Date(now).toISOString(),
+        }
+      : null;
+    const workflowSteps = computeAutoWorkflowSteps(c, followUps.length);
+    const sig = JSON.stringify([c.status, workflowSteps, c.caseCode ?? null, c.appointmentAt ?? null, interventionSummary, followUps]);
+    const inflight = this._statusPublishInflight.get(c.id);
+    if (inflight && inflight.sig === sig) return await inflight.promise;
+    if (!immediate && this._statusPublishLastSig.get(c.id) === sig) return true;
+    this._statusPublishAt.set(c.id, now);
     const status = {
       state: c.status,
-      workflowSteps: computeAutoWorkflowSteps(c, followUpCount),
+      workflowSteps,
       caseCode: c.caseCode ?? null,
       appointmentAt: c.appointmentAt ?? null,
-      interventionSummary: summaryText ? { text: String(summaryText).slice(0, 4000) } : null,
+      interventionSummary,
+      followUps,
       updatedAt: new Date(now).toISOString(),
     };
-    try {
-      const envelope = await this.crypto.sealPublicStatus(c.publicStatus.key, c.submissionId, status);
-      return await this.publicInboxClient.publishStatus(c.submissionId, envelope, this.publicInboxAuthOpts());
-    } catch {
-      return false;
-    }
+    const prevPromise = inflight?.promise ?? null;
+    const promise = (async () => {
+      if (prevPromise) {
+        try { await prevPromise; } catch { /* ignore prior publish error */ }
+      }
+      if (this.locked) return false;
+      try {
+        const envelope = await this.crypto.sealPublicStatus(c.publicStatus.key, c.submissionId, status);
+        const ok = await this.publicInboxClient.publishStatus(c.submissionId, envelope, this.publicInboxAuthOpts());
+        if (ok) this._statusPublishLastSig.set(c.id, sig);
+        return ok;
+      } catch {
+        return false;
+      } finally {
+        if (this._statusPublishInflight.get(c.id)?.promise === promise) {
+          this._statusPublishInflight.delete(c.id);
+        }
+      }
+    })();
+    this._statusPublishInflight.set(c.id, { sig, promise });
+    return await promise;
   }
 
   async ingestInboxFiles({ pollPublicInbox = false } = {}) {
@@ -2376,6 +2451,7 @@ export class PharmacyVault {
         dkgJsonLd: b.dkgJsonLd,
         localCopy: b.localCopy,
         hasPatientEmail: Boolean(c.form?.identity?.email),
+        hasPublicStatus: Boolean(c.publicStatus?.key && c.submissionId && !this.kiosk?.offlineOnly),
       };
     }
 

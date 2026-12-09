@@ -194,7 +194,7 @@ const NONE_EXACT = new Set([
   'aucune intolerance', 'aucune intolerance connue', 'aucune allergie rapportee', 'aucune intolerance rapportee',
   'none', 'no', 'non', 'no known intolerance', 'no known allergy', 'no known allergies',
   'n/a', 'na', 'ras', 'rien',
-  'khong', 'không', 'khong co', 'οχι', 'όχι', '无', '無',
+  'khong', 'không', 'khong co', 'không có', 'khong biet', 'không biết', 'khong di ung', 'không dị ứng', 'οχι', 'όχι', '无', '無',
   'sin intolerancia conocida', 'ninguna', 'καμια γνωστη δυσανεξια', 'κανενα',
   'nessuna intolleranza nota', 'nessuna', '无已知不耐受', '無已知不耐受',
 ].map(normalizeDisplayWord));
@@ -202,7 +202,7 @@ const hasFinding = (value) => {
   if (!isFilled(value)) return false;
   const norm = normalizeDisplayWord(value);
   if (NONE_EXACT.has(norm)) return false;
-  if (/^(?:aucune?|aucun|none|non|no(?: known)?|khong(?:\s+co)?|οχι|sin|nessuna|无|無)(?:\s+(?:allergie|allergies|intolerance|intolerances|reaction|allergy|intolleranza|conocida|connue|known|nota|rapportee|declaree))*\s*$/i.test(norm)) {
+  if (/^(?:aucune?|aucun|none|non|no(?: known)?|khong(?:\s+(?:co(?:\s+(?:di\s+ung|khong\s+dung\s+nap|bat\s+dung\s+nap))?|biet|di\s+ung))?|οχι|sin|nessuna|无|無)(?:\s+(?:allergie|allergies|intolerance|intolerances|reaction|allergy|intolleranza|conocida|connue|known|nota|rapportee|declaree))*\s*$/i.test(norm)) {
     return false;
   }
   return true;
@@ -265,7 +265,20 @@ const SUMMARY_ENUM_LABELS_EN = {
   sudden: 'Sudden', progressive: 'Progressive', self: 'Myself', other: 'Someone else',
 };
 
-const TRANSLATED_CLINICAL_KEYS = ['allergies', 'intolerances', 'onset', 'location', 'quality', 'associated', 'tried', 'other', 'product'];
+const TRANSLATED_CLINICAL_KEYS = [
+  'allergies', 'intolerances', 'onset', 'location', 'quality', 'associated', 'tried', 'other', 'product',
+  'smokingAmount', 'vapingDetails', 'alcoholDetails', 'cannabisDetails', 'otherPharmacyDetails',
+];
+const SOURCE_LANGUAGE_LABELS = {
+  fr: {
+    vi: 'Vietnamien', en: 'Anglais', es: 'Espagnol', el: 'Grec',
+    it: 'Italien', 'zh-Hans': 'Chinois simplifié', 'zh-Hant': 'Chinois traditionnel', ar: 'Arabe',
+  },
+  en: {
+    vi: 'Vietnamese', en: 'English', fr: 'French', es: 'Spanish', el: 'Greek',
+    it: 'Italian', 'zh-Hans': 'Simplified Chinese', 'zh-Hant': 'Traditional Chinese', ar: 'Arabic',
+  },
+};
 
 const EN_INTENT_LABELS = {
   cou: 'Emergency oral contraception',
@@ -328,9 +341,12 @@ function summaryCopy(locale) {
     close: en ? 'Close' : 'Fermer',
     photoFullAlt: en ? 'Full-size clinical photo' : 'Photo clinique en grand format',
     photoNote: en ? 'Image stored locally and encrypted — never sent to an external AI service.' : 'Image stockée localement et chiffrée — jamais transmise à un service d’IA externe.',
-    translatedBadge: (source) => (source
-      ? (en ? `Translated from: ${source}` : `Traduit de : ${source}`)
-      : (en ? 'Automatic translation' : 'Traduction automatique')),
+    translatedBadge: (source) => {
+      const label = source ? ((SOURCE_LANGUAGE_LABELS[en ? 'en' : 'fr'] ?? {})[source] || source) : '';
+      return label
+        ? (en ? `Translated from: ${label}` : `Traduit du ${label.toLowerCase()}`)
+        : (en ? 'Automatic translation' : 'Traduction automatique');
+    },
     originalText: en ? 'Original text' : 'Texte original',
     originalReason: en ? 'Original reason' : 'Motif original',
     originalFields: {
@@ -343,6 +359,11 @@ function summaryCopy(locale) {
       tried: en ? 'Measures tried' : 'Mesures essayées',
       other: en ? 'Other information' : 'Autres informations',
       product: en ? 'Product in question' : 'Produit concerné',
+      smokingAmount: en ? 'Smoking details' : 'Tabac (précision)',
+      vapingDetails: en ? 'Vaping details' : 'Vapotage (précision)',
+      alcoholDetails: en ? 'Alcohol details' : 'Alcool (précision)',
+      cannabisDetails: en ? 'Cannabis details' : 'Cannabis (précision)',
+      otherPharmacyDetails: en ? 'Other pharmacy details' : 'Autre pharmacie (précision)',
     },
   };
 }
@@ -492,7 +513,9 @@ export function renderPharmacistSummary(host, form = {}, definition = {}, extra 
   if (identity.breastfeeding === 'yes') addChip('warn', copy.breastfeeding, copy.yes);
   const withDetail = (id, detailId, base) => {
     const value = isFilled(base) ? answerLabel(id, base) : copy.notSpecified;
-    return isFilled(answers[detailId]) ? `${value} · ${answers[detailId]}` : value;
+    const translatedDetail = translatedFor(detailId);
+    const detailValue = translatedDetail || answers[detailId];
+    return isFilled(detailValue) ? `${value} · ${detailValue}` : value;
   };
   const habitAlert = (val) => (!isFilled(val) ? 'missing' : (val === 'yes' ? 'warn' : 'ok'));
   addChip(habitAlert(answers.smoking), copy.smoking, withDetail('smoking', 'smokingAmount', answers.smoking));
@@ -631,7 +654,7 @@ export function renderPharmacistSummary(host, form = {}, definition = {}, extra 
       if (!qa?.question) continue;
       addOriginal(qa.question, qa.answer ?? '');
     }
-    for (const key of TRANSLATED_CLINICAL_KEYS) addOriginal(copy.originalFields[key], answers[key]);
+    for (const key of TRANSLATED_CLINICAL_KEYS) addOriginal(copy.originalFields[key] ?? key, answers[key]);
     addOriginal(copy.originalFields.allergies, identity.allergies);
     addOriginal(copy.originalFields.intolerances, identity.intolerances);
     if (body.children.length) {
