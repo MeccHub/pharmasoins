@@ -72,6 +72,7 @@ Start from [`releases/TEMPLATE.md`](releases/TEMPLATE.md); the requirement is re
 - [`releases/2026-12-14.md`](releases/2026-12-14.md) — live `PublicInboxHub` DO WebSocket hibernation activation & hardening
 - [`releases/2026-12-15.md`](releases/2026-12-15.md) — vector SVG QR printing fix, consolidated waiting-room poster UI & upgraded templates
 - [`releases/2026-12-16.md`](releases/2026-12-16.md) — legacy Réclamacie suivis import, Rx-only scheduling & follow-up identity editor
+- [`releases/2026-12-17.md`](releases/2026-12-17.md) — compact scrollable Horaire sidebar, Importation tab, 1-click reopen & SMS sender resolution
 
 ## Archive
 
