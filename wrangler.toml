@@ -5,7 +5,7 @@ pages_build_output_dir = "dist"
 compatibility_date = "2026-08-06"
 
 [vars]
-PUBLIC_ORIGIN = "https://pharmd-soins.pages.dev"
+PUBLIC_ORIGIN = "https://soins.pharmd.ca"
 
 # Same-origin /relay/v1/* proxy (functions/relay/v1/[[path]].js) forwards to the relay Worker.
 [[services]]
