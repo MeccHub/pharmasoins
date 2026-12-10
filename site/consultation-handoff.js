@@ -262,7 +262,7 @@ function wrapText(pen, value, maxWidth) {
 
 // The emblem is drawn with Canvas2D primitives only: no Image load, so a card can call
 // canvas.toDataURL() immediately without racing an asynchronous logo decode.
-export function drawPharmasoinsMark(pen, x, y, size) {
+export function drawPharmdSoinsMark(pen, x, y, size) {
   if (!pen || !(size > 0)) return;
   const radius = size * 0.24;
   const gradient = pen.createLinearGradient(x, y, x + size, y + size);
@@ -341,7 +341,7 @@ export function drawHandoff(canvas, rows, { withLogo = true, targetPx = 340 } = 
       Math.round(badgeSize * 0.26));
     pen.fillStyle = '#fff';
     pen.fill();
-    drawPharmasoinsMark(pen, bx, by, badgeSize);
+    drawPharmdSoinsMark(pen, bx, by, badgeSize);
   } catch {
     // A minimal context keeps the plain QR rather than failing the receipt.
   }
@@ -384,12 +384,12 @@ export function downloadQrPng(canvas, fileName = 'pharmasoins-qr.png', meta = {}
   pen.stroke();
 
   try {
-    drawPharmasoinsMark(pen, 48, 40, 48);
+    drawPharmdSoinsMark(pen, 48, 40, 48);
   } catch {
     // Keep the card usable if the context lacks gradient support.
   }
   const headerName = String(meta?.pharmacyName || meta?.headerTitle || '').trim();
-  const displayHeader = headerName || 'Pharmasoins.ca';
+  const displayHeader = headerName || 'PharmD Soins.ca';
   const headerFontSize = displayHeader.length > 26 ? 22 : displayHeader.length > 18 ? 26 : 30;
   pen.textAlign = 'left';
   pen.textBaseline = 'alphabetic';
@@ -515,7 +515,7 @@ export function downloadQrPng(canvas, fileName = 'pharmasoins-qr.png', meta = {}
   pen.fillStyle = '#526575';
   pen.font = `500 16px ${FONT}`;
   pen.textAlign = 'left';
-  pen.fillText('pharmasoins.ca', 48, 872);
+  pen.fillText('soins.pharmd.ca', 48, 872);
   pen.textAlign = 'right';
   pen.fillText(String(meta?.emergency ?? '').trim() || copy.qrCardEmergency, width - 48, 872);
 
@@ -532,7 +532,7 @@ export function closedHandoff() {
   $('closed-message').textContent = text().closed;
   for (const section of document.querySelectorAll('main .step-card')) section.hidden = section.id !== 'view-closed';
   $('view-closed').hidden = false;
-  document.title = text().title + ' — Pharmasoins';
+  document.title = text().title + ' — PharmD Soins';
 }
 
 export function bindHandoff({

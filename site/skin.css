@@ -1,0 +1,69 @@
+/* pharmd.ca fork — workstation skin.
+   Matches the pharmacy management software staff already use all day: pale periwinkle work area,
+   navy ink, indigo chrome, square dense fields, almost no shadow. Loaded last on every page
+   (except the paper forms under /imprimes/), so same-specificity rules here win by order. */
+
+/* styles.css token set (site pages) */
+:root {
+  --ink: #15204a;
+  --muted: #4d568a;
+  --teal: #39468c;            /* action color wherever the stock skin used teal */
+  --teal-light: #dde1f4;
+  --blue: #2d3975;
+  --line: #96a0cb;
+  --paper: #e9ebf6;
+  --canvas: #cfd4ec;
+  --pending: #6a5417;
+  --pending-bg: #f3ecd4;
+  --radius: 3px;
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+/* intake.css token set (patient form, staff discovery) */
+:root, .discovery {
+  --accent: #39468c;
+  --accent-hover: #2d3975;
+  --accent-soft: #dde1f4;
+  --surface: #ffffff;
+}
+:root:not([data-theme="dark"]), :root:not([data-theme="dark"]) .discovery {
+  --canvas: #cfd4ec;
+  --paper: #e9ebf6;
+  --line: #96a0cb;
+  --ink: #15204a;
+  --muted: #4d568a;
+}
+
+/* Compact indigo toolbar instead of the airy white header (".home .bar" matches the stock
+   higher-specificity homepage rule). */
+.bar, .home .bar { background: #434f8c; border-bottom: 1px solid #2d3975; min-height: 54px; padding-top: 6px; padding-bottom: 6px; }
+.bar a, .bar .mark, .bar .mark small, .home .bar a { color: #fff; }
+.bar nav a, .home .bar nav a { font-size: 14px; padding: 6px 10px; border-radius: 3px; color: #e7eafb; }
+.bar nav a:hover, .home .bar nav a:hover { background: #39468c; color: #fff; text-decoration: none; }
+.bar nav .nav-action { border-color: #6a74ad; color: #fff; }
+.mark small { color: #c3c9e8; }
+.brand-icon { background: #e9ebf6; color: #39468c; border-radius: 3px; }
+.site-lang-toggle, .theme-toggle { color: #fff; border-color: #6a74ad; }
+
+/* Headlines sized for a tool, not a brochure. */
+h1 { font-family: "Segoe UI", Calibri, Arial, sans-serif; font-size: clamp(28px, 3.4vw, 40px); letter-spacing: -.02em; margin-top: 22px; }
+.home h1 { font-size: clamp(30px, 4vw, 46px); }
+.lede, .home-lede { font-size: 16px; line-height: 1.55; }
+
+/* Buttons: small indigo chips, flat. */
+.button, button { border-radius: 3px; padding: 9px 15px; }
+.button:hover, button:hover { background: #2d3975; border-color: #2d3975; }
+.secondary, .small-button { background: #fff; color: #2d3975; }
+.secondary:hover, .small-button:hover { color: #2d3975; background: #dde1f4; border-color: #96a0cb; }
+
+/* Panels: hairline borders, no floating shadows. */
+main section, article, .card, [class*="card"], [class*="panel"], [class*="tile"] { box-shadow: none; }
+.rail nav a:first-child, .rail nav a:hover { background: #dde1f4; color: #2d3975; }
+
+/* Fields: white, 1px indigo-grey border, square. Phone inputs stay 16px so iOS doesn't zoom. */
+input, select, textarea { background: #fff; border: 1px solid #a7aed6; border-radius: 2px; }
+input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid #2d3975; outline-offset: 1px; }
+
+:focus-visible { outline-color: #2d3975; }
+::selection { background: #b9c1e8; }

@@ -299,7 +299,7 @@ async function initPharmacyLauncher() {
           if (handle) {
             if (saveHandle) await saveHandle(handle, 'vault').catch(() => null);
             if (saveMeta) {
-              await saveMeta({ folderName: handle.name || 'Pharmasoins' }, 'vault').catch(() => null);
+              await saveMeta({ folderName: handle.name || 'PharmD Soins' }, 'vault').catch(() => null);
             }
             await transitionToTableauWithHandle(target, handle, { picked: true });
             return;
@@ -331,8 +331,8 @@ async function initPharmacyLauncher() {
     const brave = browserInfo.isBrave === true;
     browserNoteText.textContent = brave
       ? pickLang(
-        'Vous utilisez Brave : le sélecteur de dossier est désactivé par défaut dans Brave. Ouvrez brave://flags/#file-system-access-api, sélectionnez « Enabled » puis redémarrez Brave — ou ouvrez Pharmasoins dans Chrome ou Edge.',
-        'You are using Brave: the folder picker is disabled by default in Brave. Open brave://flags/#file-system-access-api, choose “Enabled”, then restart Brave — or open Pharmasoins in Chrome or Edge.',
+        'Vous utilisez Brave : le sélecteur de dossier est désactivé par défaut dans Brave. Ouvrez brave://flags/#file-system-access-api, sélectionnez « Enabled » puis redémarrez Brave — ou ouvrez PharmD Soins dans Chrome ou Edge.',
+        'You are using Brave: the folder picker is disabled by default in Brave. Open brave://flags/#file-system-access-api, choose “Enabled”, then restart Brave — or open PharmD Soins in Chrome or Edge.',
       )
       : pickLang(
         'Pour ouvrir le dossier partagé sur le serveur de votre pharmacie, utilisez Chrome, Edge ou Brave (avec l’option File System Access activée).',

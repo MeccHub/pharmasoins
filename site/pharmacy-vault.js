@@ -3432,7 +3432,7 @@ export class PharmacyVault {
           return {
             ok: false,
             code: 'backup-invalid',
-            message: 'Sauvegarde invalide : fournissez une sauvegarde chiffrée Pharmasoins ou un export JSON Réclamacie.',
+            message: 'Sauvegarde invalide : fournissez une sauvegarde chiffrée PharmD Soins ou un export JSON Réclamacie.',
           };
         }
         const replace = body.replace === true;

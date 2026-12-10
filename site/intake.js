@@ -34,7 +34,8 @@ const STATIC = {
   fr: {
     keyMismatch: 'La clé publiée ne correspond pas à son empreinte réelle. N’envoyez rien et appelez la pharmacie à son numéro habituel.', keyCodeLabel: 'Empreinte affichée par cette page', keyCompareSummary: 'Afficher l’empreinte pour la comparer', keyVerifyNote: 'Votre demande sera chiffrée avec la clé que cette plateforme publie pour la pharmacie. La plateforme centrale pourrait techniquement la remplacer : ne poursuivez pas si vous préférez appeler la pharmacie.', keyLoading: 'Chargement de la clé…', keyRequired: 'La clé de la pharmacie n’est pas chargée. Réessayez.', keyChangedVerified: 'La clé de cette pharmacie a changé depuis votre dernier passage. Si vous n’êtes pas à l’origine de ce changement, appelez la pharmacie avant d’envoyer des renseignements.',    formExpiry: 'Formulaire valide jusqu’à', languageLocked: 'La langue ne peut pas être changée pendant que ce formulaire est ouvert.',
     language: 'Langue', title: 'Formulaire',
-    intro: 'Aucun compte n’est requis. Pour un service de pharmacie, appelez votre pharmacie à son numéro habituel.',    nonUrgentNotice: 'Urgence : 911. Situation non urgente : Info-Santé 811, option 1.',
+    intro: 'Aucun compte n’est requis. Pour un service de pharmacie, appelez votre pharmacie à son numéro habituel.',
+    nonUrgentNotice: 'Urgence : 911. Situation non urgente : Info-Santé 811, option 1.',
     phoneLabel: 'Nom, ville ou numéro de téléphone (facultatif)', lookup: 'Chercher une pharmacie', lookingUp: 'Chargement…',
     noMatch: 'Aucune pharmacie trouvée. Essayez un autre nom, une ville ou un numéro, ou appelez votre pharmacie à son numéro habituel.',
     directoryEmpty: 'Aucune pharmacie n’est affichée pour le moment. Appelez votre pharmacie à son numéro habituel.',
@@ -52,7 +53,8 @@ const STATIC = {
   en: {
     keyMismatch: 'The published key does not match its own fingerprint. Send nothing and call the pharmacy at its usual number.', keyCodeLabel: 'Fingerprint shown by this page', keyCompareSummary: 'Show the fingerprint to compare', keyVerifyNote: 'Your request is encrypted with the key this platform publishes for the pharmacy. The central platform could technically replace it; do not continue if you would rather call the pharmacy.', keyLoading: 'Loading the key…', keyRequired: 'The pharmacy key is not loaded. Try again.', keyChangedVerified: 'This pharmacy’s key changed since your last visit. If you did not expect that, call the pharmacy before sending information.',    formExpiry: 'Form valid until', languageLocked: 'The language cannot be changed while this form is open.',
     language: 'Language', title: 'Form',
-    intro: 'No account is required. For pharmacy services, call your pharmacy at its usual number.',    nonUrgentNotice: 'Emergency: 911. Non-urgent situation: Info-Santé 811, option 1.',
+    intro: 'No account is required. For pharmacy services, call your pharmacy at its usual number.',
+    nonUrgentNotice: 'Emergency: 911. Non-urgent situation: Info-Santé 811, option 1.',
     phoneLabel: 'Pharmacy name, city or telephone (optional)', lookup: 'Search for a pharmacy', lookingUp: 'Loading…',
     noMatch: 'No pharmacy found. Try another name, city or number, or call your pharmacy at its usual number.',
     directoryEmpty: 'No pharmacy is listed right now. Call your pharmacy at its usual number.',
@@ -69,7 +71,8 @@ const STATIC = {
   },
   vi: {
     keyMismatch: 'Khóa đã công bố không khớp với dấu vân tay thực của nó. Không gửi gì và hãy gọi nhà thuốc theo số thường dùng.', keyCodeLabel: 'Dấu vân tay hiển thị trên trang này', keyCompareSummary: 'Hiện dấu vân tay để so sánh', keyVerifyNote: 'Yêu cầu của bạn được mã hóa bằng khóa mà nền tảng này công bố cho nhà thuốc. Nền tảng trung tâm có thể thay thế khóa đó về mặt kỹ thuật; đừng tiếp tục nếu bạn muốn gọi nhà thuốc.', keyLoading: 'Đang tải khóa…', keyRequired: 'Chưa tải được khóa của nhà thuốc. Hãy thử lại.', keyChangedVerified: 'Khóa của nhà thuốc này đã thay đổi kể từ lần trước. Nếu bạn không biết về thay đổi này, hãy gọi nhà thuốc trước khi gửi thông tin.',    formExpiry: 'Biểu mẫu có hiệu lực đến', languageLocked: 'Không thể đổi ngôn ngữ khi biểu mẫu đang mở.',
-    language: 'Ngôn ngữ', title: 'Biểu mẫu', intro: 'Không cần tài khoản. Để được phục vụ, hãy gọi số điện thoại thường dùng của nhà thuốc.',    nonUrgentNotice: 'Khẩn cấp: 911. Không khẩn cấp: Info-Santé 811, lựa chọn 1.',
+    language: 'Ngôn ngữ', title: 'Biểu mẫu', intro: 'Không cần tài khoản. Để được phục vụ, hãy gọi số điện thoại thường dùng của nhà thuốc.',
+    nonUrgentNotice: 'Khẩn cấp: 911. Không khẩn cấp: Info-Santé 811, lựa chọn 1.',
     phoneLabel: 'Tên, thành phố hoặc số điện thoại (không bắt buộc)', lookup: 'Tìm nhà thuốc', lookingUp: 'Đang tìm…',
     noMatch: 'Không tìm thấy nhà thuốc nào. Hãy thử tên, thành phố hoặc số khác, hoặc gọi nhà thuốc theo số thường dùng.',
     directoryEmpty: 'Hiện không có nhà thuốc nào được hiển thị. Hãy gọi nhà thuốc theo số thường dùng.',
@@ -84,7 +87,8 @@ const STATIC = {
   },
   es: {
     keyMismatch: 'La clave publicada no coincide con su propia huella. No envíe nada y llame a la farmacia a su número habitual.', keyCodeLabel: 'Huella mostrada por esta página', keyCompareSummary: 'Mostrar la huella para compararla', keyVerifyNote: 'Su solicitud se cifra con la clave que esta plataforma publica para la farmacia. La plataforma central podría sustituirla técnicamente; no continúe si prefiere llamar a la farmacia.', keyLoading: 'Cargando la clave…', keyRequired: 'La clave de la farmacia no está cargada. Inténtelo de nuevo.', keyChangedVerified: 'La clave de esta farmacia cambió desde su última visita. Si no esperaba ese cambio, llame a la farmacia antes de enviar información.',    formExpiry: 'Formulario válido hasta', languageLocked: 'No se puede cambiar el idioma con el formulario abierto.',
-    language: 'Idioma', title: 'Formulario', intro: 'No se requiere cuenta. Para un servicio, llame a su farmacia al número habitual.',    nonUrgentNotice: 'Emergencia: 911. Situación no urgente: Info-Santé 811, opción 1.',
+    language: 'Idioma', title: 'Formulario', intro: 'No se requiere cuenta. Para un servicio, llame a su farmacia al número habitual.',
+    nonUrgentNotice: 'Emergencia: 911. Situación no urgente: Info-Santé 811, opción 1.',
     phoneLabel: 'Nombre, ciudad o teléfono (facultativo)', lookup: 'Buscar una farmacia', lookingUp: 'Buscando…',
     noMatch: 'No se encontró ninguna farmacia. Pruebe otro nombre, ciudad o número, o llame a su farmacia al número habitual.',
     directoryEmpty: 'No hay ninguna farmacia visible por el momento. Llame a su farmacia a su número habitual.',
@@ -99,7 +103,8 @@ const STATIC = {
   },
   el: {
     keyMismatch: 'Το δημοσιευμένο κλειδί δεν ταιριάζει με το πραγματικό του αποτύπωμα. Μην στείλετε τίποτα και καλέστε το φαρμακείο στον συνήθη αριθμό.', keyCodeLabel: 'Αποτύπωμα που εμφανίζει αυτή η σελίδα', keyCompareSummary: 'Εμφάνιση αποτυπώματος για σύγκριση', keyVerifyNote: 'Το αίτημά σας κρυπτογραφείται με το κλειδί που δημοσιεύει αυτή η πλατφόρμα για το φαρμακείο. Η κεντρική πλατφόρμα θα μπορούσε τεχνικά να το αντικαταστήσει· μην συνεχίσετε αν προτιμάτε να καλέσετε το φαρμακείο.', keyLoading: 'Φόρτωση κλειδιού…', keyRequired: 'Το κλειδί του φαρμακείου δεν φορτώθηκε. Δοκιμάστε ξανά.', keyChangedVerified: 'Το κλειδί αυτού του φαρμακείου άλλαξε από την τελευταία σας επίσκεψη. Αν δεν περιμένατε αυτή την αλλαγή, καλέστε το φαρμακείο πριν στείλετε πληροφορίες.',    formExpiry: 'Η φόρμα ισχύει έως', languageLocked: 'Η γλώσσα δεν αλλάζει όσο η φόρμα είναι ανοιχτή.',
-    language: 'Γλώσσα', title: 'Φόρμα', intro: 'Δεν απαιτείται λογαριασμός. Για εξυπηρέτηση καλέστε το φαρμακείο σας στον συνηθισμένο αριθμό του.',    nonUrgentNotice: 'Επείγον: 911. Μη επείγουσα κατάσταση: Info-Santé 811, επιλογή 1.',
+    language: 'Γλώσσα', title: 'Φόρμα', intro: 'Δεν απαιτείται λογαριασμός. Για εξυπηρέτηση καλέστε το φαρμακείο σας στον συνηθισμένο αριθμό του.',
+    nonUrgentNotice: 'Επείγον: 911. Μη επείγουσα κατάσταση: Info-Santé 811, επιλογή 1.',
     phoneLabel: 'Όνομα, πόλη ή τηλέφωνο (προαιρετικό)', lookup: 'Αναζήτηση φαρμακείου', lookingUp: 'Αναζήτηση…',
     noMatch: 'Δεν βρέθηκε φαρμακείο. Δοκιμάστε άλλο όνομα, πόλη ή αριθμό ή καλέστε το φαρμακείο στον συνήθη αριθμό του.',
     directoryEmpty: 'Δεν εμφανίζεται κανένα φαρμακείο αυτή τη στιγμή. Καλέστε το φαρμακείο στον συνήθη αριθμό του.',
@@ -114,7 +119,8 @@ const STATIC = {
   },
   it: {
     keyMismatch: 'La chiave pubblicata non corrisponde alla sua impronta reale. Non inviare nulla e chiama la farmacia al suo numero abituale.', keyCodeLabel: 'Impronta mostrata da questa pagina', keyCompareSummary: 'Mostra l’impronta per confrontarla', keyVerifyNote: 'La tua richiesta è cifrata con la chiave che questa piattaforma pubblica per la farmacia. La piattaforma centrale potrebbe tecnicamente sostituirla; non continuare se preferisci chiamare la farmacia.', keyLoading: 'Caricamento della chiave…', keyRequired: 'La chiave della farmacia non è caricata. Riprova.', keyChangedVerified: 'La chiave di questa farmacia è cambiata dalla tua ultima visita. Se non te lo aspettavi, chiama la farmacia prima di inviare informazioni.',    formExpiry: 'Modulo valido fino al', languageLocked: 'La lingua non può essere cambiata con il modulo aperto.',
-    language: 'Lingua', title: 'Modulo', intro: 'Nessun account richiesto. Per assistenza chiama la tua farmacia al numero abituale.',    nonUrgentNotice: 'Emergenza: 911. Situazione non urgente: Info-Santé 811, opzione 1.',
+    language: 'Lingua', title: 'Modulo', intro: 'Nessun account richiesto. Per assistenza chiama la tua farmacia al numero abituale.',
+    nonUrgentNotice: 'Emergenza: 911. Situazione non urgente: Info-Santé 811, opzione 1.',
     phoneLabel: 'Nome, città o telefono (facoltativo)', lookup: 'Cerca una farmacia', lookingUp: 'Ricerca…',
     noMatch: 'Nessuna farmacia trovata. Prova un altro nome, città o numero, oppure chiama la farmacia al suo numero abituale.',
     directoryEmpty: 'Nessuna farmacia è mostrata al momento. Chiama la farmacia al suo numero abituale.',
@@ -129,7 +135,8 @@ const STATIC = {
   },
   'zh-Hans': {
     keyMismatch: '已发布的密钥与其真实指纹不符。请勿发送任何内容，并拨打药房常用电话。', keyCodeLabel: '本页显示的指纹', keyCompareSummary: '显示指纹以便核对', keyVerifyNote: '您的请求将使用本平台为该药房公布的密钥加密。中央平台在技术上可能替换该密钥；如果您更愿意致电药房，请不要继续。', keyLoading: '正在加载密钥…', keyRequired: '药房密钥未加载。请重试。', keyChangedVerified: '自您上次访问以来，该药房的密钥已更改。如果您没有预期此更改，请在发送信息前致电药房。',    formExpiry: '表格有效期至', languageLocked: '表格打开时无法更改语言。',
-    language: '语言', title: '在线表格', intro: '无需账户。如需药房服务，请拨打您常用的药房电话。',    nonUrgentNotice: '紧急情况：911。非紧急情况：Info-Santé 811，选项 1。',
+    language: '语言', title: '在线表格', intro: '无需账户。如需药房服务，请拨打您常用的药房电话。',
+    nonUrgentNotice: '紧急情况：911。非紧急情况：Info-Santé 811，选项 1。',
     phoneLabel: '药房名称、城市或电话号码（可选）', lookup: '查找药房', lookingUp: '搜索中…',
     noMatch: '未找到匹配的药房。请尝试其他名称、城市或号码，或拨打您常用的药房电话。',
     directoryEmpty: '目前没有显示的药房。请拨打您常用的药房电话。',
@@ -144,7 +151,8 @@ const STATIC = {
   },
   'zh-Hant': {
     keyMismatch: '已發佈的金鑰與其真實指紋不符。請勿傳送任何內容，並撥打藥局常用電話。', keyCodeLabel: '本頁顯示的指紋', keyCompareSummary: '顯示指紋以便核對', keyVerifyNote: '您的請求將使用本平台為該藥局公開的金鑰加密。中央平台在技術上可能替換該金鑰；如果您更願意致電藥局，請不要繼續。', keyLoading: '正在載入金鑰…', keyRequired: '藥局金鑰未載入。請重試。', keyChangedVerified: '自您上次造訪以來，該藥局的金鑰已變更。如果您沒有預期此變更，請在傳送資訊前致電藥局。',    formExpiry: '表格有效期至', languageLocked: '表格開啟時無法變更語言。',
-    language: '語言', title: '線上表格', intro: '無需帳戶。如需藥局服務，請撥打您常用的藥局電話。',    nonUrgentNotice: '緊急情況：911。非緊急情況：Info-Santé 811，選項 1。',
+    language: '語言', title: '線上表格', intro: '無需帳戶。如需藥局服務，請撥打您常用的藥局電話。',
+    nonUrgentNotice: '緊急情況：911。非緊急情況：Info-Santé 811，選項 1。',
     phoneLabel: '藥局名稱、城市或電話號碼（選填）', lookup: '尋找藥局', lookingUp: '搜尋中…',
     noMatch: '找不到符合的藥局。請嘗試其他名稱、城市或號碼，或撥打您常用的藥局電話。',
     directoryEmpty: '目前沒有顯示的藥局。請撥打您常用的藥局電話。',
@@ -485,56 +493,56 @@ for (const [locale, copy] of Object.entries(PENDING)) Object.assign(STATIC[local
 // changed after the form is open, so every one of these views has to be fully localizable.
 const UX = {
   fr: {
-    homeLabel: 'Accueil Pharmasoins',
+    homeLabel: 'Accueil PharmD Soins',
     pendingHoldNote: 'Ne fermez pas cette page avant d’avoir vérifié. Aucun nouveau formulaire ne sera créé automatiquement.',
     pharmacistLink: 'Vous êtes pharmacien ? Inscrire votre pharmacie',
     ramqAmbiguous: 'Deux dates sont possibles avec ce numéro. Laquelle est la bonne?',
     ramqDerived: 'Date et sexe dérivés de la RAMQ. Vérifiez.', noRamqLabel: 'Je n’ai pas de carte RAMQ', phoneRequired: 'Indiquez votre numéro de téléphone.', ramqInvalid: 'Vérifiez votre numéro RAMQ.', dobRequired: 'Indiquez votre date de naissance.', addressRequired: 'Indiquez votre adresse.', postalRequired: 'Indiquez un code postal valide (A1A 1A1).', verify: 'Vérifiez.', editRamq: 'Modifier',
   },
   en: {
-    homeLabel: 'Pharmasoins home',
+    homeLabel: 'PharmD Soins home',
     pendingHoldNote: 'Do not close this page before checking. No new form is created automatically.',
     pharmacistLink: 'Are you a pharmacist? Register your pharmacy',
     ramqAmbiguous: 'Two dates are possible with this number. Which one is correct?',
     ramqDerived: 'Date and sex derived from the RAMQ. Please verify.', noRamqLabel: 'I do not have a RAMQ card', phoneRequired: 'Enter your phone number.', ramqInvalid: 'Check your RAMQ number.', dobRequired: 'Enter your date of birth.', addressRequired: 'Enter your address.', postalRequired: 'Enter a valid postal code (A1A 1A1).', verify: 'Please verify.', editRamq: 'Edit',
   },
   vi: {
-    homeLabel: 'Trang chủ Pharmasoins',
+    homeLabel: 'Trang chủ PharmD Soins',
     pendingHoldNote: 'Không đóng trang này trước khi kiểm tra. Không có biểu mẫu mới nào được tạo tự động.',
     pharmacistLink: 'Bạn là dược sĩ? Đăng ký nhà thuốc của bạn',
     ramqAmbiguous: 'Số này có thể ứng với hai ngày. Ngày nào đúng?',
     ramqDerived: 'Ngày sinh và giới tính suy ra từ RAMQ. Vui lòng kiểm tra.', noRamqLabel: 'Tôi không có thẻ RAMQ', phoneRequired: 'Hãy nhập số điện thoại của bạn.', ramqInvalid: 'Hãy kiểm tra số RAMQ.', dobRequired: 'Hãy nhập ngày sinh.', addressRequired: 'Hãy nhập địa chỉ.', postalRequired: 'Hãy nhập mã bưu chính hợp lệ (A1A 1A1).', verify: 'Vui lòng kiểm tra.', editRamq: 'Sửa',
   },
   es: {
-    homeLabel: 'Inicio de Pharmasoins',
+    homeLabel: 'Inicio de PharmD Soins',
     pendingHoldNote: 'No cierre esta página antes de verificar. No se crea un formulario nuevo automáticamente.',
     pharmacistLink: '¿Es farmacéutico? Inscriba su farmacia',
     ramqAmbiguous: 'Dos fechas son posibles con este número. ¿Cuál es la correcta?',
     ramqDerived: 'Fecha y sexo derivados del RAMQ. Verifique.', noRamqLabel: 'No tengo tarjeta RAMQ', phoneRequired: 'Indique su número de teléfono.', ramqInvalid: 'Verifique su número RAMQ.', dobRequired: 'Indique su fecha de nacimiento.', addressRequired: 'Indique su dirección.', postalRequired: 'Indique un código postal válido (A1A 1A1).', verify: 'Verifique.', editRamq: 'Modificar',
   },
   el: {
-    homeLabel: 'Αρχική Pharmasoins',
+    homeLabel: 'Αρχική PharmD Soins',
     pendingHoldNote: 'Μην κλείσετε αυτή τη σελίδα πριν ελέγξετε. Δεν δημιουργείται νέα φόρμα αυτόματα.',
     pharmacistLink: 'Είστε φαρμακοποιός; Καταχωρίστε το φαρμακείο σας',
     ramqAmbiguous: 'Δύο ημερομηνίες είναι δυνατές με αυτόν τον αριθμό. Ποια είναι σωστή;',
     ramqDerived: 'Ημερομηνία και φύλο από το RAMQ. Ελέγξτε τα.', noRamqLabel: 'Δεν έχω κάρτα RAMQ', phoneRequired: 'Εισαγάγετε τον αριθμό τηλεφώνου σας.', ramqInvalid: 'Ελέγξτε τον αριθμό RAMQ.', dobRequired: 'Εισαγάγετε την ημερομηνία γέννησης.', addressRequired: 'Εισαγάγετε τη διεύθυνσή σας.', postalRequired: 'Εισαγάγετε έγκυρο ταχυδρομικό κώδικα (A1A 1A1).', verify: 'Ελέγξτε.', editRamq: 'Αλλαγή',
   },
   it: {
-    homeLabel: 'Home di Pharmasoins',
+    homeLabel: 'Home di PharmD Soins',
     pendingHoldNote: 'Non chiudere questa pagina prima di aver verificato. Nessun nuovo modulo viene creato automaticamente.',
     pharmacistLink: 'Sei un farmacista? Registra la tua farmacia',
     ramqAmbiguous: 'Due date sono possibili con questo numero. Quale è corretta?',
     ramqDerived: 'Data e sesso derivati dal RAMQ. Verifica.', noRamqLabel: 'Non ho una tessera RAMQ', phoneRequired: 'Indichi il suo numero di telefono.', ramqInvalid: 'Verifichi il numero RAMQ.', dobRequired: 'Indichi la data di nascita.', addressRequired: 'Indichi il suo indirizzo.', postalRequired: 'Indichi un codice postale valido (A1A 1A1).', verify: 'Verifichi.', editRamq: 'Modifica',
   },
   'zh-Hans': {
-    homeLabel: 'Pharmasoins 首页',
+    homeLabel: 'PharmD Soins 首页',
     pendingHoldNote: '核对前请勿关闭此页面。不会自动创建新表格。',
     pharmacistLink: '您是药剂师？注册您的药房',
     ramqAmbiguous: '此号码可能对应两个日期。哪一个是正确的？',
     ramqDerived: '日期和性别来自 RAMQ，请核对。', noRamqLabel: '我没有 RAMQ 卡', phoneRequired: '请输入您的电话号码。', ramqInvalid: '请核对 RAMQ 号码。', dobRequired: '请输入出生日期。', addressRequired: '请输入地址。', postalRequired: '请输入有效的邮政编码（A1A 1A1）。', verify: '请核对。', editRamq: '修改',
   },
   'zh-Hant': {
-    homeLabel: 'Pharmasoins 首頁',
+    homeLabel: 'PharmD Soins 首頁',
     pendingHoldNote: '核對前請勿關閉此頁面。不會自動建立新表格。',
     pharmacistLink: '您是藥師？註冊您的藥局',
     ramqAmbiguous: '此號碼可能對應兩個日期。哪一個是正確的？',
@@ -1304,7 +1312,7 @@ function setLocale(locale, { persist = true } = {}) {
     node.textContent = t(node.dataset.i18n);
   }
   // Keep the translated warning in reading order and make only the two public numbers callable.
-  document.title = handoffCopy(state.locale).title + ' — Pharmasoins';
+  document.title = handoffCopy(state.locale).title + ' — PharmD Soins';
   // The search placeholder and the home-link label follow the patient language too: they are visible
   // before any pharmacy is chosen and must never stay in the previous language.
   for (const node of document.querySelectorAll('[data-i18n-placeholder]')) {
@@ -4093,7 +4101,7 @@ function paintHabitsQuickBar() {
 let handoff;
 function paintStandalone() {
   const copy = handoffCopy(state.locale);
-  document.title = copy.title + ' — Pharmasoins';
+  document.title = copy.title + ' — PharmD Soins';
   handoff.paint();
 }
 
@@ -5167,7 +5175,7 @@ function emitHandoffNotification(prevAppt, prevSummary, nextData, prevState) {
         ? followup.notifyApptConfirmed
         : `${followup.notifyUpdated} ${statusLabel(followup, nextData?.status?.state)}`));
   try {
-    new Notification('Pharmasoins', {
+    new Notification('PharmD Soins', {
       body,
       tag: 'pharmasoins-case-' + (nextData?.caseCode || state.receiptCaseCode || 'update'),
     });
@@ -6925,7 +6933,7 @@ function notifyStatus(status) {
   const granted = typeof Notification === 'function' && Notification.permission === 'granted';
   if (!granted) return;
   const label = state.copy?.status?.[status] ?? status;
-  try { new Notification('Pharmasoins', { body: label, tag: 'aipharmagent-intake-status' }); } catch { /* unsupported */ }
+  try { new Notification('PharmD Soins', { body: label, tag: 'aipharmagent-intake-status' }); } catch { /* unsupported */ }
 }
 
 function renderTimeline(result) {
@@ -7010,7 +7018,7 @@ function renderTracking(result, token) {
 
 function downloadIcs(result, trackingUrl) {
   const content = buildCallbackIcs({
-    uid: `callback-${result.callback.startsAt}-${state.pharmacy.id}@pharmasoins.ca`,
+    uid: `callback-${result.callback.startsAt}-${state.pharmacy.id}@soins.pharmd.ca`,
     startsAt: result.callback.startsAt, endsAt: result.callback.endsAt,
     summary: `Rappel — ${result.pharmacy.name}`,
     pharmacyName: result.pharmacy.name, pharmacyPhone: result.pharmacy.phone,

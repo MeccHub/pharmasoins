@@ -6410,9 +6410,9 @@ function patientQrPharmacyMeta() {
   const rawPhone = currentPharmacy?.phone || activeVault?.meta?.pharmacy?.phone || '';
   const phone = rawPhone && rawPhone !== '—' ? rawPhone : '';
   const hostPath = location.host ? `${location.host}/formulaire` : '/formulaire';
-  const footerBrand = !location.host || location.host.includes('pharmasoins.ca')
-    ? (hostPath.startsWith('pharmasoins.ca') ? hostPath : 'pharmasoins.ca')
-    : `${hostPath} · pharmasoins.ca`;
+  const footerBrand = !location.host || location.host.includes('soins.pharmd.ca')
+    ? (hostPath.startsWith('soins.pharmd.ca') ? hostPath : 'soins.pharmd.ca')
+    : `${hostPath} · soins.pharmd.ca`;
   return { pharmacyName, phone, hostPath, footerBrand, fullUrl };
 }
 
@@ -7303,7 +7303,7 @@ function printRecoveryKeySheet(pharmacyName, recoveryKey) {
     return;
   }
   const sheet = el('article', 'patient-qr-sheet-card');
-  const brand = el('p', 'patient-qr-sheet-brand', 'Pharmasoins — Fiche de secours');
+  const brand = el('p', 'patient-qr-sheet-brand', 'PharmD Soins — Fiche de secours');
   const title = el('h1', 'patient-qr-sheet-title', pharmacyName || 'Pharmacie');
   const lead = el('p', 'patient-qr-sheet-desc', 'Conservez cette clé en lieu sûr. Elle permet de déchiffrer votre dossier et vos sauvegardes en dernier recours si le mot de passe d’équipe est oublié.');
   const code = el('p', 'patient-qr-sheet-pin recovery-code', recoveryKey);
@@ -7665,7 +7665,7 @@ async function initVaultGate() {
     if (!guide || !guideText) return;
     const isBrave = Boolean(browserAccessInfo?.isBrave);
     let message = isBrave
-      ? 'Vous utilisez Brave : le sélecteur de dossier est désactivé par défaut dans Brave. Ouvrez brave://flags/#file-system-access-api, sélectionnez « Enabled » puis redémarrez Brave — ou ouvrez Pharmasoins dans Chrome, Edge ou Brave (File System Access activé).'
+      ? 'Vous utilisez Brave : le sélecteur de dossier est désactivé par défaut dans Brave. Ouvrez brave://flags/#file-system-access-api, sélectionnez « Enabled » puis redémarrez Brave — ou ouvrez PharmD Soins dans Chrome, Edge ou Brave (File System Access activé).'
       : 'Pour ouvrir le dossier partagé sur le serveur de votre pharmacie, utilisez Chrome, Edge ou Brave (avec l’option File System Access activée).';
     if (remoteVaultConfigured) {
       message += ' Si votre pharmacie a activé l’accès à distance, cliquez sur « Se connecter à distance ».';
@@ -7870,7 +7870,7 @@ async function initVaultGate() {
       try {
         const handle = await globalThis.showDirectoryPicker({ id: 'pharmasoins-vault', mode: 'readwrite' });
         await saveDirectoryHandle(handle, 'vault');
-        await saveDirectoryMeta({ folderName: handle.name || 'Pharmasoins' }, 'vault').catch(() => null);
+        await saveDirectoryMeta({ folderName: handle.name || 'PharmD Soins' }, 'vault').catch(() => null);
         await prepareAdapter(new SharedDirectoryAdapter(handle));
       } catch (err) {
         if (err?.name !== 'AbortError') text('vault-gate-message', 'Impossible d’ouvrir le dossier sélectionné.');

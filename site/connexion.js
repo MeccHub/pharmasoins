@@ -294,7 +294,7 @@ $('reset-request-form')?.addEventListener?.('submit', async (event) => {
   if ($('reset-request-submit')) $('reset-request-submit').disabled = false;
   if (!status) return;
   if (reply?.ok) {
-    status.textContent = 'Si un courriel est associé à ce compte pharmacie, un lien de réinitialisation vient d’être envoyé par contact@pharmasoins.ca.';
+    status.textContent = 'Si un courriel est associé à ce compte pharmacie, un lien de réinitialisation vient d’être envoyé par pharmacie@pharmd.ca.';
   } else {
     status.textContent = reply?.code === 'email-unavailable'
       ? 'L’envoi de courriel n’est pas activé actuellement.'
@@ -418,7 +418,7 @@ async function init() {
       const hint = $('connexion-vault-hint');
       hint.replaceChildren();
       if (state.savedFolderHandle && state.mode !== 'lan') {
-        const folderLabel = state.savedFolderHandle.name || 'Pharmasoins';
+        const folderLabel = state.savedFolderHandle.name || 'PharmD Soins';
         hint.textContent = `Dossier local partagé (${folderLabel}) protégé par mot de passe. Entrez votre mot de passe ou `;
       } else {
         hint.textContent = 'Votre dossier local partagé est protégé par mot de passe. Entrez votre mot de passe ou ';

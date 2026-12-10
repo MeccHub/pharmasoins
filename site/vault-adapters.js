@@ -203,7 +203,7 @@ export class SharedDirectoryAdapter {
     if (!handle) throw new Error('directory-handle-required');
     this.kind = 'directory';
     this.handle = handle;
-    this.label = `Dossier local partagé · ${handle.name || 'Pharmasoins'}`;
+    this.label = `Dossier local partagé · ${handle.name || 'PharmD Soins'}`;
   }
 
   async reconnect() {
@@ -394,7 +394,7 @@ export class LanVaultAdapter {
     const base = String(baseUrl || '').replace(/\/+$/, '');
     if (!base) {
       const host = String(globalThis.location?.hostname ?? '').toLowerCase();
-      if (host === 'pharmasoins.ca' || host.endsWith('.pharmasoins.ca') || host.endsWith('.pages.dev')) {
+      if (host === 'soins.pharmd.ca' || host.endsWith('.soins.pharmd.ca') || host.endsWith('.pages.dev')) {
         return { available: false };
       }
     }
@@ -1740,7 +1740,7 @@ export class PublicInboxClient {
     if (!ticketRes?.ok) return null;
     const ticketData = await ticketRes.json().catch(() => null);
     if (!ticketData?.ok || !ticketData.mailboxId || !ticketData.ticket) return null;
-    const base = this.baseUrl || (typeof location !== 'undefined' ? location.origin : 'https://pharmasoins.ca');
+    const base = this.baseUrl || (typeof location !== 'undefined' ? location.origin : 'https://soins.pharmd.ca');
     let url;
     try {
       url = new URL('/relay/v1/public-inbox/socket', base);
