@@ -1,69 +1,131 @@
-/* pharmd.ca fork — workstation skin.
-   Matches the pharmacy management software staff already use all day: pale periwinkle work area,
-   navy ink, indigo chrome, square dense fields, almost no shadow. Loaded last on every page
-   (except the paper forms under /imprimes/), so same-specificity rules here win by order. */
+/* pharmd.ca fork — workstation skin, light and dark.
+   Looks like the pharmacy management software staff use all day: periwinkle work area, navy ink,
+   indigo chrome, square dense fields, no floating shadows.
 
-/* styles.css token set (site pages) */
-:root {
-  --ink: #15204a;
-  --muted: #4d568a;
-  --teal: #39468c;            /* action color wherever the stock skin used teal */
-  --teal-light: #dde1f4;
-  --blue: #2d3975;
-  --line: #96a0cb;
-  --paper: #e9ebf6;
-  --canvas: #cfd4ec;
-  --pending: #6a5417;
-  --pending-bg: #f3ecd4;
-  --radius: 3px;
-  font-size: 15px;
-  line-height: 1.45;
+   Loaded last on every page (except the paper forms under /imprimes/). Upstream defines three token
+   families (styles.css --teal/--paper…, intake.css --accent/--surface…, shared --ps-*) and some late
+   `:root, :root[data-theme]` rules that force light values even in dark mode. This file maps one
+   palette (--k-*) onto all three, with selectors of equal specificity that win by load order. */
+
+/* ---------- palette ---------- */
+:root:not([data-theme="dark"]) {
+  --k-canvas: #cfd4ec; --k-paper: #e9ebf6; --k-surface: #ffffff;
+  --k-ink: #15204a; --k-body: #2b3566; --k-muted: #4d568a; --k-line: #96a0cb; --k-line-soft: #b9c0e2;
+  --k-accent: #39468c; --k-accent-hover: #2d3975; --k-accent-ink: #ffffff; --k-accent-soft: #dde1f4;
+  --k-chrome: #434f8c; --k-chrome-edge: #2d3975; --k-chrome-ink: #ffffff; --k-chrome-muted: #c3c9e8; --k-chrome-hover: #39468c;
+  --k-field: #ffffff; --k-field-line: #a7aed6;
+  --k-warn: #6a5417; --k-warn-bg: #f3ecd4; --k-danger: #9a2a1d; --k-danger-bg: #fbe9e6; --k-ok: #1f6b4a; --k-ok-bg: #e2f1ea;
+  --k-select: #b9c1e8;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --k-canvas: #12152b; --k-paper: #1a1e3a; --k-surface: #20254a;
+  --k-ink: #e4e7fb; --k-body: #c9cdf0; --k-muted: #a6acd6; --k-line: #3a4277; --k-line-soft: #2c3262;
+  --k-accent: #9aa6f2; --k-accent-hover: #b4bdf6; --k-accent-ink: #12152b; --k-accent-soft: #272d5a;
+  --k-chrome: #262c58; --k-chrome-edge: #3a4277; --k-chrome-ink: #e4e7fb; --k-chrome-muted: #a6acd6; --k-chrome-hover: #323a70;
+  --k-field: #161a35; --k-field-line: #4a5290;
+  --k-warn: #f0d58a; --k-warn-bg: #3a3219; --k-danger: #ffb4a2; --k-danger-bg: #3a2321; --k-ok: #8fd9b6; --k-ok-bg: #173327;
+  --k-select: #3d4686;
+  color-scheme: dark;
 }
 
-/* intake.css token set (patient form, staff discovery) */
-:root, .discovery {
-  --accent: #39468c;
-  --accent-hover: #2d3975;
-  --accent-soft: #dde1f4;
-  --surface: #ffffff;
+/* ---------- map onto upstream token families (both themes) ---------- */
+:root:not([data-theme="dark"]), :root[data-theme="dark"],
+:root:not([data-theme="dark"]) .home, :root[data-theme="dark"] .home,
+:root:not([data-theme="dark"]) .discovery, :root[data-theme="dark"] .discovery {
+  /* styles.css */
+  --ink: var(--k-ink); --muted: var(--k-muted); --teal: var(--k-accent); --teal-light: var(--k-accent-soft);
+  --blue: var(--k-accent-hover); --line: var(--k-line); --paper: var(--k-paper); --canvas: var(--k-canvas);
+  --pending: var(--k-warn); --pending-bg: var(--k-warn-bg); --radius: 3px;
+  /* intake.css */
+  --accent: var(--k-accent); --accent-hover: var(--k-accent-hover); --accent-soft: var(--k-accent-soft);
+  --accent-ink: var(--k-accent-ink); --surface: var(--k-surface); --danger: var(--k-danger); --danger-soft: var(--k-danger-bg);
+  --warn-bg: var(--k-warn-bg);
+  /* shared --ps-* */
+  --ps-ink: var(--k-ink); --ps-body: var(--k-body); --ps-muted: var(--k-muted); --ps-line: var(--k-line-soft);
+  --ps-border-ui: var(--k-field-line); --ps-canvas: var(--k-canvas); --ps-surface: var(--k-surface);
+  --ps-blue-600: var(--k-accent); --ps-blue-700: var(--k-accent-hover); --ps-blue-050: var(--k-accent-soft);
+  --ps-teal-600: var(--k-accent); --ps-teal-050: var(--k-accent-soft); --ps-teal-ink: var(--k-accent);
+  --ps-warn: var(--k-warn); --ps-warn-bg: var(--k-warn-bg); --ps-danger: var(--k-danger); --ps-danger-bg: var(--k-danger-bg);
+  --ps-green: var(--k-ok); --ps-green-bg: var(--k-ok-bg);
+  --ps-shadow: none; --ps-radius: 3px; --ps-radius-field: 2px;
 }
-:root:not([data-theme="dark"]), :root:not([data-theme="dark"]) .discovery {
-  --canvas: #cfd4ec;
-  --paper: #e9ebf6;
-  --line: #96a0cb;
-  --ink: #15204a;
-  --muted: #4d568a;
+:root { font-size: 15px; line-height: 1.45; }
+body, .home { background: var(--k-canvas); color: var(--k-ink); }
+
+/* ---------- toolbar (site pages use .bar, app pages use .top) ---------- */
+.bar, .home .bar, :root[data-theme] .top, .top, :root[data-theme] .discovery .top, .discovery .top {
+  background: var(--k-chrome); border-bottom: 1px solid var(--k-chrome-edge); color: var(--k-chrome-ink);
+  min-height: 54px; padding-top: 6px; padding-bottom: 6px; backdrop-filter: none;
 }
+.bar a, .bar .mark, .home .bar a, .top a, .top .brand, .top .home-link, :root[data-theme] .top .home-link { color: var(--k-chrome-ink); }
+.bar nav a, .home .bar nav a, .top nav a { font-size: 14px; padding: 6px 10px; border-radius: 3px; color: var(--k-chrome-ink); opacity: .92; }
+.bar nav a:hover, .home .bar nav a:hover, .top nav a:hover, .bar nav a[aria-current] { background: var(--k-chrome-hover); opacity: 1; text-decoration: none; }
+.mark small, .top .brand small { color: var(--k-chrome-muted); }
+.brand-icon { background: var(--k-chrome-ink); color: var(--k-chrome); border-radius: 3px; }
+.bar button, .top button, .site-lang-toggle, .theme-toggle, .bar nav .nav-action {
+  background: transparent; color: var(--k-chrome-ink); border: 1px solid var(--k-chrome-muted); border-radius: 3px;
+}
+.bar button:hover, .top button:hover { background: var(--k-chrome-hover); }
+.site-lang-toggle span, .top .lang button.site-lang-toggle span, :root[data-theme="dark"] .top .lang button.site-lang-toggle span { color: var(--k-chrome-muted); }
+.site-lang-toggle span.is-active, .top .lang button.site-lang-toggle span.is-active { color: var(--k-chrome-ink); }
+:root[data-theme] .top .theme-control select, .top select { background: var(--k-field); color: var(--k-ink); border-color: var(--k-field-line); }
 
-/* Compact indigo toolbar instead of the airy white header (".home .bar" matches the stock
-   higher-specificity homepage rule). */
-.bar, .home .bar { background: #434f8c; border-bottom: 1px solid #2d3975; min-height: 54px; padding-top: 6px; padding-bottom: 6px; }
-.bar a, .bar .mark, .bar .mark small, .home .bar a { color: #fff; }
-.bar nav a, .home .bar nav a { font-size: 14px; padding: 6px 10px; border-radius: 3px; color: #e7eafb; }
-.bar nav a:hover, .home .bar nav a:hover { background: #39468c; color: #fff; text-decoration: none; }
-.bar nav .nav-action { border-color: #6a74ad; color: #fff; }
-.mark small { color: #c3c9e8; }
-.brand-icon { background: #e9ebf6; color: #39468c; border-radius: 3px; }
-.site-lang-toggle, .theme-toggle { color: #fff; border-color: #6a74ad; }
+/* ---------- type: a tool, not a brochure ---------- */
+h1 { font-family: "Segoe UI", Calibri, Arial, sans-serif; font-size: clamp(26px, 3.2vw, 36px); letter-spacing: -.015em; margin-top: 20px; color: var(--k-ink); }
+.home h1 { font-size: clamp(28px, 3.6vw, 40px); }
+h2, h3 { color: var(--k-ink); }
+.lede, .home-lede, .lead { font-size: 16px; line-height: 1.5; color: var(--k-body); }
 
-/* Headlines sized for a tool, not a brochure. */
-h1 { font-family: "Segoe UI", Calibri, Arial, sans-serif; font-size: clamp(28px, 3.4vw, 40px); letter-spacing: -.02em; margin-top: 22px; }
-.home h1 { font-size: clamp(30px, 4vw, 46px); }
-.lede, .home-lede { font-size: 16px; line-height: 1.55; }
+/* ---------- buttons ---------- */
+.button, button, .primary, a.primary {
+  background: var(--k-accent); border: 1px solid var(--k-accent); color: var(--k-accent-ink);
+  border-radius: 3px; padding: 9px 15px; box-shadow: none;
+}
+.button:hover, button:hover, .primary:hover { background: var(--k-accent-hover); border-color: var(--k-accent-hover); color: var(--k-accent-ink); }
+.secondary, .small-button, .ghost,
+:root[data-theme="dark"] .secondary, :root[data-theme="dark"] .small-button {
+  background: var(--k-surface); color: var(--k-accent); border: 1px solid var(--k-line);
+}
+.secondary:hover, .small-button:hover, .ghost:hover { background: var(--k-accent-soft); color: var(--k-accent-hover); border-color: var(--k-line); }
 
-/* Buttons: small indigo chips, flat. */
-.button, button { border-radius: 3px; padding: 9px 15px; }
-.button:hover, button:hover { background: #2d3975; border-color: #2d3975; }
-.secondary, .small-button { background: #fff; color: #2d3975; }
-.secondary:hover, .small-button:hover { color: #2d3975; background: #dde1f4; border-color: #96a0cb; }
-
-/* Panels: hairline borders, no floating shadows. */
+/* ---------- panels & fields ---------- */
 main section, article, .card, [class*="card"], [class*="panel"], [class*="tile"] { box-shadow: none; }
-.rail nav a:first-child, .rail nav a:hover { background: #dde1f4; color: #2d3975; }
+.rail nav a:first-child, .rail nav a:hover { background: var(--k-accent-soft); color: var(--k-accent-hover); }
+input, select, textarea,
+:root[data-theme="dark"] input, :root[data-theme="dark"] select, :root[data-theme="dark"] textarea {
+  background: var(--k-field); color: var(--k-ink); border: 1px solid var(--k-field-line); border-radius: 2px;
+}
+input::placeholder, textarea::placeholder { color: var(--k-muted); opacity: 1; }
+input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--k-accent); outline-offset: 1px; }
+:root[data-theme="dark"] pre, :root[data-theme="dark"] .dossier-strip { background: var(--k-paper); }
 
-/* Fields: white, 1px indigo-grey border, square. Phone inputs stay 16px so iOS doesn't zoom. */
-input, select, textarea { background: #fff; border: 1px solid #a7aed6; border-radius: 2px; }
-input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid #2d3975; outline-offset: 1px; }
+:focus-visible { outline-color: var(--k-accent); }
+::selection { background: var(--k-select); }
 
-:focus-visible { outline-color: #2d3975; }
-::selection { background: #b9c1e8; }
+/* ---------- homepage: one list of entry points ---------- */
+.k-home { max-width: 760px; margin: 0 auto; padding: 8px 24px 40px; }
+.k-intro { padding: 12px 0 6px; }
+.k-intro h1 { margin: 18px 0 6px; }
+.k-intro .home-lede { margin: 0 0 18px; }
+.k-entries { display: grid; gap: 0; border: 1px solid var(--k-line); background: var(--k-surface); }
+.k-entry { display: block; padding: 14px 16px; border-bottom: 1px solid var(--k-line-soft); text-decoration: none; color: var(--k-ink); }
+.k-entry:last-child { border-bottom: 0; }
+.k-entry strong { display: block; font-size: 17px; color: var(--k-accent); }
+.k-entry span { display: block; font-size: 14px; color: var(--k-muted); margin-top: 2px; }
+.k-entry:hover { background: var(--k-accent-soft); }
+.k-entry:focus-visible { outline-offset: -3px; }
+.k-entry-staff { background: var(--k-paper); }
+.k-urgent { margin: 14px 0 0; padding: 8px 12px; border-left: 3px solid var(--k-warn); background: var(--k-warn-bg); color: var(--k-ink); font-size: 14px; }
+.k-footer { display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 22px 0 0; font-size: 13px; border: 0; background: transparent; }
+.k-footer a { color: var(--k-muted); }
+
+/* ---------- pharmacist page: facts table ---------- */
+.k-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 10px; }
+.k-facts { margin-top: 18px; }
+.k-facts dl { margin: 0; border: 1px solid var(--k-line); background: var(--k-surface); }
+.k-facts dl > div { display: grid; grid-template-columns: 150px 1fr; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--k-line-soft); }
+.k-facts dl > div:last-child { border-bottom: 0; }
+.k-facts dt { font-weight: 700; color: var(--k-ink); }
+.k-facts dd { margin: 0; color: var(--k-body); }
+@media (max-width: 560px) { .k-facts dl > div { grid-template-columns: 1fr; gap: 2px; } }

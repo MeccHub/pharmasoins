@@ -33,34 +33,13 @@
   <main id="main" class="home-main comment-main" tabindex="-1">
     <section class="comment-intro" aria-labelledby="title">
       <p class="eyebrow">Documents</p>
-      <h1 id="title">Préparer sa consultation. Comprendre ses références.</h1>
-      <p class="home-lede">PharmD Soins aide les patients à préparer une demande de consultation depuis leur navigateur et donne aux pharmacies du Québec un tableau de bord chiffré local ainsi que des références vérifiables. Gratuit, open source et sans compte patient.</p>
-      <nav class="doc-cards" aria-label="Choisir un parcours">
-        <a class="doc-card" href="/formulaire?lang=fr"><span class="eyebrow">Pour les patients</span><strong>Remplir le formulaire</strong><span>Sans compte. Vos réponses restent dans votre navigateur jusqu’au scan du code QR au comptoir.</span></a>
-        <a class="doc-card" href="/tableau"><span class="eyebrow">Pour les pharmaciens</span><strong>Ouvrir le tableau de bord</strong><span>Sans compte ni témoin. Ouvrez votre dossier local partagé, recevez les demandes et gérez vos suivis en local.</span></a>
-        <a class="doc-card" href="#sources"><span class="eyebrow">Références et sources</span><strong>Voir les sources</strong><span>Sources consultées, couverture et limites cliniques.</span></a>
-      </nav>
+      <h1 id="title">Documents</h1>
+      <p class="home-lede">Sources cliniques utilisées et politique de confidentialité.</p>
     </section>
 
-    <section id="pour-qui" class="audience" aria-labelledby="pour-qui-title">
-      <div class="audience-heading"><p class="eyebrow">Publics</p><h2 id="pour-qui-title">À qui s’adresse le projet ?</h2></div>
-      <div class="audience-body"><ul>
-        <li><strong>Patients</strong> : préparer une demande structurée dans l’une des 8 langues offertes, sans compte et sans téléverser vos renseignements personnels sur nos serveurs.</li>
-        <li><strong>Pharmaciens et équipes</strong> : recevoir ces demandes en français au comptoir, garder tout l’historique et les suivis chiffrés localement, et consulter des repères sourcés.</li>
-        <li><strong>Outils d’IA autorisés</strong> : interroger la base publique de références en lecture seule avec des termes généraux non identifiants.</li>
-      </ul></div>
-    </section>
+    
 
-    <section id="questions" class="audience" aria-labelledby="questions-title">
-      <div class="audience-heading"><p class="eyebrow">Objectifs</p><h2 id="questions-title">Ce que la plateforme organise</h2></div>
-      <div class="audience-body"><ol>
-        <li><strong>Préparer sans friction ni perte de confidentialité</strong> : formulaires chiffrés sur l’appareil du patient (code QR et lien courriel sans données cliniques) plutôt qu’une base centrale.</li>
-        <li><strong>Donner le contrôle complet à la pharmacie</strong> : chaque pharmacie héberge son historique chiffré sur son navigateur, un dossier partagé ou son serveur local, avec sauvegardes automatiques et restauration rapide.</li>
-        <li><strong>Situer le cadre québécois</strong> : repères tirés des lois 31, 41 et 67 ainsi que du Protocole d’immunisation du Québec (PIQ), sans confondre un texte historique avec les règles applicables aujourd’hui.</li>
-        <li><strong>Distinguer jugement clinique et facturation</strong> : autorisation d’exercer, date du service, admissibilité et règles de la RAMQ restent des décisions séparées du pharmacien.</li>
-      </ol>
-      <p>Les références demeurent partielles. Une absence de résultat ne prouve ni qu’un acte est permis ni qu’il est interdit.</p></div>
-    </section>
+    
 
     <section id="fonctionnement" class="audience" aria-labelledby="fonctionnement-title">
       <div class="audience-heading"><p class="eyebrow">Fonctionnement</p><h2 id="fonctionnement-title">Des sources vérifiées avant de partager</h2></div>
@@ -100,13 +79,7 @@
       </div>
     </section>
 
-    <section id="collaboration" class="audience" aria-labelledby="collaboration-title">
-      <div class="audience-heading"><p class="eyebrow">Collaboration</p><h2 id="collaboration-title">Gratuit, collaboratif et open source</h2></div>
-      <div class="audience-body">
-        <p>L’accès aux outils patients, au tableau de bord pharmacie et aux références est gratuit. Le code source du projet est publié sous licence GNU GPLv3. Cette licence couvre le logiciel PharmD Soins mais ne s’applique pas automatiquement aux documents et extraits de tiers : leurs droits d’auteur, attributions et conditions demeurent applicables.</p>
-        <p>Le soutien au projet est volontaire et strictement non clinique : une contribution par carte sert uniquement à l’hébergement, à la maintenance et à l’amélioration continue du logiciel. Elle n’accorde aucune priorité clinique, n’influence pas les références et n’implique aucune donnée patient. Voir .</p>
-      </div>
-    </section>
+    
 
     <section id="confidentialite" class="audience" aria-labelledby="confidentialite-title">
       <div class="audience-heading"><p class="eyebrow">Confidentialité et droits</p><h2 id="confidentialite-title">Comment vos données sont protégées</h2></div>
@@ -135,12 +108,9 @@
         <p>Le projet ne se déclare pas conforme à la Loi 25 ou à la LRSSS, ni hébergé au Québec, ni exempt de risques sur un poste compromis. Le chiffrement du transport (TLS) et le chiffrement au repos ne remplacent pas la sécurité physique et informatique des appareils utilisés. <strong>Aucune donnée patient réelle n’est conservée sur les serveurs de soins.pharmd.ca : seul un dépôt chiffré éphémère à connaissance nulle (effacé dès récupération ou au plus tard après 24 h) transite pour l’affiche pharmacie, et les pharmacies en activité conservent leurs dossiers cliniques exclusivement dans leur propre dossier local.</strong> Les exemples intégrés au site ne constituent pas des dossiers de patients réels, et ce site ne fournit pas de conseil clinique personnalisé. Dernière mise à jour : décembre 2026.</p>
         <h3>12. Formulaire autonome, affiche pharmacie et modes tablette</h3>
         <p>Lorsqu’un patient balaie l’affiche QR d’une pharmacie, son navigateur chiffre la demande directement avec la clé publique ECDH P-256 de la pharmacie et la transmet dans la boîte éphémère à connaissance nulle (effacée dès réception automatique sur le tableau de bord de la pharmacie, avec code QR <code>PSV1:</code> de secours en cas de perte de connexion ou en mode hors ligne strict). En mode autonome sans pharmacie cible (<code>PSQ1:</code>), le dossier reste chiffré hors ligne sur l’appareil avec son code d’accès à 12 caractères, ou en mode kiosque local (dossier partagé ou serveur LAN). Aucune copie lisible en clair ne transite par soins.pharmd.ca.</p>
-        <h3>13. Dons volontaires et code ouvert</h3>
-        <p>La page  redirige vers Stripe Hosted Checkout sans charger de script publicitaire ni de script tiers Stripe sur le site. Les paiements volontaires ne sont liés à aucun dossier patient ni à aucun compte clinique.</p>
-      </div>
-    </section>
+        </section>
 
-    <footer class="footer"><span class="footer-brand">PharmD Soins <span>· Québec</span></span><a href="/">Accueil</a><a href="/#a-propos">À propos</a><a href="/faq.html">FAQ</a><a href="/imprimes/">Imprimés</a><a href="#confidentialite">Confidentialité et droits</a><a href="/conditions.html">Conditions</a><a href="/professionnel.html">Espace pharmacien</a></footer>
+    <footer class="footer"><span class="footer-brand">PharmD Soins <span>· Québec</span></span><a href="/">Accueil</a><a href="/faq.html">FAQ</a><a href="/imprimes/">Imprimés</a><a href="#confidentialite">Confidentialité et droits</a><a href="/conditions.html">Conditions</a><a href="/professionnel.html">Espace pharmacien</a></footer>
   </main>
 </body>
 </html>

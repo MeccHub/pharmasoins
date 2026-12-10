@@ -31,137 +31,36 @@
     <a class="mark" href="/"><span class="home-cross" aria-hidden="true">+</span><span>PharmD Soins<small>Pharmacie · Québec</small></span></a>
     <nav aria-label="Navigation principale"><a href="/patient.html">Patient</a><a href="/professionnel.html" aria-current="page">Pharmacien</a><a href="/documents.html">Documents</a><a href="/faq.html">FAQ</a><a href="/imprimes/">Imprimés</a><button type="button" id="site-lang-toggle" class="site-lang-toggle" aria-label="Switch to English" title="Switch to English" aria-pressed="false"><span data-lang-opt="fr" class="is-active">FR</span><span class="site-lang-sep" aria-hidden="true">/</span><span data-lang-opt="en">EN</span></button><button type="button" id="theme-toggle" class="theme-toggle" aria-label="Passer au mode sombre" title="Passer au mode sombre" aria-pressed="false" data-label-dark="Passer au mode sombre" data-label-light="Passer au mode clair"><svg class="icon-moon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg><svg class="icon-sun" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></button></nav>
   </header>
-  <main id="main" class="home-main" tabindex="-1">
-    <section class="home-hero" aria-labelledby="title">
-      <div class="home-intro">
-        <div>
-          <p class="eyebrow">Pharmacien</p>
-          <h1 id="title">Espace pharmacie</h1>
-          <p class="home-lede">Démarrez en 10 secondes : ouvrez le dossier de votre pharmacie, recevez les demandes de vos patients et planifiez vos suivis.</p>
-          <p class="cta-row"><a class="button" id="open-workspace-link" href="/tableau">Ouvrir le dossier de ma pharmacie</a><a class="button secondary" id="pro-remote-signin-link" href="/connexion" hidden>Se connecter à distance</a></p>
-          <div id="pro-browser-note" class="pro-browser-note" role="status" hidden><p id="pro-browser-note-text"></p><button type="button" id="pro-copy-brave-flag" class="button secondary small-button" hidden>Copier brave://flags/#file-system-access-api</button></div>
-          <p class="fine"><span id="pharmacy-access-summary">Sans compte web, sans installation et sans aucune donnée patient sur nos serveurs.</span></p>
-        </div>
+  <main id="main" class="home-main k-home" tabindex="-1">
+    <section class="k-intro">
+      <h1 id="title">Espace pharmacie</h1>
+      <p class="home-lede" data-i18n="kProLede">Recevez les demandes des patients, documentez et planifiez les suivis.</p>
+      <div class="k-actions">
+        <a class="button" id="open-workspace-link" href="/tableau" data-i18n="kProOpen">Ouvrir le dossier de la pharmacie</a>
+        <a class="button secondary" id="pro-remote-signin-link" href="/connexion" data-i18n="kProRemote">Accès à distance</a>
       </div>
+      <div id="pro-browser-note" class="pro-browser-note" role="status" hidden><p id="pro-browser-note-text"></p><button type="button" id="pro-copy-brave-flag" class="button secondary small-button" hidden>Copier brave://flags/#file-system-access-api</button></div>
+      <p class="fine"><span id="pharmacy-access-summary">Chrome, Edge ou Brave. Aucun compte requis.</span></p>
     </section>
-    <section class="page-body" aria-label="Comment démarrer à la pharmacie" id="espace">
-      <div class="flow-steps">
-        <article class="flow-step"><span class="step-badge">1</span><h2>Démarrez en 10 secondes</h2><p>Créez un dossier dans le serveur de votre pharmacie sans aucune inscription web ni logiciel à installer.</p></article>
-        <article class="flow-step"><span class="step-badge">2</span><h2>Recevez vos demandes dans le tableau de bord</h2><p>Le patient remplit ses symptômes et allergies dans sa langue (8 langues). Scannez son code QR : tout s’affiche déjà structuré en français.</p></article>
-        <article class="flow-step"><span class="step-badge">3</span><h2>Documentez et planifiez vos suivis sans tracas</h2><p>Notes cliniques S/O/A/P, rappels et vaccination au même endroit — vos dossiers restent chez vous (<a href="/documents.html#confidentialite">confidentialité</a>).</p></article>
-      </div>
-      <p id="espace-ramq-note" class="fine">Le pharmacien consigne séparément son jugement clinique, l’activité professionnelle à vérifier, les critères de couverture et le suivi administratif. PharmD Soins ne calcule aucun montant et ne transmet aucune demande à la Régie de l’assurance maladie du Québec (RAMQ).</p>
-      <aside id="pro-trust-banner" class="signup-trust-banner pro-trust-banner" aria-labelledby="pro-trust-title">
-        <h2 id="pro-trust-title">Pourquoi créer votre espace pharmacie ?</h2>
-        <ul>
-          <li><strong>Dossiers stockés dans le dossier partagé de la pharmacie</strong> — consultations et suivis restent sur vos postes de travail, sans donnée patient sur PharmD Soins.ca.</li>
-          <li><strong>Démarrage en 10 secondes</strong> — sans inscription web ni mot de passe obligatoire : choisissez simplement le dossier partagé de votre pharmacie.</li>
-          <li><strong>100 % gratuit et open source</strong> — aucune carte de crédit, aucun abonnement, licence GNU GPLv3.</li>
-        </ul>
-      </aside>
+
+    <section class="k-facts" id="espace" aria-label="Fonctionnement">
+      <dl>
+        <div><dt data-i18n="kProF1t">Données</dt><dd data-i18n="kProF1d">Les dossiers restent dans le dossier partagé de la pharmacie, chiffrés. Rien n’est conservé sur nos serveurs.</dd></div>
+        <div><dt data-i18n="kProF2t">Demandes</dt><dd data-i18n="kProF2d">Le patient remplit le formulaire en ligne (8 langues) ou sur papier. Scannez le code QR ou saisissez la feuille au tableau.</dd></div>
+        <div><dt data-i18n="kProF3t">Dossier</dt><dd data-i18n="kProF3d">Notes S/O/A/P, suivis, rappels et vaccination au même endroit.</dd></div>
+        <div><dt data-i18n="kProF4t">Facturation</dt><dd data-i18n="kProF4d">Aucun montant calculé, rien n’est transmis à la RAMQ. Le pharmacien décide et facture lui-même.</dd></div>
+        <div><dt data-i18n="kProF5t">Formulaires papier</dt><dd><a href="/imprimes/" data-i18n="kProF5d">Formulaire patient et grilles d’entrevue par protocole</a></dd></div>
+      </dl>
     </section>
-    <section class="page-body" aria-labelledby="apercu-heading" id="apercu-tableau">
-      <h2 id="apercu-heading">Aperçu du tableau de bord pharmacie</h2>
-      <p class="pro-section-lede">Cliquez sur un écran pour l’agrandir en pleine taille.</p>
-      <div class="pro-shot-grid">
-        <figure class="pro-shot">
-          <button type="button" class="pro-shot-trigger" data-shot-index="0" aria-label="Agrandir : File active et triage">
-            <div class="pro-shot-frame"><img src="/img/dashboard-queue.png" alt="File active des consultations classée par urgence dans le tableau de bord pharmacie" width="1200" height="760" loading="lazy"></div>
-            <span class="pro-shot-zoom" aria-hidden="true">Agrandir ⤢</span>
-          </button>
-          <figcaption><strong>File active et triage</strong> — Voyez les demandes reçues, priorisez les cas urgents et filtrez par statut ou rendez-vous.</figcaption>
-        </figure>
-        <figure class="pro-shot">
-          <button type="button" class="pro-shot-trigger" data-shot-index="1" aria-label="Agrandir : Dossier clinique en 6 étapes">
-            <div class="pro-shot-frame"><img src="/img/dashboard-dossier.png" alt="Dossier patient structuré avec réponses ciblées et barre de progression en six étapes" width="1200" height="760" loading="lazy"></div>
-            <span class="pro-shot-zoom" aria-hidden="true">Agrandir ⤢</span>
-          </button>
-          <figcaption><strong>Dossier clinique en 6 étapes</strong> — Retrouvez les réponses du patient et suivez l’avancement de l’accueil jusqu’à la clôture.</figcaption>
-        </figure>
-        <figure class="pro-shot">
-          <button type="button" class="pro-shot-trigger" data-shot-index="2" aria-label="Agrandir : Vaccination et listes d’attente">
-            <div class="pro-shot-frame"><img src="/img/dashboard-vaccination.png" alt="Clinique de vaccination avec calendrier, lots enregistrés et liste des rendez-vous" width="1200" height="760" loading="lazy"></div>
-            <span class="pro-shot-zoom" aria-hidden="true">Agrandir ⤢</span>
-          </button>
-          <figcaption><strong>Vaccination et listes d’attente</strong> — Gérez les rendez-vous du jour, les lots de vaccins et l’évaluation pré-immunisation à partir d’un seul écran.</figcaption>
-        </figure>
-      </div>
-    </section>
-    <section class="page-body" aria-labelledby="avantages-heading" id="avantages-pharmacie">
-      <h2 id="avantages-heading">Pourquoi utiliser PharmD Soins à votre pharmacie ?</h2>
-      <div class="pro-benefit-grid">
-        <article class="pro-benefit-card">
-          <h3>Tout est prêt avant de parler au patient</h3>
-          <p>Symptômes, début, allergies et antécédents sont déjà recueillis et traduits en français avant votre intervention.</p>
-        </article>
-        <article class="pro-benefit-card">
-          <h3>Travail simple entre ATP et pharmacien</h3>
-          <p>L’ATP prépare le dossier au comptoir; le pharmacien évalue, décide et rédige sa note dans le même tableau partagé.</p>
-        </article>
-        <article class="pro-benefit-card">
-          <h3>Vos dossiers restent sur le serveur de votre pharmacie</h3>
-          <p>Consultations, suivis et vaccination restent dans votre dossier local avec sauvegardes automatiques et restauration facile.</p>
-        </article>
-        <article class="pro-benefit-card">
-          <h3>Gratuit, sans compte et sans installation</h3>
-          <p>Aucun abonnement, aucun témoin de suivi et rien à installer : ouvrez simplement le dossier partagé depuis vos postes de travail.</p>
-        </article>
-      </div>
-      <section id="communaute-github" class="pro-community-section" aria-labelledby="communaute-heading">
-        <p id="communaute-eyebrow" class="eyebrow">Projet ouvert · Co-conçu avec les pharmaciens</p>
-        <h2 id="communaute-heading">Partagez vos retours ou contribuez directement sur GitHub</h2>
-        <p id="communaute-lede" class="pro-section-lede">PharmD Soins est bâti avec et pour les équipes en pharmacie communautaire. Tout pharmacien ou membre d’équipe est le bienvenu pour partager ses commentaires, suggérer des améliorations cliniques ou d’interface, ou même soumettre directement des modifications sur la page GitHub de PharmD Soins.</p>
-        <div class="pro-community-grid">
-          <article class="pro-community-item">
-            <h3 id="comm-1-h">Partager votre expérience</h3>
-            <p id="comm-1-p">Signalez une étape peu claire au comptoir, un libellé à ajuster ou un besoin de votre pratique quotidienne.</p>
-          </article>
-          <article class="pro-community-item">
-            <h3 id="comm-2-h">Suggérer une amélioration</h3>
-            <p id="comm-2-p">Proposez de nouveaux questionnaires, gabarits de notes cliniques, suivis ou outils adaptés au Québec.</p>
-          </article>
-          <article class="pro-community-item">
-            <h3 id="comm-3-h">Soumettre un changement sur GitHub</h3>
-            <p id="comm-3-p">Ouvrez une issue ou soumettez directement une proposition de modification (pull request) dans le dépôt public.</p>
-          </article>
-        </div>
-        <div class="pro-community-actions">
-          <a id="communaute-github-btn" class="button secondary" href="https://github.com/pharmasoins/pharmasoins" target="_blank" rel="noopener noreferrer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 19c-4.5 1.5-4.5-2.5-6-3m12 6v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V22"/></svg><span id="communaute-github-label">Voir le projet sur GitHub</span></a>
-          <a id="communaute-issues-btn" class="text-link" href="https://github.com/pharmasoins/pharmasoins/issues" target="_blank" rel="noopener noreferrer">Suggérer une amélioration →</a>
-        </div>
-        <p class="fine"><span id="communaute-email-prefix">Vous préférez nous écrire par courriel ?</span> <!--email_off--><a href="mailto:pharmacie@pharmd.ca">pharmacie@pharmd.ca</a><!--/email_off--> <span id="communaute-email-suffix">(aucun renseignement patient).</span></p>
-      </section>
-      <div class="pro-cta-band" aria-labelledby="pro-cta-heading">
-        <div>
-          <h3 id="pro-cta-heading">Prêt à démarrer en 10 secondes ?</h3>
-          <p>Aucun compte web ni mot de passe obligatoire — choisissez simplement le dossier de votre pharmacie.</p>
-        </div>
-        <div class="pro-cta-actions">
-          <a class="button" id="pro-cta-open-link" href="/tableau">Ouvrir le dossier de ma pharmacie</a>
-          <a class="button secondary" id="pro-cta-remote-link" href="/connexion" hidden>Se connecter à distance</a>
-        </div>
-      </div>
-    </section>
-    <dialog id="pro-shot-lightbox" class="pro-lightbox" aria-labelledby="pro-lightbox-title">
-      <div class="pro-lightbox-head">
-        <span id="pro-lightbox-counter" class="pro-lightbox-counter"></span>
-        <h3 id="pro-lightbox-title" class="pro-lightbox-title"></h3>
-        <button type="button" id="pro-lightbox-close" class="pro-lightbox-close" aria-label="Fermer l’aperçu">Fermer ×</button>
-      </div>
-      <div class="pro-lightbox-stage">
-        <img id="pro-lightbox-img" src="" alt="" width="1200" height="760">
-      </div>
-      <div class="pro-lightbox-foot">
-        <p id="pro-lightbox-caption" class="pro-lightbox-caption"></p>
-        <div class="pro-lightbox-nav">
-          <button type="button" id="pro-lightbox-prev" class="button secondary">← Précédent</button>
-          <button type="button" id="pro-lightbox-next" class="button secondary">Suivant →</button>
-        </div>
-      </div>
-    </dialog>
-    <footer class="footer"><span class="footer-brand">PharmD Soins <span>· Québec</span></span><a href="/">Accueil</a><a href="/#a-propos">À propos</a><a href="/documents.html">Documents</a><a href="/faq.html">FAQ</a><a href="/imprimes/">Imprimés</a><a href="/documents.html#confidentialite">Confidentialité</a><a href="/conditions.html">Conditions</a><a href="https://github.com/pharmasoins/pharmasoins" target="_blank" rel="noopener noreferrer">GitHub</a></footer>
+
+    <footer class="site-footer k-footer">
+      <a href="/" data-i18n="navHome">Accueil</a>
+      <a href="/faq" data-i18n="navFaq">FAQ</a>
+      <a href="/documents" data-i18n="navDocs">Documents</a>
+      <a href="mailto:pharmacie@pharmd.ca">pharmacie@pharmd.ca</a>
+    </footer>
   </main>
-  <script type="module" src="/pro-lightbox.js?v=20261207-ux2"></script>
+  
   <script type="module" src="/pharmacy-access.js?v=20261217-ux"></script>
 </body>
 </html>
