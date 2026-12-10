@@ -1,0 +1,13 @@
+# pharmd.ca fork — Cloudflare Pages project (direct upload with `npx wrangler pages deploy dist`).
+# The relay Worker has its own config in cloudflare/wrangler.toml; deploy it from that folder.
+name = "pharmd-soins"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-08-06"
+
+[vars]
+PUBLIC_ORIGIN = "https://pharmd-soins.pages.dev"
+
+# Same-origin /relay/v1/* proxy (functions/relay/v1/[[path]].js) forwards to the relay Worker.
+[[services]]
+binding = "RELAY"
+service = "pharmd-soins-relay"
