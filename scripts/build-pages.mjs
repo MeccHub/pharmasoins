@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { definitionSource, handoffDefinitionSource, i18nSource } from '../relay/static-modules.mjs';
+import { buildPrintForms } from './build-print-forms.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const SKIP_SITE_FILES = new Set(['nginx-mcp.conf', 'agent.html', 'equipe.html']);
@@ -101,6 +102,7 @@ export function buildPages({ root = ROOT, outDir = path.join(ROOT, 'dist') } = {
     include: ['/relay/v1/*', '/mcp', '/status', '/api/donate/*', '/api/email-receipt', '/api/direct-link', '/api/ai/*', '/api/places/*', '/api/telnyx/*', '/api/remote-vault/*', '/p/*'],
     exclude: [...STATIC_MODULE_PATHS, '/relay/v1/central/*'],
   }, null, 2)}\n`);
+  buildPrintForms({ outDir });   // pharmd.ca fork: printable patient and staff forms under /imprimes/
   return outDir;
 }
 
